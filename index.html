@@ -397,38 +397,29 @@ function backdrop(ctx, w, h, ground, f, t) {
   if (k === 1 || k === 6) { ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; for (let i = 0; i < 40; i++) { const x = ((i * 53 + t * 260) % (w + 40)) - 20, y = ((i * 97 + t * 520) % ground); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); } ctx.restore(); }
 }
 
-// Hero: tall swordsman in a long black coat. pose 0..1 = lunge. All black mass, paper hairlines for sheen.
-function drawHero(ctx, x, y, s, pose, t, hurt) {
-  const lunge = pose * 34 * s, fg = hurt ? PAPER : INK, bg = hurt ? INK : PAPER;
-  ctx.save(); ctx.translate(x + lunge, y); ctx.scale(s, s);
-  const sway = Math.sin(t * 2.2) * 3 + pose * 14;
-  // coat: long, split tails that trail behind
-  ctx.fillStyle = fg; ctx.beginPath();
-  ctx.moveTo(-9, -92); ctx.lineTo(9, -92); ctx.lineTo(13, -60);
-  ctx.quadraticCurveTo(16, -20, 10 + pose * 6, -4); ctx.lineTo(2, -4); ctx.lineTo(0, -30);
-  ctx.lineTo(-4, -4); ctx.lineTo(-26 - sway, -6); ctx.quadraticCurveTo(-20 - sway * 0.6, -34, -12, -62); ctx.closePath(); ctx.fill();
-  // legs as two thin black needles under the coat
-  taper(ctx, [[-2, -18], [-6 - pose * 6, -6], [-10 - pose * 10, 6]], 3.2, fg);
-  taper(ctx, [[4, -18], [9 + pose * 6, -6], [14 + pose * 12, 6]], 3.2, fg);
-  // coat sheen: two paper hairlines
-  ctx.strokeStyle = bg; ctx.lineWidth = 1; ctx.beginPath();
-  ctx.moveTo(4, -86); ctx.quadraticCurveTo(10, -50, 6, -8); ctx.moveTo(-6, -80); ctx.quadraticCurveTo(-14, -48, -18 - sway * 0.6, -4); ctx.stroke();
-  // collar + head
-  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-10, -92); ctx.lineTo(-3, -104); ctx.lineTo(3, -104); ctx.lineTo(11, -92); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(1, -110, 6.5, 8, 0.1, 0, 7); ctx.fill();
-  // hair: sharp black strands swept back, moving with the wind
-  for (let i = 0; i < 6; i++) taper(ctx, [[2, -116], [-6 - i * 2, -118 + i * 2 + Math.sin(t * 6 + i) * 1.2], [-18 - i * 3 - sway * 0.4, -112 + i * 3]], 2.2, fg);
-  // eye: one paper slit
-  ctx.fillStyle = bg; ctx.fillRect(3, -111, 4, 1.4);
-  // arm and long blade
-  const ang = -1.15 + pose * 1.75;
-  ctx.save(); ctx.translate(8, -86); ctx.rotate(ang);
-  taper(ctx, [[0, 0], [14, 1], [26, 0]], 3.6, fg);
-  ctx.fillStyle = fg; ctx.fillRect(24, -2.5, 12, 5);             // grip
-  ctx.fillRect(35, -6, 2.5, 12);                                  // guard
-  ctx.beginPath(); ctx.moveTo(38, -1.8); ctx.lineTo(120, -0.6); ctx.lineTo(128, 1.4); ctx.lineTo(38, 2); ctx.closePath();
-  ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = fg; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.restore();
+// Hero: a stick figure with a sword
+function drawHero(ctx, x, y, s, pose, t, hurt) { // stick figure. pose 0..1 = lunge
+  const fg = hurt ? PAPER : INK, bob = Math.sin(t * 2.4) * 1.5 * (1 - pose);
+  ctx.save(); ctx.translate(x + pose * 34 * s, y); ctx.scale(s, s);
+  ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const lean = pose * 10, hip = [-lean * 0.3, -50 + bob + pose * 6], neck = [lean, -90 + bob + pose * 8];
+  const line = (...pts) => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const q of pts.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
+  // legs: knees bent, stance widens into the lunge
+  line(hip, [-10 - pose * 12, -26], [-16 - pose * 20, 0]);
+  line(hip, [10 + pose * 16, -28 + pose * 4], [12 + pose * 26, 0]);
+  line(hip, neck);
+  // head
+  ctx.beginPath(); ctx.arc(neck[0] + 2, neck[1] - 12, 10, 0, 7); ctx.fill();
+  // back arm swings opposite the blade
+  const sh = [neck[0], neck[1] + 6];
+  line(sh, [sh[0] - 12 + pose * 4, sh[1] + 16], [sh[0] - 18 + pose * 6, sh[1] + 30 - pose * 12]);
+  // sword arm: raised behind the head at rest, cut forward on the lunge
+  const ang = -2.2 + pose * 2.5, hand = [sh[0] + Math.cos(ang) * 30, sh[1] + Math.sin(ang) * 30];
+  line(sh, [sh[0] + Math.cos(ang + 0.5) * 16, sh[1] + Math.sin(ang + 0.5) * 16], hand);
+  // blade: a straight line past the hand, thinner, with a small guard
+  const bx = Math.cos(ang + 0.35), by = Math.sin(ang + 0.35);
+  ctx.lineWidth = 2.4; line([hand[0] - bx * 6, hand[1] - by * 6], [hand[0] + bx * 80, hand[1] + by * 80]);
+  ctx.lineWidth = 3; line([hand[0] - by * 6 + bx * 4, hand[1] + bx * 6 + by * 4], [hand[0] + by * 6 + bx * 4, hand[1] - bx * 6 + by * 4]);
   ctx.restore();
 }
 
