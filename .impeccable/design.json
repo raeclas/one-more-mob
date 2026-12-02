@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T15:00:00+00:00",
+  "title": "Design System: One More Mob",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Press Ink",
+        "canonical": "#141214",
+        "tonalRamp": [
+          "#282628",
+          "#464446",
+          "#646364",
+          "#838283",
+          "#a1a0a1",
+          "#c0bfc0",
+          "#dcdbdc",
+          "#f2f2f2"
+        ]
+      },
+      "spot-red": {
+        "role": "primary",
+        "displayName": "Spot Red",
+        "canonical": "#ad1a1a",
+        "tonalRamp": [
+          "#741111",
+          "#b22727",
+          "#be4b4b",
+          "#cb6e6e",
+          "#d89292",
+          "#e5b5b5",
+          "#f0d6d6",
+          "#faf0f0"
+        ]
+      },
+      "desk-tone": {
+        "role": "neutral",
+        "displayName": "Desk Tone",
+        "canonical": "#2a2629",
+        "tonalRamp": [
+          "#292528",
+          "#474447",
+          "#666365",
+          "#848183",
+          "#a2a0a1",
+          "#c0bfc0",
+          "#dcdbdc",
+          "#f2f2f2"
+        ]
+      },
+      "paper-turnip-rows": {
+        "role": "neutral",
+        "displayName": "Blush Newsprint",
+        "canonical": "#f2d4d7",
+        "tonalRamp": [
+          "#2a2526",
+          "#4c4344",
+          "#6e6062",
+          "#907e80",
+          "#b29c9e",
+          "#d4b9bc",
+          "#f2d5d8",
+          "#faf0f1"
+        ]
+      },
+      "paper-mud-ferry": {
+        "role": "neutral",
+        "displayName": "Straw Newsprint",
+        "canonical": "#f1e6b8",
+        "tonalRamp": [
+          "#28261f",
+          "#484537",
+          "#696450",
+          "#898368",
+          "#a9a181",
+          "#c9c09a",
+          "#e7dcb0",
+          "#f8f3dc"
+        ]
+      },
+      "paper-lantern-alley": {
+        "role": "neutral",
+        "displayName": "Slate Newsprint",
+        "canonical": "#cfd6dc",
+        "tonalRamp": [
+          "#252628",
+          "#434547",
+          "#616467",
+          "#7e8386",
+          "#9ca1a6",
+          "#bac0c6",
+          "#d6dce1",
+          "#f0f3f4"
+        ]
+      },
+      "paper-salt-marsh": {
+        "role": "neutral",
+        "displayName": "Celadon Newsprint",
+        "canonical": "#cfe3d2",
+        "tonalRamp": [
+          "#242724",
+          "#404741",
+          "#5d665e",
+          "#7a857b",
+          "#96a598",
+          "#b3c4b5",
+          "#cde1d0",
+          "#edf4ee"
+        ]
+      },
+      "paper-bell-quarry": {
+        "role": "neutral",
+        "displayName": "Lilac Newsprint",
+        "canonical": "#dcd2e6",
+        "tonalRamp": [
+          "#272629",
+          "#47444a",
+          "#66626b",
+          "#86808c",
+          "#a59ead",
+          "#c5bcce",
+          "#e1d8e9",
+          "#f4f1f7"
+        ]
+      },
+      "paper-kiln-steps": {
+        "role": "neutral",
+        "displayName": "Peach Newsprint",
+        "canonical": "#f2d5bf",
+        "tonalRamp": [
+          "#2b2522",
+          "#4d433c",
+          "#6f6157",
+          "#917f72",
+          "#b39d8d",
+          "#d5bba8",
+          "#f3d7c2",
+          "#fbf1e9"
+        ]
+      },
+      "paper-paper-pass": {
+        "role": "neutral",
+        "displayName": "Sky Newsprint",
+        "canonical": "#d6e4ec",
+        "tonalRamp": [
+          "#242728",
+          "#414648",
+          "#5e6568",
+          "#7b8388",
+          "#98a2a8",
+          "#b5c1c8",
+          "#d0dee5",
+          "#edf3f7"
+        ]
+      },
+      "paper-thunder-docks": {
+        "role": "neutral",
+        "displayName": "Mustard Newsprint",
+        "canonical": "#ece3a8",
+        "tonalRamp": [
+          "#28271d",
+          "#484633",
+          "#68644a",
+          "#898361",
+          "#a9a278",
+          "#c9c18f",
+          "#e6dea4",
+          "#f7f3da"
+        ]
+      },
+      "paper-glass-orchard": {
+        "role": "neutral",
+        "displayName": "Mint Newsprint",
+        "canonical": "#d9ead9",
+        "tonalRamp": [
+          "#242724",
+          "#414641",
+          "#5e665e",
+          "#7b857b",
+          "#98a498",
+          "#b5c3b5",
+          "#d0e0d0",
+          "#ecf5ec"
+        ]
+      },
+      "paper-black-pagoda": {
+        "role": "neutral",
+        "displayName": "Rose Newsprint",
+        "canonical": "#e6cfd8",
+        "tonalRamp": [
+          "#292527",
+          "#4b4346",
+          "#6c6165",
+          "#8d7f84",
+          "#ae9ca3",
+          "#cfbac2",
+          "#ead7de",
+          "#f7f1f3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Splash Odds",
+        "purpose": "Odds on the splash page, on a paper knockout."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Stamped result seal."
+      },
+      "headline": {
+        "displayName": "Action",
+        "purpose": "ATTEMPT and BOSS."
+      },
+      "odds": {
+        "displayName": "Odds Callout",
+        "purpose": "Spot-red percentage under each gear panel."
+      },
+      "title": {
+        "displayName": "Caption Title",
+        "purpose": "Field name in the caption strip."
+      },
+      "title-sm": {
+        "displayName": "Panel Title",
+        "purpose": "Gear names."
+      },
+      "body": {
+        "displayName": "Lettering",
+        "purpose": "Base hand caps lettering."
+      },
+      "caption": {
+        "displayName": "Corner Caption",
+        "purpose": "Splash-page corner caption."
+      },
+      "narration": {
+        "displayName": "Narration",
+        "purpose": "Narration caption box inside the battle panel, bottom-left."
+      },
+      "label-lg": {
+        "displayName": "Strong Lettering",
+        "purpose": "x1 / x10 toggle cells; canvas speech balloons."
+      },
+      "label": {
+        "displayName": "Small Lettering",
+        "purpose": "Stats, costs, gold label, action sub-lines, WIPE SAVE."
+      }
+    },
+    "shadows": [
+      {
+        "name": "selected-frame",
+        "value": "inset 0 0 0 2px #ad1a1a",
+        "purpose": "Doubles the red frame on the selected gear panel. A printed second rule, not elevation."
+      },
+      {
+        "name": "toggle-mark",
+        "value": "inset 0 -4px 0 #ad1a1a",
+        "purpose": "Red underline mark on the selected x1 / x10 cell. A printed rule, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "stamp-slam",
+        "value": "320ms cubic-bezier(.2, 1.4, .4, 1)",
+        "purpose": "Stamp slams from 2.4x scale, -14deg to -8deg. Off under reduced motion."
+      },
+      {
+        "name": "page-shake",
+        "value": "280ms linear",
+        "purpose": "Page shake on a successful attempt. Off under reduced motion."
+      },
+      {
+        "name": "splash-in",
+        "value": "opacity 80ms ease-out",
+        "purpose": "Splash page appears; 120ms out."
+      },
+      {
+        "name": "paper-change",
+        "value": "background-color 600ms ease-out",
+        "purpose": "Page re-tints to the new field stock."
+      },
+      {
+        "name": "odds-hold",
+        "value": "520ms (220ms at certain odds, 150ms reduced motion)",
+        "purpose": "How long the splash holds the odds before the stamp."
+      },
+      {
+        "name": "press",
+        "value": "translateY(2px)",
+        "purpose": "Action press."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "page-max",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Attempt Button",
+      "kind": "button",
+      "refersTo": "button-attempt",
+      "description": "Primary thumb-zone action: solid ink block, paper lettering.",
+      "html": "<button class=\"ds-act\"><b>ATTEMPT</b><span>40 GOLD X1</span></button>",
+      "css": ".ds-act{display:grid;gap:2px;text-align:left;min-height:64px;padding:12px 10px;border:3px solid var(--ink,#141214);background:var(--ink,#141214);color:var(--paper,#f2d4d7);border-radius:0;cursor:pointer;font:600 12px/1.35 var(--letter,\"Shantell Sans\",cursive);text-transform:uppercase}.ds-act b{font:400 22px/1 var(--sfx,\"Dela Gothic One\",sans-serif)}.ds-act:active{transform:translateY(2px)}.ds-act:focus-visible{outline:3px solid var(--red,#ad1a1a);outline-offset:2px}.ds-act:disabled{background:var(--paper,#f2d4d7);color:var(--ink,#141214);cursor:default}.ds-act:disabled b{opacity:.55}"
+    },
+    {
+      "name": "Boss Button",
+      "kind": "button",
+      "refersTo": "button-boss",
+      "description": "Second thumb-zone action, printed in spot red.",
+      "html": "<button class=\"ds-act-boss\"><b>BOSS</b><span>OLD ROOT</span></button>",
+      "css": ".ds-act-boss{display:grid;gap:2px;text-align:left;min-height:64px;padding:12px 10px;border:3px solid var(--ink,#141214);background:var(--red,#ad1a1a);color:var(--paper,#f2d4d7);border-radius:0;cursor:pointer;font:600 12px/1.35 var(--letter,\"Shantell Sans\",cursive);text-transform:uppercase}.ds-act-boss b{font:400 22px/1 var(--sfx,\"Dela Gothic One\",sans-serif)}.ds-act-boss:active{transform:translateY(2px)}.ds-act-boss:focus-visible{outline:3px solid var(--red,#ad1a1a);outline-offset:2px}.ds-act-boss:disabled{background:var(--paper,#f2d4d7);color:var(--ink,#141214);cursor:default}.ds-act-boss:disabled b{opacity:.55}"
+    },
+    {
+      "name": "Per-Tap Toggle",
+      "kind": "chip",
+      "refersTo": "toggle-on",
+      "description": "Small x1 / x10 setting beside WIPE SAVE; selected cell prints a red frame, red lettering and a red underline mark.",
+      "html": "<div class=\"ds-under\"><div class=\"ds-multi\"><button aria-pressed=\"true\">X1</button><button aria-pressed=\"false\">X10</button></div><button class=\"ds-wipe\">WIPE SAVE</button></div>",
+      "css": ".ds-under{display:flex;align-items:center;justify-content:space-between;gap:8px;width:300px;padding:8px;background:var(--paper,#f2d4d7);text-transform:uppercase}.ds-multi{display:flex;gap:6px}.ds-multi button{min-height:44px;min-width:64px;padding:0 10px;border:2px solid var(--ink,#141214);background:var(--paper,#f2d4d7);color:var(--ink,#141214);border-radius:0;font:800 13px/1.35 var(--letter,\"Shantell Sans\",cursive);text-transform:uppercase;cursor:pointer}.ds-multi button[aria-pressed=\"true\"]{border-color:var(--red,#ad1a1a);color:var(--red,#ad1a1a);box-shadow:inset 0 -4px 0 var(--red,#ad1a1a)}.ds-multi button:focus-visible,.ds-wipe:focus-visible{outline:3px solid var(--red,#ad1a1a);outline-offset:2px}.ds-wipe{background:none;border:0;padding:0;color:var(--ink,#141214);font:700 12px/1.35 var(--letter,\"Shantell Sans\",cursive);text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;cursor:pointer}"
+    },
+    {
+      "name": "Gear Panel",
+      "kind": "card",
+      "refersTo": "gear-panel",
+      "description": "Selectable gear panel with odds callout; selected gets a doubled red frame.",
+      "html": "<button class=\"ds-gear\" aria-pressed=\"true\"><h2>WOODEN BLADE</h2><div class=\"ds-gear-art\"></div><div class=\"ds-gear-stat\">ATK 10</div><div class=\"ds-odds\"><span class=\"ds-pct\">100%</span><span>40 GOLD</span></div></button>",
+      "css": ".ds-gear{display:grid;gap:4px;width:180px;padding:8px 8px 10px;text-align:left;border:3px solid var(--ink,#141214);background:var(--paper,#f2d4d7);color:var(--ink,#141214);border-radius:0;cursor:pointer;font:500 15px/1.35 var(--letter,\"Shantell Sans\",cursive);text-transform:uppercase}.ds-gear h2{margin:0;font:400 15px/1.1 var(--sfx,\"Dela Gothic One\",sans-serif)}.ds-gear-art{height:112px;background:radial-gradient(circle,rgba(20,18,20,.55) 1.05px,transparent 1.2px) 0 0/6px 6px}.ds-gear-stat{font-size:12px;font-weight:700}.ds-odds{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:800}.ds-pct{font:400 20px/1 var(--sfx,\"Dela Gothic One\",sans-serif);color:var(--red,#ad1a1a)}.ds-gear[aria-pressed=\"true\"]{border-color:var(--red,#ad1a1a);box-shadow:inset 0 0 0 2px var(--red,#ad1a1a)}.ds-gear:focus-visible{outline:3px solid var(--red,#ad1a1a);outline-offset:2px}"
+    },
+    {
+      "name": "Caption Box",
+      "kind": "custom",
+      "refersTo": "caption-box",
+      "description": "Manga caption box: field title in Dela with a lettered supporting line.",
+      "html": "<div class=\"ds-caption\"><b>TURNIP ROWS</b><span>CHAPTER 1</span></div>",
+      "css": ".ds-caption{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border:3px solid var(--ink,#141214);background:var(--paper,#f2d4d7);color:var(--ink,#141214);border-radius:0;text-transform:uppercase}.ds-caption b{font:400 17px/1.1 var(--sfx,\"Dela Gothic One\",sans-serif);letter-spacing:.01em}.ds-caption span{font:800 12px/1.35 var(--letter,\"Shantell Sans\",cursive)}"
+    },
+    {
+      "name": "Narration Caption",
+      "kind": "custom",
+      "refersTo": "narration-box",
+      "description": "Narration lettered in a caption box flush to the battle panel's bottom-left corner; hidden when empty.",
+      "html": "<div class=\"ds-battle\"><p class=\"ds-narr\">THE BLOB WOBBLES CLOSER.</p></div>",
+      "css": ".ds-battle{position:relative;width:300px;height:140px;border:3px solid var(--ink,#141214);background:var(--paper,#f2d4d7);color:var(--ink,#141214);overflow:hidden;text-transform:uppercase}.ds-narr{position:absolute;left:0;bottom:0;margin:0;max-width:78%;padding:5px 9px;background:var(--paper,#f2d4d7);border:solid var(--ink,#141214);border-width:3px 3px 0 0;font:700 13px/1.35 var(--letter,\"Shantell Sans\",cursive)}.ds-narr:empty{display:none}"
+    },
+    {
+      "name": "Result Stamp",
+      "kind": "custom",
+      "refersTo": "stamp-win",
+      "description": "Rotated stamped seal: spot red for success, ink for failure.",
+      "html": "<div class=\"ds-stamps\"><div class=\"ds-stamp ds-win\">+4!</div><div class=\"ds-stamp ds-lose\">FAIL</div></div>",
+      "css": ".ds-stamps{display:flex;gap:24px;padding:16px;background:var(--paper,#f2d4d7)}.ds-stamp{font:400 44px/1 var(--sfx,\"Dela Gothic One\",sans-serif);padding:6px 14px 8px;border:5px solid currentColor;background:var(--paper,#f2d4d7);transform:rotate(-8deg);animation:ds-slam .32s cubic-bezier(.2,1.4,.4,1) both}.ds-win{color:var(--red,#ad1a1a)}.ds-lose{color:var(--ink,#141214)}@keyframes ds-slam{from{transform:rotate(-14deg) scale(2.4);opacity:0}60%{opacity:1}to{transform:rotate(-8deg) scale(1)}}@media (prefers-reduced-motion:reduce){.ds-stamp{animation:none}}"
+    },
+    {
+      "name": "Splash Corner Caption",
+      "kind": "custom",
+      "refersTo": "caption-box",
+      "description": "Splash panel: corner caption holding the event line over held odds.",
+      "html": "<div class=\"ds-splash\"><div class=\"ds-kick\">WOODEN BLADE +3 &rarr; +4</div><div class=\"ds-big\">30%</div></div>",
+      "css": ".ds-splash{position:relative;height:200px;border:3px solid var(--ink,#141214);background:var(--paper,#f2d4d7);color:var(--ink,#141214);display:grid;place-items:center;overflow:hidden;text-transform:uppercase}.ds-kick{position:absolute;top:0;left:0;font:800 14px/1.2 var(--letter,\"Shantell Sans\",cursive);background:var(--paper,#f2d4d7);border:solid var(--ink,#141214);border-width:0 3px 3px 0;padding:6px 10px}.ds-big{font:400 64px/.95 var(--sfx,\"Dela Gothic One\",sans-serif);background:var(--paper,#f2d4d7);padding:2px 10px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Weekly Serial",
+    "overview": "The game is a two-color manga chapter printed on cheap pulp. Every surface is a page of panels on one strict gutter grid: heavy ink frames, black ink and a single spot red on tinted newsprint, shading done with dot screentone and motion done with speedlines. The page is the product; there is no chrome around it, only the dark desk the page lies on.\n\nDensity is a phone page, one column at most 480px wide. The battle panel takes the top with its narration lettered in a caption box in the panel's bottom-left corner, the caption strip runs underneath, two gear panels sit side by side at the same scale, and the two big actions live in the thumb zone. An enhancement attempt takes over everything above the action bar as a full-bleed splash page: odds held big, then a stamp slams in over radiating speedlines.\n\nAll marks are ink marks. State is shown the way a printer would show it: fails as a hand-struck X tally grouped in fives, success as a red stamped seal, upgrades as marks that accrue on the drawn gear. Lettering is hand caps throughout. The confirmed anti-reference is the dark-fantasy HUD: gold-trimmed panels, glowing buttons, gradients, rounded cards.",
+    "keyCharacteristics": [
+      "Two inks only: near-black ink and one spot red. Paper is the only light ground.",
+      "Each field prints on its own paper stock; the whole page re-tints when the field changes.",
+      "Square-cut panels with 3px ink frames separated by an 8px gutter.",
+      "Hand lettering in caps (Shantell Sans) for words, hand-cut SFX (Dela Gothic One) for impact.",
+      "Screentone, speedlines, bursts, balloons and stamps are the vocabulary; no glows, no gradients, no rounding."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Only ink and spot red are ever printed. Anything that reads as \"white\" is unprinted paper in the current field's stock; there is no white ink and no third color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Stock Rule",
+        "body": "A field is a paper stock. Change field, change the whole page's ground (0.6s ease-out background transition), never just an accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hand Caps Rule",
+        "body": "All lettering is uppercase hand lettering. No mixed case, no system UI face, no tracking-heavy labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hand-Cut SFX Rule",
+        "body": "SFX and numerals are set per glyph with deterministic wobble (offset, rotation, scale), a thick paper outline (0.28 of size) and a thin ink keyline (0.09 of size), painted in three passes over the whole word (all paper halos, then all ink keylines, then all fills) so neighbouring glyphs never cut into each other. Never straight-set impact text.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Gutter Rule",
+        "body": "Every gap between panels is the 8px gutter. No other spacing between framed elements.",
+        "section": "layout"
+      },
+      {
+        "name": "The Printed Depth Rule",
+        "body": "Depth comes from tone, speedlines and overlap, never from blur, glow or drop shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** print with two inks only: `ink` and `spot-red` on the current paper stock.",
+      "**Do** read the live paper from `--paper` (CSS) or the canvas paper variable; never hardcode a stock into a component.",
+      "**Do** frame every panel with a 3px ink border and separate panels with the 8px gutter.",
+      "**Do** shade with dot screentone and show motion with speedlines and bursts.",
+      "**Do** letter in uppercase: Shantell Sans for words, Dela Gothic One for titles, numerals and SFX.",
+      "**Do** show state as ink marks: X tally for fails, red stamp for success, accruing marks on gear.",
+      "**Do** keep primary actions 64px tall and every other target at least 44px."
+    ],
+    "donts": [
+      "**Don't** print white ink or any third color; light areas are unprinted paper.",
+      "**Don't** use glows, gradients, drop shadows or blur. The only background-image is the dot screen on the desk.",
+      "**Don't** round corners on panels, buttons or captions.",
+      "**Don't** build gold-trimmed, glowing dark-fantasy HUD panels.",
+      "**Don't** set SFX or numerals as straight type; cut them per glyph with a paper outline.",
+      "**Don't** add small category labels above titles; caption boxes carry the actual line of story."
+    ]
+  }
+}
