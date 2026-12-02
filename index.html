@@ -3,119 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#141214">
+<meta name="theme-color" content="#0c0c0c">
 <title>One More Mob</title>
 <style>
-@font-face { font-family: "Shantell Sans"; font-weight: 300 800; font-display: swap; src: url("assets/fonts/shantell-sans-latin.woff2") format("woff2"); }
-@font-face { font-family: "Dela Gothic One"; font-weight: 400; font-display: swap; src: url("assets/fonts/dela-gothic-one-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Shippori Mincho B1"; font-weight: 500; font-display: swap; src: url("assets/fonts/shippori-mincho-b1-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "Shippori Mincho B1"; font-weight: 800; font-display: swap; src: url("assets/fonts/shippori-mincho-b1-800-latin.woff2") format("woff2"); }
+@font-face { font-family: "Zen Kaku Gothic New"; font-weight: 500; font-display: swap; src: url("assets/fonts/zen-kaku-gothic-new-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "Zen Kaku Gothic New"; font-weight: 900; font-display: swap; src: url("assets/fonts/zen-kaku-gothic-new-900-latin.woff2") format("woff2"); }
 
 :root {
-  --ink: #141214;
-  --red: #ad1a1a;
-  --paper: #f2d4d7;      /* set per field from JS */
-  --gutter: 8px;
-  --frame: 3px;
-  --letter: "Shantell Sans", "Comic Sans MS", cursive;
-  --sfx: "Dela Gothic One", "Shantell Sans", sans-serif;
+  --ink: #0c0c0c;
+  --paper: #f3f3f0;
+  --accent: var(--ink);   /* single colour knob, undecided: ink for now */
+  --gutter: 10px;
+  --frame: 2px;
+  --title: "Shippori Mincho B1", "Yu Mincho", serif;
+  --ui: "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
 }
 * { box-sizing: border-box; }
 html { background: var(--ink); color: var(--ink); -webkit-tap-highlight-color: transparent; }
-body {
-  margin: 0; min-height: 100dvh; font: 500 15px/1.35 var(--letter); text-transform: uppercase;
-  display: flex; justify-content: center;
-  background: var(--ink) radial-gradient(circle, #2a2629 1px, transparent 1.4px) 0 0 / 6px 6px;
-}
-::selection { background: var(--red); color: var(--paper); }
-button { font: inherit; color: inherit; text-transform: inherit; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+body { margin: 0; min-height: 100dvh; font: 500 15px/1.4 var(--ui); display: flex; justify-content: center; background: var(--ink); }
+::selection { background: var(--ink); color: var(--paper); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper); }
+.label { font: 900 11.5px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
 
-/* The printed page: one column of panels on the field's newsprint stock */
+/* The page: white ground, black mass, thin frames, wide white gutters */
 .page {
-  position: relative; width: 100%; max-width: 480px; min-height: 100dvh;
-  background: var(--paper); transition: background-color .6s ease-out;
+  position: relative; width: 100%; max-width: 480px; min-height: 100dvh; background: var(--paper);
   padding: calc(var(--gutter) + env(safe-area-inset-top)) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
-  display: grid; gap: var(--gutter);
-  grid-template-rows: minmax(240px, 1fr) auto auto auto;
+  display: grid; gap: var(--gutter); grid-template-rows: minmax(250px, 1fr) auto auto auto;
 }
 .panel { position: relative; border: var(--frame) solid var(--ink); background: var(--paper); overflow: hidden; }
-
-/* Battle panel */
-.battle { min-height: 240px; }
+.battle { min-height: 250px; background: var(--ink); }
 .battle canvas { display: block; width: 100%; height: 100%; }
-
-/* Caption strip: field title box + gold, set like manga captions */
-.captions { display: grid; grid-template-columns: 1fr auto; gap: var(--gutter); align-items: stretch; }
-.caption { border: var(--frame) solid var(--ink); background: var(--paper); padding: 6px 10px; }
-.caption { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.caption b { font: 400 17px/1.1 var(--sfx); letter-spacing: .01em; }
-.caption span { font-size: 12px; font-weight: 800; }
-.gold b { font-variant-numeric: tabular-nums; }
-.gold { justify-content: flex-end; min-width: 8em; }
-.narration { position: absolute; left: 0; bottom: 0; margin: 0; max-width: 78%; background: var(--paper); border: solid var(--ink); border-width: var(--frame) var(--frame) 0 0; padding: 5px 9px; font-size: 13px; font-weight: 700; }
+.narration {
+  position: absolute; left: 0; bottom: 0; margin: 0; max-width: 82%; background: var(--paper);
+  border: solid var(--ink); border-width: var(--frame) var(--frame) 0 0; padding: 6px 10px 7px;
+  font: 500 13.5px/1.4 var(--title);
+}
 .narration:empty { display: none; }
 
-/* Gear panels */
+/* Title line: field as a chapter heading, gold set against it */
+.titleline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 2px 0; border-bottom: var(--frame) solid var(--ink); padding-bottom: 8px; }
+.titleline h1 { margin: 0; font: 800 22px/1.1 var(--title); letter-spacing: .01em; }
+.titleline h1 #chapter { font: 900 11.5px/1 var(--ui); letter-spacing: .14em; margin-left: 8px; vertical-align: 3px; }
+.goldline { text-align: right; white-space: nowrap; }
+.goldline b { font: 800 22px/1 var(--title); font-variant-numeric: tabular-nums; margin-left: 6px; }
+
+/* Gear: selected panel inverts to black */
 .gear { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
 .slot { display: grid; gap: 6px; align-content: start; }
-.gear .panel { width: 100%; display: grid; grid-template-rows: auto 1fr auto auto; padding: 8px 8px 10px; cursor: pointer; text-align: left; }
-.gear .panel[aria-pressed="true"] { border-color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
-.gear h2 { margin: 0; font: 400 15px/1.1 var(--sfx); }
-.gear .stat { font-size: 12px; font-weight: 700; }
-.gear .art { position: relative; height: 112px; }
+.gear .panel { width: 100%; display: grid; padding: 10px 10px 12px; cursor: pointer; text-align: left; gap: 2px; }
+.gear .panel[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.gear h2 { margin: 0; font: 800 16px/1.15 var(--title); }
+.gear .art { position: relative; height: 104px; margin: 2px -10px 0; }
 .gear canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.odds { display: flex; align-items: baseline; gap: 6px; font-weight: 800; }
-.odds .pct { font: 400 20px/1 var(--sfx); color: var(--red); }
+.stat { font: 900 11.5px/1.2 var(--ui); letter-spacing: .12em; }
+.odds { display: flex; align-items: baseline; gap: 8px; }
+.odds .pct { font: 800 26px/1 var(--title); }
 .odds .cost { font-size: 12px; font-variant-numeric: tabular-nums; }
-.swap { min-height: 44px; border: var(--frame) solid var(--ink); background: var(--paper); padding: 4px 8px; font-size: 12px; font-weight: 800; cursor: pointer; text-align: left; }
+.swap { min-height: 44px; border: var(--frame) solid var(--ink); background: var(--paper); padding: 6px 10px; font: 900 12px/1.25 var(--ui); letter-spacing: .06em; cursor: pointer; text-align: left; }
 .swap[hidden] { display: none; }
 
-/* Action bar, thumb zone */
-.actions { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--gutter); align-self: end; }
-.act {
-  border: var(--frame) solid var(--ink); background: var(--ink); color: var(--paper);
-  padding: 12px 10px; min-height: 64px; cursor: pointer; text-align: left;
-  display: grid; align-content: center; gap: 2px;
-}
-.act b { font: 400 22px/1 var(--sfx); }
-.act span { font-size: 12px; font-weight: 600; }
-.act.boss { background: var(--red); border-color: var(--ink); }
+/* Actions */
+.actions { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--gutter); }
+.act { border: var(--frame) solid var(--ink); background: var(--ink); color: var(--paper); padding: 10px 12px; min-height: 66px; cursor: pointer; text-align: left; display: grid; align-content: center; gap: 3px; }
+.act b { font: 800 24px/1 var(--title); letter-spacing: .02em; }
+.act span { font: 500 12px/1.2 var(--ui); }
+.act.boss { background: var(--paper); color: var(--ink); border-width: 3px; }
 .act:active:not(:disabled) { transform: translateY(2px); }
-.act:disabled { background: var(--paper); color: var(--ink); cursor: default; }
-.act:disabled b { opacity: .55; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); margin-top: var(--gutter); }
-.multi { display: flex; gap: 6px; }
-.multi button { min-height: 44px; min-width: 64px; border: 2px solid var(--ink); background: var(--paper); font-size: 13px; font-weight: 800; cursor: pointer; padding: 0 10px; }
-.multi button[aria-pressed="true"] { border-color: var(--red); color: var(--red); box-shadow: inset 0 -4px 0 var(--red); }
-.wipe { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 12px; font-weight: 700; }
+.act:disabled { background: var(--paper); color: var(--ink); cursor: default; border-style: dashed; }
+.under { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); margin-top: 6px; }
+.multi { display: flex; gap: 4px; }
+.multi button { min-height: 44px; min-width: 60px; border: 0; background: none; font: 900 13px/1 var(--ui); letter-spacing: .1em; cursor: pointer; padding: 0 8px; border-bottom: 3px solid transparent; }
+.multi button[aria-pressed="true"] { border-bottom-color: var(--ink); }
+.wipe { background: none; border: 0; padding: 12px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font: 900 11.5px/1 var(--ui); letter-spacing: .12em; }
 
-/* Splash page: full-bleed panel over everything above the action bar */
+/* Splash page: cinematic, black field, one cut */
 .splash {
-  position: absolute; left: var(--gutter); right: var(--gutter); top: calc(var(--gutter) + env(safe-area-inset-top));
-  border: var(--frame) solid var(--ink); background: var(--paper); z-index: 5;
-  display: grid; place-items: center; overflow: hidden; cursor: pointer;
-  opacity: 0; visibility: hidden; transition: opacity .12s ease-out, visibility 0s .12s;
+  position: absolute; left: 0; right: 0; top: 0;
+  background: var(--ink); color: var(--paper); z-index: 5; overflow: hidden; cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity .14s ease-out, visibility 0s .14s;
 }
-.splash.on { opacity: 1; visibility: visible; transition: opacity .08s ease-out; }
+.splash.on { opacity: 1; visibility: visible; transition: opacity .1s ease-out; }
+.splash.white { background: var(--paper); color: var(--ink); }
 .splash canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.splash .copy { position: absolute; inset: 0; text-align: center; padding: 16px; display: grid; gap: 10px; place-content: center; justify-items: center; }
-.splash .kick { position: absolute; top: 0; left: 0; font: 800 14px/1.2 var(--letter); background: var(--paper); border: solid var(--ink); border-width: 0 var(--frame) var(--frame) 0; padding: 6px 10px; text-align: left; max-width: 80%; }
-.splash .big { font: 400 clamp(44px, 16vw, 76px)/0.95 var(--sfx); background: var(--paper); padding: 2px 10px; }
-.splash .sub { font: 800 15px/1.3 var(--letter); background: var(--paper); border: 2px solid var(--ink); padding: 4px 10px; max-width: 30ch; }
-.stamp {
-  font: 400 clamp(40px, 13vw, 64px)/1 var(--sfx); padding: 6px 14px 8px; border: 5px solid currentColor;
-  transform: rotate(-8deg) scale(1); background: var(--paper);
-}
-.stamp.win { color: var(--red); }
-.stamp.lose { color: var(--ink); }
-.splash.slam .stamp { animation: slam .32s cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes slam { from { transform: rotate(-14deg) scale(2.4); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(-8deg) scale(1); } }
-.shake { animation: shake .28s linear; }
-@keyframes shake { 20% { translate: -5px 3px; } 40% { translate: 4px -4px; } 60% { translate: -3px -2px; } 80% { translate: 2px 3px; } }
+.splash .copy { position: absolute; inset: 0; padding: calc(18px + env(safe-area-inset-top)) 20px 22px; display: grid; grid-template-rows: auto 1fr auto; }
+.splash .kick { justify-self: start; background: var(--paper); color: var(--ink); padding: 5px 9px; font: 500 14px/1.4 var(--title); max-width: 30ch; }
+.splash.white .kick { background: var(--ink); color: var(--paper); }
+.splash .center { align-self: center; justify-self: center; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.splash .big { font: 800 clamp(72px, 30vw, 132px)/0.9 var(--title); letter-spacing: -.02em; }
+.splash .word { font: 800 clamp(52px, 19vw, 96px)/0.95 var(--title); letter-spacing: -.01em; }
+.splash .line { font: 500 16px/1.5 var(--title); max-width: 24ch; }
+.splash .sub { font: 500 13px/1.45 var(--ui); max-width: 34ch; justify-self: start; }
+.splash.cut .word { animation: cut .42s cubic-bezier(.16, 1, .3, 1) both; }
+.splash.cut.lose .word { animation-name: slash; }
+@keyframes slash { from { clip-path: polygon(0 100%, 0 100%, 0 100%, 0 100%); transform: translate(-14px, 10px); } to { clip-path: polygon(0 100%, 0 -40%, 140% -40%, 100% 100%); transform: none; } }
+@keyframes cut { from { clip-path: inset(48% 0 48% 0); letter-spacing: .3em; } to { clip-path: inset(0 0 0 0); letter-spacing: -.01em; } }
+.flash { animation: flash .22s ease-out; }
+@keyframes flash { 0% { filter: invert(1); } 100% { filter: invert(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash.slam .stamp { animation: none; }
-  .shake { animation: none; }
-  .page { transition: none; }
+  .splash.cut .word, .splash.cut.lose .word { animation: none; }
+  .flash { animation: none; }
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
@@ -127,46 +118,49 @@ button { font: inherit; color: inherit; text-transform: inherit; }
     <p class="narration" id="narration" aria-live="polite"></p>
   </section>
 
-  <div class="captions">
-    <div class="caption"><b id="fieldName"></b><span id="chapter"></span></div>
-    <div class="caption gold"><span>Gold</span><b id="gold">0</b></div>
-  </div>
+  <header class="titleline">
+    <h1><span id="fieldName"></span><span id="chapter" class="label"></span></h1>
+    <div class="goldline"><span class="label">Gold</span><b id="gold">0</b></div>
+  </header>
+
   <div class="gear" role="group" aria-label="Gear to enhance">
     <div class="slot">
-    <button class="panel" id="gear-weapon" aria-pressed="true">
-      <h2 id="weapon-name"></h2>
-      <div class="art"><canvas id="weapon-art" aria-hidden="true"></canvas></div>
-      <div><div class="stat" id="weapon-stat"></div><div class="odds"><span class="pct" id="weapon-pct"></span><span class="cost" id="weapon-cost"></span></div></div>
-      <span class="sr" id="weapon-tally"></span>
-    </button>
-    <button class="swap" id="swap-weapon" hidden></button>
+      <button class="panel" id="gear-weapon" aria-pressed="true">
+        <h2 id="weapon-name"></h2>
+        <div class="art"><canvas id="weapon-art" aria-hidden="true"></canvas></div>
+        <div class="stat" id="weapon-stat"></div>
+        <div class="odds"><span class="pct" id="weapon-pct"></span><span class="cost" id="weapon-cost"></span></div>
+        <span class="sr" id="weapon-tally"></span>
+      </button>
+      <button class="swap" id="swap-weapon" hidden></button>
     </div>
     <div class="slot">
-    <button class="panel" id="gear-armor" aria-pressed="false">
-      <h2 id="armor-name"></h2>
-      <div class="art"><canvas id="armor-art" aria-hidden="true"></canvas></div>
-      <div><div class="stat" id="armor-stat"></div><div class="odds"><span class="pct" id="armor-pct"></span><span class="cost" id="armor-cost"></span></div></div>
-      <span class="sr" id="armor-tally"></span>
-    </button>
-    <button class="swap" id="swap-armor" hidden></button>
+      <button class="panel" id="gear-armor" aria-pressed="false">
+        <h2 id="armor-name"></h2>
+        <div class="art"><canvas id="armor-art" aria-hidden="true"></canvas></div>
+        <div class="stat" id="armor-stat"></div>
+        <div class="odds"><span class="pct" id="armor-pct"></span><span class="cost" id="armor-cost"></span></div>
+        <span class="sr" id="armor-tally"></span>
+      </button>
+      <button class="swap" id="swap-armor" hidden></button>
     </div>
   </div>
 
   <div>
     <div class="actions">
-      <button class="act" id="attempt"><b>ATTEMPT</b><span id="attempt-sub"></span></button>
-      <button class="act boss" id="boss"><b>BOSS</b><span id="boss-sub"></span></button>
+      <button class="act" id="attempt"><b>Attempt</b><span id="attempt-sub"></span></button>
+      <button class="act boss" id="boss"><b>Boss</b><span id="boss-sub"></span></button>
     </div>
     <div class="under">
       <div class="multi" role="group" aria-label="Attempts per tap">
-        <button data-n="1" aria-pressed="true">x1</button>
-        <button data-n="10" aria-pressed="false">x10</button>
+        <button data-n="1" aria-pressed="true">×1</button>
+        <button data-n="10" aria-pressed="false">×10</button>
       </div>
       <button class="wipe" id="reset">Wipe save</button>
     </div>
   </div>
 
-  <div class="splash" id="splash" role="dialog" aria-modal="false" aria-labelledby="splash-big">
+  <div class="splash" id="splash" role="dialog" aria-modal="false" aria-labelledby="splash-head">
     <canvas id="splash-art" aria-hidden="true"></canvas>
     <div class="copy" id="splash-copy"></div>
   </div>
@@ -189,21 +183,29 @@ const BAL = {
   offlineCapSec: 8 * 3600,
 };
 
+// [field, mob, boss]
 const FIELDS = [
-  ['Turnip Rows', 'Turnip Imp', 'Old Root', '#f2d4d7'],
-  ['Mud Ferry', 'Ferry Rat', 'The Ferryman', '#f1e6b8'],
-  ['Lantern Alley', 'Lantern Moth', 'Wick Mother', '#cfd6dc'],
-  ['Salt Marsh', 'Salt Crab', 'Salt King', '#cfe3d2'],
-  ['Bell Quarry', 'Bell Goblin', 'Clapper', '#dcd2e6'],
-  ['Kiln Steps', 'Kiln Golem', 'Furnace Abbot', '#f2d5bf'],
-  ['Paper Pass', 'Paper Wraith', 'Origami Saint', '#d6e4ec'],
-  ['Thunder Docks', 'Dock Eel', 'Storm Pike', '#ece3a8'],
-  ['Glass Orchard', 'Glass Wasp', 'Glass Queen', '#d9ead9'],
-  ['Black Pagoda', 'Pagoda Monk', 'Abbot Zero', '#e6cfd8'],
+  ['Ash Road', 'Ash Walker', 'The Gravekeeper'],
+  ['Drowned Steps', 'Weeping Shade', 'The Tide Widow'],
+  ['Lantern Ward', 'Paper Face', 'The Lamplighter'],
+  ['Bone Orchard', 'Thorn Hound', 'The Orchard King'],
+  ['Red Gate', 'Gate Warden', 'Ninefold'],
+  ['Silent Market', 'Faceless', 'The Broker'],
+  ['Rain Temple', 'Rain Monk', 'Abbot of Rain'],
+  ['Crow Tower', 'Crow Knight', 'Black Feather'],
+  ['Glass Sea', 'Glass Eel', 'Leviathan of Glass'],
+  ['Last Moon', 'Moon Shade', 'The Last Light'],
 ];
-const TIERS = ['Wooden', 'Copper', 'Iron', 'Steel', 'Ink', 'Thunder', 'Glass', 'Night', 'Comet', 'Final'];
+const TIERS = ['Rusted', 'Iron', 'Tempered', 'Black Steel', 'Moonsteel', 'Ashen', 'Storm', 'Void', 'Starfall', 'Final'];
+const POEMS = [ // one line per enhancement band, shown on the splash
+  'A blade is only metal until it is tested.',
+  'Every strike remembers the last.',
+  'Few edges survive this fire.',
+  'Here, most hands start to shake.',
+  'Past this point, only stubbornness.',
+];
 const field = f => FIELDS[f % FIELDS.length];
-const fieldName = f => field(f)[0] + (f >= FIELDS.length ? ` ${Math.floor(f / FIELDS.length) + 1}` : '');
+const fieldName = f => field(f)[0] + (f >= FIELDS.length ? ` ${['', '', 'II', 'III', 'IV', 'V'][Math.floor(f / FIELDS.length) + 1] ?? Math.floor(f / FIELDS.length) + 1}` : '');
 const tierName = t => TIERS[t] ?? `T${t + 1}`;
 const GEAR = { weapon: { noun: 'Blade', stat: 'ATK' }, armor: { noun: 'Coat', stat: 'HP' } };
 
@@ -212,6 +214,7 @@ const tri = k => k <= 0 ? 0 : k * (k + 1) / 2;
 const plusMult = n => 1 + BAL.perLevel * tri(Math.min(n, 20)) + BAL.perLevelHigh * tri(Math.min(Math.max(n - 10, 0), 10));
 const gearPower = (key, it) => (key === 'weapon' ? BAL.atk : BAL.hp) * BAL.tierGrowth ** it.tier * plusMult(it.plus);
 const chanceAt = n => n >= BAL.maxPlus ? 0 : BAL.chance.find(([below]) => n < below)[1];
+const bandAt = n => BAL.chance.findIndex(([below]) => n < below);
 const costOf = it => Math.round(BAL.cost * BAL.tierGrowth ** it.tier);
 const mobHp = f => BAL.mobHp * BAL.fieldGrowth ** f;
 const goldBase = f => BAL.gold * BAL.fieldGrowth ** f;
@@ -240,39 +243,35 @@ const save = () => { S.last = Date.now(); localStorage.setItem('omm2', JSON.stri
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 
-// ---------- Ink drawing helpers ----------
-const INK = '#141214', RED = '#ad1a1a';
-let WHITE = '#f2d4d7'; // the field's paper stock; canvas 'white' is unprinted paper
-function setPaper(c) { WHITE = c; document.documentElement.style.setProperty('--paper', c); }
+// ---------- Ink drawing ----------
+const INK = '#0c0c0c', PAPER = '#f3f3f0';
+const ACCENT = INK; // colour knob, see --accent
 function fitCanvas(c) {
   const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) {
-    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
-  }
-  const ctx = c.getContext('2d');
-  ctx.setTransform(d, 0, 0, d, 0, 0);
+  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
   return [ctx, r.width, r.height];
 }
-let tonePattern = null;
-function tone(ctx) {
-  if (!tonePattern) {
-    const t = document.createElement('canvas'); t.width = t.height = 6;
-    const x = t.getContext('2d'); x.fillStyle = 'rgba(20,18,20,.55)';
-    x.beginPath(); x.arc(1.5, 1.5, 1.05, 0, 7); x.arc(4.5, 4.5, 1.05, 0, 7); x.fill();
-    tonePattern = ctx.createPattern(t, 'repeat');
+const tones = {};
+function tone(ctx, color = INK, step = 5) {
+  const k = color + step;
+  if (!tones[k]) {
+    const t = document.createElement('canvas'); t.width = t.height = step * 2;
+    const x = t.getContext('2d'); x.fillStyle = color;
+    x.beginPath(); x.arc(step / 2, step / 2, step * 0.2, 0, 7); x.arc(step * 1.5, step * 1.5, step * 0.2, 0, 7); x.fill();
+    tones[k] = ctx.createPattern(t, 'repeat');
   }
-  return tonePattern;
+  return tones[k];
 }
-// Deterministic wobble so ink lines look hand drawn but stay stable frame to frame
 const wob = (i, a = 1) => Math.sin(i * 12.9898 + 4.1) * a;
+const UI = '"Zen Kaku Gothic New", sans-serif', TITLE = '"Shippori Mincho B1", serif';
 
-function speedlines(ctx, w, h, cx, cy, n, inner, seed, color = INK) {
+function speedlines(ctx, w, h, cx, cy, n, inner, seed, color) {
   ctx.fillStyle = color;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + wob(i + seed, 0.04);
-    const r0 = inner * (0.85 + Math.abs(wob(i * 3 + seed, 0.35)));
-    const r1 = Math.hypot(w, h);
-    const th = 0.012 + Math.abs(wob(i * 7 + seed, 0.018));
+    const a = (i / n) * Math.PI * 2 + wob(i + seed, 0.05);
+    const r0 = inner * (0.8 + Math.abs(wob(i * 3 + seed, 0.5))), r1 = Math.hypot(w, h);
+    const th = 0.004 + Math.abs(wob(i * 7 + seed, 0.012));
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
     ctx.lineTo(cx + Math.cos(a - th) * r1, cy + Math.sin(a - th) * r1);
@@ -280,201 +279,195 @@ function speedlines(ctx, w, h, cx, cy, n, inner, seed, color = INK) {
     ctx.fill();
   }
 }
-
-function burst(ctx, x, y, r, spikes, fill, stroke = INK, seed = 0) {
-  ctx.beginPath();
-  for (let i = 0; i <= spikes * 2; i++) {
-    const a = (i / (spikes * 2)) * Math.PI * 2;
-    const rr = i % 2 ? r * 0.55 : r * (0.9 + Math.abs(wob(i + seed, 0.25)));
-    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+// A tapered stroke: thick in the middle, needle at both ends
+function taper(ctx, pts, width, color) {
+  ctx.fillStyle = color; ctx.beginPath();
+  const L = [], R = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [x, y] = pts[i], [nx, ny] = pts[Math.min(i + 1, pts.length - 1)], [px, py] = pts[Math.max(i - 1, 0)];
+    let dx = nx - px, dy = ny - py; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const wv = width * Math.sin(Math.PI * i / (pts.length - 1));
+    L.push([x - dy * wv, y + dx * wv]); R.push([x + dy * wv, y - dx * wv]);
   }
-  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke();
+  L.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  R.reverse().forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.closePath(); ctx.fill();
 }
-
-function sfxText(ctx, text, x, y, size, fill, rot = 0, outline = WHITE, keyline = true) {
+// A slash arc: the cut that crosses the target on every hit
+function slashArc(ctx, x, y, r, a0, a1, width, color) {
+  const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55]); }
+  taper(ctx, pts, width, color);
+}
+function numText(ctx, text, x, y, size, fill, edge, rot = 0, font = TITLE) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  ctx.font = `${size}px "Dela Gothic One", sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const chars = [...text], widths = chars.map(c => ctx.measureText(c).width * 0.94);
-  let cx = -widths.reduce((a, b) => a + b, 0) / 2;
-  const xs = chars.map((_, i) => cx + widths.slice(0, i).reduce((a, b) => a + b, 0));
-  const glyph = (paint) => chars.forEach((c, i) => {
-    const seed = c.charCodeAt(0) + i * 7;
-    ctx.save(); ctx.translate(xs[i], wob(seed, size * 0.06)); ctx.rotate(wob(seed + 3, 0.12)); ctx.scale(1 + wob(seed + 5, 0.06), 1 + wob(seed + 9, 0.08));
-    paint(c); ctx.restore();
-  });
-  ctx.lineWidth = size * 0.28; ctx.strokeStyle = outline; glyph(c => ctx.strokeText(c, 0, 0));
-  if (keyline) { ctx.lineWidth = size * 0.09; ctx.strokeStyle = INK; glyph(c => ctx.strokeText(c, 0, 0)); }
-  ctx.fillStyle = fill; glyph(c => ctx.fillText(c, 0, 0));
+  ctx.font = `800 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'miter';
+  ctx.lineWidth = size * 0.2; ctx.strokeStyle = edge; ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
   ctx.restore();
 }
-
 function balloon(ctx, text, x, y, tailX, tailY, alpha) {
   ctx.save(); ctx.globalAlpha = alpha;
-  ctx.font = '800 13px "Shantell Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 26, h = 34;
-  ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 8, y + h / 2 - 4); ctx.lineTo(tailX, tailY); ctx.lineTo(x + 8, y + h / 2 - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.font = `500 14px ${TITLE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 30, h = 36;
+  ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x - 6, y + h / 2 - 3); ctx.lineTo(tailX, tailY); ctx.lineTo(x + 6, y + h / 2 - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.ellipse(x, y, w / 2, h / 2, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillRect(x - 9, y + h / 2 - 6, 18, 5);
+  ctx.fillRect(x - 7, y + h / 2 - 5, 14, 4);
   ctx.fillStyle = INK; ctx.fillText(text, x, y + 1);
   ctx.restore();
 }
-
-// Fail tally: wobbled ink X strokes, grouped in fives
-function tally(ctx, n, x, y) {
-  ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-  const shown = Math.min(n, 15);
-  for (let i = 0; i < shown; i++) {
-    const gx = x - (i % 5) * 11 - Math.floor(i % 15 / 5) * 0 , gy = y - Math.floor(i / 5) * 12;
-    const j = wob(i + n, 1.2);
-    ctx.beginPath(); ctx.moveTo(gx - 4 + j, gy - 4); ctx.lineTo(gx + 4, gy + 4 - j); ctx.moveTo(gx + 4 - j, gy - 4); ctx.lineTo(gx - 4, gy + 4 + j); ctx.stroke();
+// Fail tally: fine cuts, grouped in fives (four strokes and a slash)
+function tally(ctx, n, x, y, color) {
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6; ctx.lineCap = 'square';
+  const groups = Math.min(Math.ceil(n / 5), 3);
+  for (let g = 0; g < groups; g++) {
+    const gx = x - (groups - g) * 30, inG = Math.min(5, n - g * 5);
+    for (let i = 0; i < Math.min(inG, 4); i++) { ctx.beginPath(); ctx.moveTo(gx + i * 5, y - 12); ctx.lineTo(gx + i * 5, y); ctx.stroke(); }
+    if (inG === 5) { ctx.beginPath(); ctx.moveTo(gx - 3, y - 2); ctx.lineTo(gx + 19, y - 11); ctx.stroke(); }
   }
-  if (n > 15) { ctx.font = '800 12px "Shantell Sans", sans-serif'; ctx.fillStyle = INK; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), x - 58, y - 24); }
+  if (n > 15) { ctx.font = `900 11.5px ${UI}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText(`${n}`, x - groups * 30 - 6, y); }
   ctx.restore();
 }
 
-// Hero: inked swordfighter with a red scarf. pose 0..1 = lunge amount.
+// Backdrop per field, in screentone on the white sky, cycling motifs
+function backdrop(ctx, w, h, ground, f, t) {
+  const k = f % FIELDS.length, m = k % 4;
+  ctx.save(); ctx.fillStyle = tone(ctx, INK, 5);
+  if (m === 0) { ctx.beginPath(); ctx.arc(w * 0.74, h * 0.3, h * 0.2, 0, 7); ctx.fill(); }                           // moon disc in tone
+  if (m === 1) { for (let i = 0; i < 5; i++) ctx.fillRect(w * (0.08 + i * 0.2), ground - h * (0.36 + wob(i + k, 0.1)), w * 0.05, h); } // pillars
+  if (m === 2) { ctx.beginPath(); ctx.moveTo(0, ground); for (let i = 0; i <= 8; i++) ctx.lineTo(w * i / 8, ground - h * (0.12 + Math.abs(wob(i + k, 0.16)))); ctx.lineTo(w, ground); ctx.fill(); } // ridgeline
+  if (m === 3) { ctx.fillRect(w * 0.6, ground - h * 0.55, w * 0.08, h); ctx.fillRect(w * 0.52, ground - h * 0.58, w * 0.24, h * 0.04); } // a tower
+  ctx.restore();
+  // rain on the rain temple and drowned steps
+  if (k === 1 || k === 6) { ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; for (let i = 0; i < 40; i++) { const x = ((i * 53 + t * 260) % (w + 40)) - 20, y = ((i * 97 + t * 520) % ground); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); } ctx.restore(); }
+}
+
+// Hero: tall swordsman in a long black coat. pose 0..1 = lunge. All black mass, paper hairlines for sheen.
 function drawHero(ctx, x, y, s, pose, t, hurt) {
-  const lunge = pose * 26 * s;
-  ctx.save(); ctx.translate(x + lunge, y + Math.sin(t * 3) * 1.5 * s); ctx.scale(s, s);
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
-  // scarf
-  const flap = Math.sin(t * 8) * 4 + pose * 10;
-  ctx.fillStyle = RED; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(-6, -46); ctx.quadraticCurveTo(-30, -48 + flap, -44, -38 + flap * 1.4);
-  ctx.lineTo(-38, -32 + flap); ctx.quadraticCurveTo(-24, -38, -4, -38); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // legs
-  ctx.lineWidth = 7; ctx.beginPath();
-  ctx.moveTo(-4, -14); ctx.lineTo(-12 - pose * 6, 14); ctx.moveTo(4, -14); ctx.lineTo(14 + pose * 8, 14); ctx.stroke();
-  // body
-  ctx.fillStyle = hurt ? INK : WHITE; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-12, -44); ctx.lineTo(12, -44); ctx.lineTo(9, -12); ctx.lineTo(-9, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // tone on body shadow side
-  ctx.save(); ctx.clip(); ctx.fillStyle = tone(ctx); ctx.fillRect(2, -46, 14, 36); ctx.restore();
-  // head + spiky hair
-  ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(0, -56, 10, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-12, -56);
-  [[-16, -70], [-6, -64], [-4, -78], [4, -66], [12, -76], [10, -62], [16, -58]].forEach(([a, b]) => ctx.lineTo(a, b));
-  ctx.lineTo(8, -58); ctx.lineTo(-10, -60); ctx.closePath(); ctx.fill();
-  ctx.fillRect(3, -58, 3, 4); // eye
-  // sword arm
-  const ang = -0.9 + pose * 1.6;
-  ctx.save(); ctx.translate(10, -38); ctx.rotate(ang);
-  ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, 0); ctx.stroke();
-  ctx.fillStyle = WHITE; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(20, -3); ctx.lineTo(58, -2); ctx.lineTo(64, 0); ctx.lineTo(58, 2); ctx.lineTo(20, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = INK; ctx.fillRect(16, -7, 4, 14);
+  const lunge = pose * 34 * s, fg = hurt ? PAPER : INK, bg = hurt ? INK : PAPER;
+  ctx.save(); ctx.translate(x + lunge, y); ctx.scale(s, s);
+  const sway = Math.sin(t * 2.2) * 3 + pose * 14;
+  // coat: long, split tails that trail behind
+  ctx.fillStyle = fg; ctx.beginPath();
+  ctx.moveTo(-9, -92); ctx.lineTo(9, -92); ctx.lineTo(13, -60);
+  ctx.quadraticCurveTo(16, -20, 10 + pose * 6, -4); ctx.lineTo(2, -4); ctx.lineTo(0, -30);
+  ctx.lineTo(-4, -4); ctx.lineTo(-26 - sway, -6); ctx.quadraticCurveTo(-20 - sway * 0.6, -34, -12, -62); ctx.closePath(); ctx.fill();
+  // legs as two thin black needles under the coat
+  taper(ctx, [[-2, -18], [-6 - pose * 6, -6], [-10 - pose * 10, 6]], 3.2, fg);
+  taper(ctx, [[4, -18], [9 + pose * 6, -6], [14 + pose * 12, 6]], 3.2, fg);
+  // coat sheen: two paper hairlines
+  ctx.strokeStyle = bg; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(4, -86); ctx.quadraticCurveTo(10, -50, 6, -8); ctx.moveTo(-6, -80); ctx.quadraticCurveTo(-14, -48, -18 - sway * 0.6, -4); ctx.stroke();
+  // collar + head
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-10, -92); ctx.lineTo(-3, -104); ctx.lineTo(3, -104); ctx.lineTo(11, -92); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1, -110, 6.5, 8, 0.1, 0, 7); ctx.fill();
+  // hair: sharp black strands swept back, moving with the wind
+  for (let i = 0; i < 6; i++) taper(ctx, [[2, -116], [-6 - i * 2, -118 + i * 2 + Math.sin(t * 6 + i) * 1.2], [-18 - i * 3 - sway * 0.4, -112 + i * 3]], 2.2, fg);
+  // eye: one paper slit
+  ctx.fillStyle = bg; ctx.fillRect(3, -111, 4, 1.4);
+  // arm and long blade
+  const ang = -1.15 + pose * 1.75;
+  ctx.save(); ctx.translate(8, -86); ctx.rotate(ang);
+  taper(ctx, [[0, 0], [14, 1], [26, 0]], 3.6, fg);
+  ctx.fillStyle = fg; ctx.fillRect(24, -2.5, 12, 5);             // grip
+  ctx.fillRect(35, -6, 2.5, 12);                                  // guard
+  ctx.beginPath(); ctx.moveTo(38, -1.8); ctx.lineTo(120, -0.6); ctx.lineTo(128, 1.4); ctx.lineTo(38, 2); ctx.closePath();
+  ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = fg; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
   ctx.restore();
 }
 
-// Mobs: one silhouette family, varied per field by seed. Bosses are bigger, crowned, red-marked.
+// Mobs: black jagged shades with paper eye slits. Shape varies per field; bosses are taller, many-eyed, cracked.
 function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
-  const k = f % FIELDS.length;
-  ctx.save(); ctx.translate(x + (hit ? 5 : 0), y); ctx.scale(s * (boss ? 1.45 : 1), s * (boss ? 1.45 : 1));
-  if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.2);
-  const squash = 1 + Math.sin(t * 4 + k) * 0.04;
-  ctx.scale(1 / squash, squash);
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-  // horns / ears by field
-  ctx.fillStyle = INK;
-  const hornN = 1 + (k % 3);
-  for (let i = 0; i < hornN; i++) {
-    const hx = -14 + (28 / (hornN + 1)) * (i + 1) - 14 + 14;
-    ctx.beginPath(); ctx.moveTo(hx - 6, -40); ctx.lineTo(hx + wob(k + i, 4), -58 - (k % 2) * 6); ctx.lineTo(hx + 6, -40); ctx.fill();
+  const k = f % FIELDS.length, sc = s * (boss ? 1.5 : 1);
+  const fg = hit ? PAPER : INK, bg = hit ? INK : PAPER;
+  ctx.save(); ctx.translate(x + (hit ? 6 : 0), y); ctx.scale(sc, sc);
+  if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
+  const spikes = 5 + (k % 4) * 2, tall = 86 + (k % 3) * 12;
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-20, -8);
+  for (let i = 0; i <= spikes; i++) {
+    const px = -20 + (40 * i) / spikes, crown = Math.sin(Math.PI * i / spikes);
+    const py = -tall * (0.55 + 0.45 * crown) - (i % 2 ? 0 : 10 + Math.abs(wob(i + k, 8))) + Math.sin(t * 3 + i) * 1.5;
+    ctx.lineTo(px, py);
   }
-  // body blob
-  ctx.fillStyle = hit ? INK : WHITE;
-  ctx.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r = 32 + wob(i * (k + 2), 4) + (i % 6 === 0 && k % 2 ? 4 : 0);
-    ctx.lineTo(Math.cos(a) * r * 0.95, -18 + Math.sin(a) * r * 0.85);
+  ctx.lineTo(20, -8);
+  // ragged hem, flowing, held above the ground slab so it reads
+  for (let i = 6; i >= 0; i--) ctx.lineTo(-20 + i * 40 / 6, -8 + (i % 2 ? 7 : 0) + Math.sin(t * 5 + i) * 1.5);
+  ctx.closePath(); ctx.fill();
+  // sheen: one paper hairline down the body
+  ctx.strokeStyle = bg; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, -tall * 0.8); ctx.quadraticCurveTo(13, -tall * 0.4, 10, -12); ctx.stroke();
+  if (hit) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+  // eyes: paper slits, more on bosses
+  ctx.fillStyle = bg;
+  const eyes = boss ? 4 : 2;
+  for (let i = 0; i < eyes; i++) {
+    const ex = -10 + (i % 2) * 14 + (i > 1 ? -4 : 0), ey = -tall * 0.62 + (i > 1 ? 10 : 0);
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(i % 2 ? -0.25 : 0.25);
+    if (dead) { ctx.fillRect(-5, -0.8, 10, 1.6); } else { ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 1.6, 0, 0, 7); ctx.fill(); }
+    ctx.restore();
   }
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.save(); ctx.clip(); ctx.fillStyle = tone(ctx); ctx.fillRect(-40, -8, 80, 40); ctx.restore();
-  // eyes
-  if (dead) {
-    ctx.lineWidth = 3; ctx.beginPath();
-    [[-12, -26], [8, -26]].forEach(([ex, ey]) => { ctx.moveTo(ex - 4, ey - 4); ctx.lineTo(ex + 4, ey + 4); ctx.moveTo(ex + 4, ey - 4); ctx.lineTo(ex - 4, ey + 4); });
-    ctx.stroke();
-  } else {
-    ctx.fillStyle = hit ? WHITE : INK;
-    ctx.beginPath(); ctx.ellipse(-12, -26, 4, 6, 0, 0, 7); ctx.ellipse(8, -26, 4, 6, 0, 0, 7); ctx.fill();
-  }
-  // mouth with teeth count by field
-  ctx.strokeStyle = hit ? WHITE : INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(12, -8); ctx.stroke();
-  ctx.fillStyle = hit ? INK : WHITE;
-  for (let i = 0; i < 2 + (k % 3); i++) { ctx.beginPath(); ctx.moveTo(-10 + i * 7, -8); ctx.lineTo(-7 + i * 7, -2); ctx.lineTo(-4 + i * 7, -8); ctx.fill(); ctx.stroke(); }
-  // feet
-  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-14, 10); ctx.lineTo(-16, 16); ctx.moveTo(12, 10); ctx.lineTo(14, 16); ctx.stroke();
-  if (boss) {
-    ctx.fillStyle = RED; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(-16, -48); ctx.lineTo(-12, -62); ctx.lineTo(-4, -52); ctx.lineTo(2, -66); ctx.lineTo(8, -52); ctx.lineTo(16, -62); ctx.lineTo(18, -48); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-24, -36); ctx.lineTo(-6, -14); ctx.stroke();
-  }
+  if (boss) { ctx.strokeStyle = bg; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, -tall); ctx.lineTo(-2, -tall * 0.75); ctx.lineTo(-8, -tall * 0.5); ctx.lineTo(-3, -tall * 0.3); ctx.stroke(); }
   ctx.restore();
 }
 
-// Gear art: drawn at one fixed scale for every level. Marks accrue at +3, +7, +10, +15, +20.
-function drawGear(ctx, w, h, key, it, fails) {
+// Gear art, one fixed scale. Marks accrue at +3, +7, +10, +15, +20. inv = drawn on the black selected panel.
+function drawGear(ctx, w, h, key, it, fails, inv) {
+  const fg = inv ? PAPER : INK, bg = inv ? INK : PAPER;
   ctx.clearRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2, n = it.plus;
-  if (n >= 10) { ctx.save(); speedlines(ctx, w, h, cx, cy, n >= 15 ? 40 : 26, 30, it.tier + 1, n >= 20 ? RED : INK); ctx.restore(); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(cx, cy, 40, 34, 0, 0, 7); ctx.fill(); }
-  ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  const cx = w / 2, cy = h / 2 + 2, n = it.plus;
+  if (n >= 10) { ctx.save(); ctx.globalAlpha = n >= 15 ? 0.9 : 0.55; speedlines(ctx, w, h, cx, cy, n >= 15 ? 70 : 44, 34, it.tier + 1, fg); ctx.restore(); }
+  ctx.save(); ctx.translate(cx, cy);
   if (key === 'weapon') {
-    ctx.rotate(-0.75);
-    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(34, -4); ctx.lineTo(44, 0); ctx.lineTo(34, 4); ctx.lineTo(-6, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (n >= 3) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(32, 0); ctx.stroke(); }
-    ctx.fillStyle = n >= 7 ? RED : INK; ctx.fillRect(-26, -3, 18, 6); ctx.strokeRect(-26, -3, 18, 6);
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.rect(-9, -12, 5, 24); ctx.fill();
-    if (n >= 15) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(-30, 0, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.rotate(-0.62);
+    ctx.fillStyle = bg; ctx.strokeStyle = fg; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-8, -2.6); ctx.lineTo(48, -1.2); ctx.lineTo(56, 1.2); ctx.lineTo(-8, 2.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (n >= 3) { ctx.beginPath(); ctx.moveTo(-4, 0.4); ctx.lineTo(46, 0.2); ctx.lineWidth = 0.8; ctx.stroke(); }
+    ctx.fillStyle = fg; ctx.fillRect(-12, -7, 3, 14); ctx.fillRect(-34, -2.5, 22, 5);
+    if (n >= 7) { ctx.fillStyle = bg; for (let i = 0; i < 4; i++) ctx.fillRect(-32 + i * 5, -2.5, 1.5, 5); }
+    if (n >= 15) { ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-46, -6); ctx.lineTo(-42, 0); ctx.lineTo(-46, 6); ctx.closePath(); ctx.fill(); }
   } else {
-    ctx.fillStyle = WHITE; ctx.beginPath();
-    ctx.moveTo(-22, -26); ctx.lineTo(-8, -30); ctx.quadraticCurveTo(0, -22, 8, -30); ctx.lineTo(22, -26); ctx.lineTo(26, -6); ctx.lineTo(18, -4); ctx.lineTo(18, 28); ctx.lineTo(-18, 28); ctx.lineTo(-18, -4); ctx.lineTo(-26, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.save(); ctx.clip(); ctx.fillStyle = tone(ctx); ctx.fillRect(4, -30, 30, 60); ctx.restore();
-    if (n >= 3) { ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 28); ctx.stroke(); }
-    if (n >= 7) { ctx.fillStyle = RED; ctx.fillRect(-18, 8, 36, 6); ctx.strokeRect(-18, 8, 36, 6); }
-    if (n >= 15) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(0, -8, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = fg; ctx.beginPath();
+    ctx.moveTo(-12, -36); ctx.lineTo(12, -36); ctx.lineTo(18, -10); ctx.quadraticCurveTo(20, 18, 14, 38); ctx.lineTo(3, 38); ctx.lineTo(0, 8); ctx.lineTo(-3, 38); ctx.lineTo(-22, 40); ctx.quadraticCurveTo(-20, 8, -18, -10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = bg; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-12, -36); ctx.lineTo(0, -18); ctx.lineTo(12, -36); ctx.stroke();
+    if (n >= 3) { ctx.beginPath(); ctx.moveTo(6, -28); ctx.quadraticCurveTo(12, 0, 9, 34); ctx.stroke(); }
+    if (n >= 7) { ctx.fillStyle = bg; ctx.fillRect(-17, 0, 34, 1.6); }
+    if (n >= 15) { ctx.beginPath(); ctx.moveTo(-8, -26); ctx.quadraticCurveTo(-14, 0, -12, 34); ctx.stroke(); }
   }
   ctx.restore();
-  // Leader line from the odds callout below to the item
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(16, h - 2); ctx.lineTo(cx - 26, cy + 18); ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx - 26, cy + 18, 2.5, 0, 7); ctx.fill();
-  // level numeral, hand-cut
-  sfxText(ctx, '+' + n, w - 28, 20, 28, n >= 10 ? RED : INK, 0.08, WHITE, false);
-  if (fails) tally(ctx, fails, w - 8, h - 10);
+  // level numeral, large and set in the title face
+  ctx.font = `800 30px ${TITLE}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = fg;
+  ctx.fillText('+' + n, w - 10, 0);
+  if (fails) tally(ctx, fails, w - 10, h - 4, fg);
 }
 
-// ---------- Battle simulation + rendering ----------
+// ---------- Battle simulation ----------
 const battle = $('battle');
-const B = { mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, respawn: 0, boss: null, heroHurt: 0, fx: [], shakeT: 0, t: 0, mobFlash: 0 };
-
+const B = { mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, boss: null, heroHurt: 0, fx: [], shakeT: 0, t: 0, invertT: 0, slashSeed: 0 };
 function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx.length > 40) B.fx.shift(); }
-
-function heroAtk() { return gearPower('weapon', S.weapon); }
-function heroHp() { return gearPower('armor', S.armor); }
-function targetHp() { return B.boss ? bossHp(S.field) : mobHp(S.field); }
+const heroAtk = () => gearPower('weapon', S.weapon);
+const heroHp = () => gearPower('armor', S.armor);
+const targetHp = () => B.boss ? bossHp(S.field) : mobHp(S.field);
 
 function step(dt) {
   B.t += dt;
-  B.pose = Math.max(0, B.pose - dt * 5);
+  B.pose = Math.max(0, B.pose - dt * 4);
   B.hitT = Math.max(0, B.hitT - dt);
   B.heroHurt = Math.max(0, B.heroHurt - dt);
   B.shakeT = Math.max(0, B.shakeT - dt);
+  B.invertT = Math.max(0, B.invertT - dt);
   for (const f of B.fx) f.life += dt;
   B.fx = B.fx.filter(f => f.life < f.max);
-  if (B.deadT) { B.deadT += dt; if (B.deadT > 0.45) { B.deadT = 0; B.mobDmg = 0; } return; }
+  if (B.deadT) { B.deadT += dt; if (B.deadT > 0.5) { B.deadT = 0; B.mobDmg = 0; } return; }
 
   B.swingT += dt;
   if (B.swingT >= BAL.swing) {
     B.swingT -= BAL.swing;
     const crit = Math.random() < BAL.crit;
     const dmg = heroAtk() * (crit ? BAL.critMult : 1) * (0.9 + Math.random() * 0.2);
-    B.mobDmg += dmg; B.pose = 1; B.hitT = 0.12;
-    addFx({ kind: 'num', text: fmt(dmg), crit, x: 0.7 + Math.random() * 0.08, y: 0.42, max: 0.8 });
-    if (crit) { addFx({ kind: 'sfx', text: ['SHING!', 'ZAN!', 'KRAK!'][Math.floor(Math.random() * 3)], x: 0.62, y: 0.2, max: 0.6 }); B.shakeT = 0.22; }
+    B.mobDmg += dmg; B.pose = 1; B.hitT = 0.12; B.slashSeed = Math.random();
+    addFx({ kind: 'slash', a: B.slashSeed, max: 0.28, crit });
+    addFx({ kind: 'num', text: fmt(dmg), crit, x: 0.72 + Math.random() * 0.08, y: 0.36, max: 0.85 });
+    if (crit) { B.shakeT = 0.2; B.invertT = 0.07; }
     if (B.mobDmg >= targetHp()) killTarget();
   }
   if (B.boss) {
@@ -483,10 +476,9 @@ function step(dt) {
       B.boss.swingT -= BAL.bossSwing;
       const d = bossDps(S.field) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
       B.boss.heroDmg += d; B.heroHurt = 0.15;
-      addFx({ kind: 'num', text: fmt(d), hurt: true, x: 0.26, y: 0.4, max: 0.8 });
+      addFx({ kind: 'num', text: fmt(d), hurt: true, x: 0.27, y: 0.36, max: 0.85 });
       if (B.boss.heroDmg >= heroHp()) bossLost();
     }
-    B.boss.timeLeft -= dt;
   }
 }
 
@@ -498,16 +490,16 @@ function killTarget() {
   if (Math.random() < BAL.bonusChance) gold += g;
   if (Math.random() < BAL.jackpotChance) { gold += g * BAL.jackpotMult; jackpot = true; }
   S.gold += gold; S.kills++;
-  addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.72, max: 1 });
-  if (jackpot) { addFx({ kind: 'sfx', text: 'KA-CHING!', x: 0.5, y: 0.5, red: true, max: 1.1 }); addFx({ kind: 'balloon', who: 'hero', text: 'LUCKY!', max: 1.6 }); say(`Jackpot! ${fmt(gold)} gold from one ${field(S.field)[1]}.`); }
+  addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.7, max: 1 });
+  if (jackpot) { B.invertT = 0.12; addFx({ kind: 'balloon', who: 'hero', text: 'Heavy pockets.', max: 1.8 }); say(`A fortune falls from the ${field(S.field)[1]}: ${fmt(gold)} gold.`); }
 }
 
 function startBoss() {
   if (B.boss) return;
-  B.boss = { heroDmg: 0, swingT: 0, timeLeft: 0 };
+  B.boss = { heroDmg: 0, swingT: 0 };
   B.mobDmg = 0; B.deadT = 0; B.swingT = 0;
-  addFx({ kind: 'balloon', who: 'mob', text: 'COME ON THEN!', max: 2.2 });
-  say(`${field(S.field)[2]} steps out. It hits back.`);
+  addFx({ kind: 'balloon', who: 'mob', text: 'You came alone?', max: 2.4 });
+  say(`${field(S.field)[2]} steps out of the dark. It strikes back.`);
   render();
 }
 function bossWon() {
@@ -520,162 +512,153 @@ function bossWon() {
     else S[key].drop = t;
   }
   S.field++; S.kills = 0;
-  setPaper(field(S.field)[3]);
-  splashResult({ kick: `${field(f)[2]} is down`, stamp: 'CLEAR!', win: true,
-    sub: `Dropped ${tierName(t)} gear. On to ${fieldName(S.field)}.` });
-  say(`Chapter ${S.field + 1}: ${fieldName(S.field)}.`);
+  splashResult({ kick: `${field(f)[2]} is cut down.`, word: 'Severed', white: true,
+    line: `${tierName(t)} gear left behind.`, sub: `Next: ${fieldName(S.field)}.` });
+  say(`Chapter ${S.field + 1}. ${fieldName(S.field)}.`);
   save(); render();
 }
 function bossLost() {
   const name = field(S.field)[2];
   B.boss = null; B.mobDmg = 0;
-  splashResult({ kick: `${name} wins this round`, stamp: 'K.O.', win: false, sub: 'Enhance your Coat for more HP or your Blade for more ATK, then try again.' });
-  addFx({ kind: 'balloon', who: 'mob', text: 'NEXT!', max: 3.2 });
-  say(`Knocked out by ${name}. Back to farming.`);
+  splashResult({ kick: `${name} still stands.`, word: 'Fallen', white: false,
+    line: 'Not this time.', sub: 'Raise your Coat for more HP or your Blade for more ATK, then return.' });
+  addFx({ kind: 'balloon', who: 'mob', text: 'Come back stronger.', max: 3.4 });
+  say(`Cut down by ${name}. Back to the road.`);
   render();
 }
 
+// ---------- Battle rendering ----------
 function drawBattle() {
   const [ctx, w, h] = fitCanvas(battle);
   ctx.save();
-  if (B.shakeT && !reduceMotion) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  ctx.fillStyle = WHITE;
-  ctx.fillRect(-10, -10, w + 20, h + 20);
-  const ground = h * 0.78;
-  // horizon tone band + ground line
-  ctx.fillStyle = tone(ctx); ctx.globalAlpha = 0.5; ctx.fillRect(0, ground - h * 0.18, w, h * 0.18); ctx.globalAlpha = 1;
-  ctx.fillStyle = WHITE; ctx.fillRect(0, ground, w, h - ground);
-  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, ground); ctx.lineTo(w, ground); ctx.stroke();
-  // hatching on ground
-  ctx.lineWidth = 1.2; for (let i = 0; i < w; i += 14) { ctx.beginPath(); ctx.moveTo(i, ground + 8 + (i % 28 ? 0 : 10)); ctx.lineTo(i + 8, ground + 4 + (i % 28 ? 0 : 10)); ctx.stroke(); }
-  // attack speedlines
-  if (B.pose > 0.5) { ctx.save(); ctx.globalAlpha = (B.pose - 0.5) * 1.6; ctx.fillStyle = INK; for (let i = 0; i < 9; i++) { const yy = h * 0.3 + i * h * 0.05; ctx.fillRect(w * 0.08, yy, w * (0.2 + wob(i, 0.08)), 2); } ctx.restore(); }
+  if (B.shakeT && !reduceMotion) ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
+  const ground = h * 0.74;
+  ctx.fillStyle = PAPER; ctx.fillRect(-10, -10, w + 20, ground + 10);
+  backdrop(ctx, w, h, ground, S.field, B.t);
+  ctx.fillStyle = INK; ctx.fillRect(-10, ground, w + 20, h - ground + 10);          // black ground slab
 
-  const s = Math.min(w / 340, h / 260) * 1.25;
-  drawHero(ctx, w * 0.28, ground, s, B.pose, B.t, B.heroHurt > 0);
-  const dead = B.deadT ? B.deadT : 0;
-  drawMob(ctx, w * 0.72, ground, s, S.field, B.t, B.hitT > 0, dead, !!B.boss);
-  if (B.hitT > 0) burst(ctx, w * 0.66, ground - 46 * s, 22 * s, 9, WHITE, INK, Math.floor(B.t * 10));
+  // lunge speedlines behind the hero
+  if (B.pose > 0.4) { ctx.save(); ctx.globalAlpha = (B.pose - 0.4) * 1.5; ctx.fillStyle = INK; for (let i = 0; i < 12; i++) { const yy = h * 0.22 + i * h * 0.04; ctx.fillRect(w * 0.02, yy, w * (0.18 + wob(i, 0.08)), 1.2); } ctx.restore(); }
 
-  // HP bars: ink frames, red fill for the enemy, ink fill for the hero
+  const s = Math.min(w / 360, h / 290) * 1.15;
+  drawHero(ctx, w * 0.26, ground, s, B.pose, B.t, B.heroHurt > 0);
+  drawMob(ctx, w * 0.72, ground, s, S.field, B.t, B.hitT > 0, B.deadT || 0, !!B.boss);
+
+  // HP: a hairline gauge, enemy right, hero left during a boss
   const tH = targetHp(), left = Math.max(0, 1 - B.mobDmg / tH);
-  bar(ctx, w * 0.52, 12, w * 0.44, 12, left, RED);
-  ctx.font = '700 12px "Shantell Sans", sans-serif'; ctx.fillStyle = INK; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-  ctx.fillText(`${B.boss ? field(S.field)[2] : field(S.field)[1]}  ${fmt(tH * left)}`.toUpperCase(), w * 0.96, 28);
-  if (B.boss) {
-    const hp = heroHp(), hl = Math.max(0, 1 - B.boss.heroDmg / hp);
-    bar(ctx, w * 0.04, 12, w * 0.44, 12, hl, INK);
-    ctx.textAlign = 'left'; ctx.fillText(`YOU  ${fmt(hp * hl)}`, w * 0.04, 28);
-  }
+  gauge(ctx, w * 0.52, 16, w * 0.44, left, 'right', `${B.boss ? field(S.field)[2] : field(S.field)[1]}`, fmt(tH * left));
+  if (B.boss) { const hp = heroHp(), hl = Math.max(0, 1 - B.boss.heroDmg / hp); gauge(ctx, w * 0.04, 16, w * 0.44, hl, 'left', 'You', fmt(hp * hl)); }
 
   for (const f of B.fx) {
-    const p = f.life / f.max, x = f.x * w, y = f.y * h - p * 30;
+    const p = f.life / f.max;
     ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
-    if (f.kind === 'num') sfxText(ctx, f.text, x, y, f.crit ? 28 : 18, f.hurt ? INK : f.crit ? RED : WHITE, f.crit ? -0.12 : 0, WHITE);
-    if (f.kind === 'gold') sfxText(ctx, f.text, x, y, 16, WHITE, 0);
-    if (f.kind === 'balloon') { ctx.globalAlpha = 1; const a = p > 0.8 ? (1 - p) / 0.2 : 1; const fromHero = f.who === 'hero'; balloon(ctx, f.text, (fromHero ? 0.3 : 0.66) * w, h * 0.17, (fromHero ? 0.3 : 0.7) * w, h * 0.36, a); }
-    if (f.kind === 'sfx') { const sc = Math.min(1, f.life * 8); sfxText(ctx, f.text, x, y + p * 30, (f.red ? 34 : 30) * (0.6 + 0.4 * sc), f.red ? RED : WHITE, -0.15); }
+    if (f.kind === 'slash') { const a = -0.6 + f.a * 0.5; ctx.globalAlpha = 1 - p; slashArc(ctx, w * 0.72, ground - 52 * s, (f.crit ? 78 : 58) * s, Math.PI + a, a + 0.2, f.crit ? 7 : 4.5, PAPER); slashArc(ctx, w * 0.72, ground - 52 * s, (f.crit ? 78 : 58) * s, Math.PI + a, a + 0.2, f.crit ? 2.2 : 1.2, INK); }
+    if (f.kind === 'num') numText(ctx, f.text, f.x * w, f.y * h - p * 26, f.crit ? 34 : 20, f.hurt ? PAPER : INK, f.hurt ? INK : PAPER, f.crit ? -0.08 : 0);
+    if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 22 + 30, 15, PAPER, INK, 0, UI);
+    if (f.kind === 'balloon') { ctx.globalAlpha = 1; const a = p > 0.8 ? (1 - p) / 0.2 : 1, hero = f.who === 'hero'; balloon(ctx, f.text, (hero ? 0.32 : 0.62) * w, h * 0.17, (hero ? 0.28 : 0.7) * w, h * 0.33, a); }
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+  // crit / jackpot: the whole panel inverts for a frame
+  if (B.invertT && !reduceMotion) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
 }
-function bar(ctx, x, y, w, h, v, color) {
-  ctx.fillStyle = WHITE; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = color; ctx.fillRect(x, y, w * v, h);
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h);
+function gauge(ctx, x, y, w, v, side, name, val) {
+  ctx.fillStyle = INK; ctx.fillRect(x, y, w, 1);
+  const fw = w * v; ctx.fillRect(side === 'right' ? x + w - fw : x, y - 3, fw, 6);
+  ctx.font = `900 11.5px ${UI}`; ctx.textBaseline = 'top'; ctx.textAlign = side;
+  ctx.fillText(`${name.toUpperCase()}  ${val}`, side === 'right' ? x + w : x, y + 8);
 }
 
 // ---------- Enhancement ----------
 function attempt() {
   const key = S.sel, it = S[key], cost = costOf(it);
   if (it.plus >= BAL.maxPlus || S.gold < cost) return;
-  const before = it.plus;
-  const want = Number(S.multi);
-  let tries = 0, wins = 0, failsRun = [];
+  const before = it.plus, want = Number(S.multi);
+  let tries = 0, wins = 0;
   while (tries < want && S.gold >= cost && it.plus < BAL.maxPlus) {
     S.gold -= cost; tries++;
-    if (Math.random() < chanceAt(it.plus)) { it.plus++; wins++; S.fails[key] = 0; }
-    else S.fails[key]++;
+    if (Math.random() < chanceAt(it.plus)) { it.plus++; wins++; S.fails[key] = 0; } else S.fails[key]++;
   }
   const label = `${tierName(it.tier)} ${GEAR[key].noun}`;
-  const odds = chanceAt(before);
-  if (tries === 1) {
-    splashAttempt({ kick: `${label} +${before}  →  +${before + 1}`, odds, win: wins > 0,
-      stamp: wins ? `+${it.plus}!` : 'FAIL', sub: wins ? `${GEAR[key].stat} now ${fmt(gearPower(key, it))}.` : `${fmt(cost)} gold gone. Fails in a row: ${S.fails[key]}.` });
-  } else {
-    splashAttempt({ kick: `${label}  x${tries}`, odds, win: wins > 0,
-      stamp: wins ? `+${it.plus}!` : `0 / ${tries}`, sub: wins ? `${wins} of ${tries} landed. ${GEAR[key].stat} now ${fmt(gearPower(key, it))}.` : `None landed. ${fmt(cost * tries)} gold gone.` });
-  }
-  say(wins ? `${label} reached +${it.plus}.` : `${label} stayed at +${it.plus}.`);
+  splashAttempt({
+    kick: tries === 1 ? `${label}, +${before} to +${before + 1}.` : `${label}, ${tries} tries at ${pct(chanceAt(before))} each.`,
+    odds: chanceAt(before), line: POEMS[bandAt(before)] ?? POEMS[POEMS.length - 1], win: wins > 0,
+    word: wins ? `+${it.plus}` : tries === 1 ? 'Not yet' : `0 / ${tries}`,
+    sub: wins ? (tries > 1 ? `${wins} of ${tries} held. ` : '') + `${GEAR[key].stat} ${fmt(gearPower(key, it))}.` : `${fmt(cost * tries)} gold spent. ${S.fails[key]} misses in a row.`,
+  });
+  say(wins ? `${label} holds at +${it.plus}.` : `${label} stays at +${it.plus}.`);
   save(); render();
 }
 
-// Splash page: odds hold, then a stamp slams in.
+// Splash: black field, the odds held in silence with one line of verse, then the cut.
 const splash = $('splash'), splashCopy = $('splash-copy'), splashArt = $('splash-art');
 let splashTimer = 0;
 function sizeSplash() {
-  const actions = document.querySelector('.actions').getBoundingClientRect();
-  const page = $('page').getBoundingClientRect();
-  splash.style.height = (actions.top - page.top - 2 * parseFloat(getComputedStyle($('page')).getPropertyValue('--gutter'))) + 'px';
+  const a = document.querySelector('.actions').getBoundingClientRect(), p = $('page').getBoundingClientRect();
+  splash.style.height = (a.top - p.top - parseFloat(getComputedStyle($('page')).getPropertyValue('--gutter'))) + 'px';
 }
-function paintSplash(red) {
+function paintSplash(mode) { // 'hold' | 'win' | 'lose'
   const [ctx, w, h] = fitCanvas(splashArt);
-  ctx.fillStyle = WHITE; ctx.fillRect(0, 0, w, h);
-  speedlines(ctx, w, h, w / 2, h / 2, 90, Math.min(w, h) * 0.28, Math.random() * 100, red ? RED : INK);
+  ctx.clearRect(0, 0, w, h);
+  if (mode === 'hold') { ctx.fillStyle = tone(ctx, PAPER, 9); ctx.fillRect(0, h * 0.62, w, h * 0.38); }
+  if (mode === 'win') { speedlines(ctx, w, h, w / 2, h * 0.46, 120, Math.min(w, h) * 0.32, Math.random() * 99, INK); }
+  if (mode === 'lose') { // one diagonal cut through the black
+    taper(ctx, [[-20, h * 0.78], [w * 0.5, h * 0.42], [w + 20, h * 0.12]], 12, PAPER);
+  }
 }
-function openSplash() { sizeSplash(); splash.classList.remove('slam'); splash.classList.add('on'); clearTimeout(splashTimer); }
-function closeSplash() { splash.classList.remove('on', 'slam'); clearTimeout(splashTimer); }
-function splashAttempt({ kick, odds, win, stamp, sub }) {
-  openSplash(); paintSplash(false);
+function openSplash() { sizeSplash(); splash.classList.remove('cut', 'lose'); splash.classList.add('on'); clearTimeout(splashTimer); }
+function closeSplash() { splash.classList.remove('on', 'cut', 'white', 'lose'); clearTimeout(splashTimer); }
+function layout(kick, centerNodes, sub) {
   splashCopy.innerHTML = '';
-  splashCopy.append(el('div', 'kick', kick), el('div', 'big', pct(odds), 'splash-big'));
-  const hold = reduceMotion ? 150 : odds >= 1 ? 220 : 520;
+  const c = el('div', 'center'); centerNodes.forEach(n => c.append(n));
+  splashCopy.append(el('div', 'kick', kick, 'splash-head'), c, el('div', 'sub', sub || ''));
+}
+function splashAttempt({ kick, odds, line, win, word, sub }) {
+  openSplash(); splash.classList.remove('white'); paintSplash('hold');
+  layout(kick, [el('div', 'big', pct(odds)), el('div', 'line', line)], '');
+  const hold = reduceMotion ? 200 : odds >= 1 ? 320 : 900;
   splashTimer = setTimeout(() => {
-    paintSplash(win);
-    splashCopy.innerHTML = '';
-    splashCopy.append(el('div', 'kick', kick), el('div', 'stamp ' + (win ? 'win' : 'lose'), stamp, 'splash-big'), el('div', 'sub', sub));
-    splash.classList.add('slam');
-    if (win && !reduceMotion) { $('page').classList.remove('shake'); void $('page').offsetWidth; $('page').classList.add('shake'); }
-    splashTimer = setTimeout(closeSplash, 1500);
+    splash.classList.toggle('white', win); splash.classList.toggle('lose', !win); paintSplash(win ? 'win' : 'lose');
+    layout(kick, [el('div', 'word', word)], sub);
+    splash.classList.add('cut');
+    if (win && !reduceMotion) { const pg = $('page'); pg.classList.remove('flash'); void pg.offsetWidth; pg.classList.add('flash'); }
+    splashTimer = setTimeout(closeSplash, 1700);
   }, hold);
 }
-function splashResult({ kick, stamp, win, sub }) {
-  openSplash(); paintSplash(win);
-  splashCopy.innerHTML = '';
-  splashCopy.append(el('div', 'kick', kick), el('div', 'stamp ' + (win ? 'win' : 'lose'), stamp, 'splash-big'), el('div', 'sub', sub));
-  splash.classList.add('slam');
-  splashTimer = setTimeout(closeSplash, 2600);
+function splashResult({ kick, word, white, line, sub }) {
+  openSplash(); splash.classList.toggle('white', white); splash.classList.toggle('lose', !white); paintSplash(white ? 'win' : 'lose');
+  layout(kick, [el('div', 'word', word), el('div', 'line', line)], sub);
+  splash.classList.add('cut');
+  splashTimer = setTimeout(closeSplash, 2800);
 }
-function el(tag, cls, text, id) { const e = document.createElement(tag); e.className = cls; e.textContent = text; if (id) e.id = id; return e; }
+function el(tag, cls, text, id) { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; if (id) e.id = id; return e; }
 
 // ---------- UI ----------
-let sayTimer = 0;
-function say(t) { $('narration').textContent = t; }
-
+const say = t => { $('narration').textContent = t; };
 function render() {
-  $('fieldName').textContent = `${S.field + 1}. ${fieldName(S.field)}`;
-  $('chapter').textContent = `${S.kills} down`;
+  $('fieldName').textContent = fieldName(S.field);
+  $('chapter').textContent = `Ch. ${S.field + 1} · ${S.kills} cut`;
   $('gold').textContent = fmt(S.gold);
   for (const key of ['weapon', 'armor']) {
-    const it = S[key], c = chanceAt(it.plus), cost = costOf(it);
+    const it = S[key], cost = costOf(it), sel = S.sel === key;
     $(`${key}-name`).textContent = `${tierName(it.tier)} ${GEAR[key].noun}`;
     $(`${key}-stat`).textContent = `${GEAR[key].stat} ${fmt(gearPower(key, it))}`;
-    $(`${key}-pct`).textContent = it.plus >= BAL.maxPlus ? 'MAX' : pct(c);
-    $(`${key}-cost`).textContent = it.plus >= BAL.maxPlus ? 'no more levels' : `${fmt(cost)} g / try`;
+    $(`${key}-pct`).textContent = it.plus >= BAL.maxPlus ? 'Max' : pct(chanceAt(it.plus));
+    $(`${key}-cost`).textContent = it.plus >= BAL.maxPlus ? 'no further' : `${fmt(cost)} g / try`;
     const f = S.fails[key];
-    $(`${key}-tally`).textContent = f ? `, ${f} fails in a row` : '';
-    $(`gear-${key}`).setAttribute('aria-pressed', String(S.sel === key));
+    $(`${key}-tally`).textContent = f ? `, ${f} misses in a row` : '';
+    $(`gear-${key}`).setAttribute('aria-pressed', String(sel));
     const sw = $(`swap-${key}`);
     sw.hidden = it.drop == null;
-    if (it.drop != null) sw.textContent = `Swap to ${tierName(it.drop)} +0 (${GEAR[key].stat} ${fmt(gearPower(key, { tier: it.drop, plus: 0 }))})`;
+    if (it.drop != null) sw.textContent = `Swap to ${tierName(it.drop)} +0 · ${GEAR[key].stat} ${fmt(gearPower(key, { tier: it.drop, plus: 0 }))}`;
     const [ctx, w, h] = fitCanvas($(`${key}-art`));
-    drawGear(ctx, w, h, key, it, S.fails[key]);
+    drawGear(ctx, w, h, key, it, f, sel);
   }
   const it = S[S.sel], cost = costOf(it), maxed = it.plus >= BAL.maxPlus;
   $('attempt').disabled = maxed || S.gold < cost;
-  $('attempt-sub').textContent = maxed ? `${GEAR[S.sel].noun} is maxed` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${GEAR[S.sel].noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
+  $('attempt-sub').textContent = maxed ? `${GEAR[S.sel].noun} is complete` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${GEAR[S.sel].noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
   $('boss').disabled = !!B.boss;
-  $('boss-sub').textContent = B.boss ? 'Fighting…' : field(S.field)[2];
+  $('boss-sub').textContent = B.boss ? 'In combat…' : field(S.field)[2];
 }
 
 for (const key of ['weapon', 'armor']) {
@@ -686,7 +669,7 @@ function swap(key) {
   const it = S[key];
   if (it.drop == null) return;
   S[key] = { tier: it.drop, plus: 0, drop: null }; S.fails[key] = 0;
-  say(`Equipped ${tierName(S[key].tier)} ${GEAR[key].noun} +0.`);
+  say(`${tierName(S[key].tier)} ${GEAR[key].noun} drawn. +0.`);
   save(); render();
 }
 $('attempt').addEventListener('click', () => { closeSplash(); attempt(); });
@@ -699,24 +682,23 @@ syncMulti();
 $('reset').addEventListener('click', () => {
   if (!confirm('Wipe this save? Gold, gear and fields reset.')) return;
   S = fresh(); Object.assign(B, { mobDmg: 0, boss: null, deadT: 0, fx: [] });
-  setPaper(field(0)[3]);
-  save(); render(); say('Fresh start. Chapter 1.');
+  save(); render(); say('A new road. Chapter 1.');
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSplash(); });
 
 // ---------- Offline earnings ----------
-setPaper(field(S.field)[3]);
 const away = Math.min((Date.now() - S.last) / 1000, BAL.offlineCapSec);
 const firstRun = !S.seen;
 S.seen = true;
 if (!firstRun && away > 60) {
-  const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.45;
+  const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const kills = Math.floor(away / killTime), gold = kills * avgGold(S.field);
   S.gold += gold; S.kills += kills;
   const m = Math.round(away / 60);
-  requestAnimationFrame(() => splashResult({ kick: `While you were away (${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m)`, stamp: '+' + fmt(gold), win: true, sub: `${kills} ${field(S.field)[1]}s fell. Gold is waiting.` }));
+  requestAnimationFrame(() => splashResult({ kick: `While you were away, ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m.`, word: '+' + fmt(gold), white: true,
+    line: 'The blade kept working.', sub: `${kills} ${field(S.field)[1]}s cut down.` }));
 }
-say(firstRun ? `Chapter 1. Your hero farms on their own. You decide when to gamble gold on gear.` : `Chapter ${S.field + 1}: ${fieldName(S.field)}.`);
+say(firstRun ? 'Chapter 1. Your blade works on its own. When to gamble the gold is your call.' : `Chapter ${S.field + 1}. ${fieldName(S.field)}.`);
 save();
 
 // ---------- Loop ----------
@@ -734,10 +716,11 @@ document.fonts.ready.then(render);
 render();
 requestAnimationFrame(frame);
 
-// Self-check of the progression math (runs once, logs on failure)
+// Self-check of the progression math
 console.assert(chanceAt(0) === 1 && chanceAt(3) === 0.3 && chanceAt(19) === 0.015 && chanceAt(20) === 0, 'chance steps');
 console.assert(Math.abs(plusMult(20) - 17.25) < 1e-9 && Math.abs(plusMult(10) - 2.375) < 1e-9, 'plus growth');
 console.assert(gearPower('weapon', { tier: 1, plus: 0 }) < gearPower('weapon', { tier: 0, plus: 20 }), 'new tier +0 weaker than old +20');
+console.assert(POEMS.length === BAL.chance.length, 'one verse per odds band');
 </script>
 </body>
 </html>
