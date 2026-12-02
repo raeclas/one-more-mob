@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One More Mob</title>
+<style>
+  body { font: 15px/1.5 ui-monospace, Consolas, monospace; background: #111; color: #ddd; max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; color: #fc6; }
+  section { border: 1px solid #333; padding: 10px 12px; margin-bottom: 10px; }
+  h2 { font-size: 14px; margin: 0 0 6px; color: #8af; text-transform: uppercase; }
+  button { font: inherit; background: #222; color: #ddd; border: 1px solid #555; padding: 4px 10px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #fc6; }
+  button:disabled { opacity: .4; cursor: default; }
+  .bar { height: 8px; background: #300; margin: 4px 0; }
+  .bar > div { height: 100%; background: #c33; }
+  .bar.hero > div { background: #3a3; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
+  #log { height: 180px; overflow-y: auto; font-size: 13px; color: #aaa; }
+  .gold { color: #fc6; } .good { color: #6d6; } .bad { color: #e66; }
+</style>
+</head>
+<body>
+<h1>One More Mob</h1>
+
+<section>
+  <div class="row"><span>Gold: <b class="gold" id="gold"></b></span><span id="zone"></span></div>
+  <div class="row"><span>DPS: <b id="dps"></b></span><span>HP: <b id="hp"></b></span></div>
+</section>
+
+<section>
+  <h2 id="fightTitle"></h2>
+  <div id="mobName"></div>
+  <div class="bar"><div id="mobBar"></div></div>
+  <div id="heroBarWrap" class="bar hero" hidden><div id="heroBar"></div></div>
+  <div class="row"><span id="kills"></span><button id="bossBtn">Challenge boss</button></div>
+</section>
+
+<section>
+  <h2>Gear</h2>
+  <div class="row"><span id="weapon"></span><button id="upW"></button></div>
+  <div class="row"><span id="armor"></span><button id="upA"></button></div>
+</section>
+
+<section>
+  <h2>Log</h2>
+  <div id="log"></div>
+</section>
+
+<div class="row"><small>Saves automatically. Offline progress up to 8h.</small><button id="reset">Reset save</button></div>
+
+<script>
+// Balance knobs: tune these while playtesting.
+const BAL = {
+  mobHp: 30, mobHpGrowth: 3,       // trash hp per zone
+  mobGold: 3, mobGoldGrowth: 2.6,  // gold per kill per zone
+  bossHpMult: 20,                  // boss hp = mob hp * this
+  bossDps: 1.5, bossDpsGrowth: 3,
+  weaponDmg: 5, armorHp: 50, tierGrowth: 3.2, perPlus: 0.3,
+  upCost: 15, upCostTierGrowth: 3, upCostPlusGrowth: 1.6,
+  upChance: 0.9, upChanceDecay: 0.82, upChanceMin: 0.01,
+  offlineCapSec: 8 * 3600,
+};
+const ZONES = ['Rat Cellar', 'Goblin Woods', 'Bandit Pass', 'Orc Steppe', 'Troll Marsh', 'Undead Crypt', 'Dragon Peak', 'Demon Gate'];
+const BOSSES = ['Rat King', 'Goblin Chief', 'Bandit Lord', 'Orc Warlord', 'Troll Shaman', 'Lich', 'Elder Dragon', 'Demon Lord'];
+const MOBS = ['Rat', 'Goblin', 'Bandit', 'Orc', 'Troll', 'Skeleton', 'Drake', 'Imp'];
+const TIERS = ['Rusty', 'Iron', 'Steel', 'Mithril', 'Rune', 'Dragonbone', 'Demonforged', 'Celestial'];
+const nameAt = (list, i, fallback) => list[i] ?? `${fallback} ${i - list.length + 2}`;
+
+const fresh = () => ({ gold: 0, zone: 0, kills: 0, mobDmg: 0, weapon: { tier: 0, plus: 0 }, armor: { tier: 0, plus: 0 }, last: Date.now() });
+let S = JSON.parse(localStorage.getItem('omm') || 'null') || fresh();
+let boss = null; // { dmg, heroDmg } while fighting
+
+const mobHp = () => BAL.mobHp * BAL.mobHpGrowth ** S.zone;
+const mobGold = () => Math.round(BAL.mobGold * BAL.mobGoldGrowth ** S.zone);
+const bossHp = () => mobHp() * BAL.bossHpMult;
+const bossDps = () => BAL.bossDps * BAL.bossDpsGrowth ** S.zone;
+const itemPower = (it, base) => base * BAL.tierGrowth ** it.tier * (1 + BAL.perPlus * it.plus);
+const dps = () => itemPower(S.weapon, BAL.weaponDmg);
+const heroHp = () => itemPower(S.armor, BAL.armorHp);
+const upCost = it => Math.round(BAL.upCost * BAL.upCostTierGrowth ** it.tier * BAL.upCostPlusGrowth ** it.plus);
+const upChance = it => Math.max(BAL.upChanceMin, BAL.upChance * BAL.upChanceDecay ** it.plus);
+
+const fmt = n => n < 1e4 ? Math.floor(n).toString() : n.toExponential(2).replace('+', '');
+const $ = id => document.getElementById(id);
+function log(msg, cls = '') {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = msg;
+  $('log').prepend(d);
+  while ($('log').children.length > 100) $('log').lastChild.remove();
+}
+
+function upgrade(key) {
+  const it = S[key], cost = upCost(it);
+  if (S.gold < cost) return;
+  S.gold -= cost;
+  const label = `${TIERS[it.tier] ?? 'T' + it.tier} ${key}`;
+  if (Math.random() < upChance(it)) { it.plus++; log(`Upgrade success! ${label} +${it.plus}`, 'good'); }
+  else log(`Upgrade failed on ${label} +${it.plus}. Gold lost.`, 'bad');
+  render();
+}
+
+function tick(dt) {
+  if (boss) {
+    boss.dmg += dps() * dt;
+    boss.heroDmg += bossDps() * dt;
+    if (boss.dmg >= bossHp()) {
+      log(`${nameAt(BOSSES, S.zone, 'Abyss Boss')} defeated! Dropped tier ${S.zone + 1} gear.`, 'good');
+      for (const k of ['weapon', 'armor']) {
+        const drop = { tier: S.zone + 1, plus: 0 };
+        if (itemPower(drop, 1) > itemPower(S[k], 1)) S[k] = drop;
+        else log(`Kept your ${k}: stronger than the drop.`);
+      }
+      S.zone++; S.kills = 0; S.mobDmg = 0; boss = null;
+      log(`Moved to ${nameAt(ZONES, S.zone, 'Abyss')}.`);
+    } else if (boss.heroDmg >= heroHp()) {
+      log(`Defeated by ${nameAt(BOSSES, S.zone, 'Abyss Boss')}. Upgrade gear and retry.`, 'bad');
+      boss = null;
+    }
+    return;
+  }
+  S.mobDmg += dps() * dt;
+  const killed = Math.floor(S.mobDmg / mobHp());
+  if (killed) { S.mobDmg -= killed * mobHp(); S.kills += killed; S.gold += killed * mobGold(); }
+}
+
+function render() {
+  $('gold').textContent = fmt(S.gold);
+  $('zone').textContent = `Zone ${S.zone + 1}: ${nameAt(ZONES, S.zone, 'Abyss')}`;
+  $('dps').textContent = fmt(dps());
+  $('hp').textContent = fmt(heroHp());
+  if (boss) {
+    $('fightTitle').textContent = 'Boss fight';
+    $('mobName').textContent = `${nameAt(BOSSES, S.zone, 'Abyss Boss')} (${fmt(bossHp() - boss.dmg)} hp, ${fmt(bossDps())} dps)`;
+    $('mobBar').style.width = 100 * (1 - boss.dmg / bossHp()) + '%';
+    $('heroBar').style.width = 100 * (1 - boss.heroDmg / heroHp()) + '%';
+  } else {
+    $('fightTitle').textContent = 'Fighting trash';
+    $('mobName').textContent = `${nameAt(MOBS, S.zone, 'Abyssal')} (${fmt(mobHp())} hp, ${fmt(mobGold())} gold)`;
+    $('mobBar').style.width = 100 * (1 - S.mobDmg / mobHp()) + '%';
+  }
+  $('heroBarWrap').hidden = !boss;
+  $('kills').textContent = `Kills here: ${S.kills}`;
+  $('bossBtn').disabled = !!boss;
+  $('bossBtn').textContent = `Challenge ${nameAt(BOSSES, S.zone, 'Abyss Boss')} (${fmt(bossHp())} hp)`;
+  for (const [key, btn] of [['weapon', 'upW'], ['armor', 'upA']]) {
+    const it = S[key];
+    $(key).textContent = `${TIERS[it.tier] ?? 'T' + it.tier} ${key} +${it.plus} (${fmt(key === 'weapon' ? dps() : heroHp())} ${key === 'weapon' ? 'dps' : 'hp'})`;
+    $(btn).textContent = `Upgrade ${fmt(upCost(it))}g, ${(upChance(it) * 100).toFixed(1)}%`;
+    $(btn).disabled = S.gold < upCost(it);
+  }
+}
+
+$('upW').onclick = () => upgrade('weapon');
+$('upA').onclick = () => upgrade('armor');
+$('bossBtn').onclick = () => { boss = { dmg: 0, heroDmg: 0 }; log(`Challenging ${nameAt(BOSSES, S.zone, 'Abyss Boss')}...`); };
+$('reset').onclick = () => { if (confirm('Wipe save?')) { S = fresh(); boss = null; $('log').innerHTML = ''; } };
+
+log('Welcome. Your hero auto-fights. Upgrade gear, beat the boss, push deeper.');
+// Offline progress: trash farming only.
+const away = Math.min((Date.now() - S.last) / 1000, BAL.offlineCapSec);
+if (away > 60) {
+  const before = S.gold;
+  tick(away);
+  log(`Away ${Math.round(away / 60)} min: earned ${fmt(S.gold - before)} gold.`, 'gold');
+}
+
+let prev = performance.now();
+setInterval(() => {
+  const now = performance.now();
+  tick(Math.min((now - prev) / 1000, 1)); // background tabs throttle; offline calc covers long gaps
+  prev = now;
+  S.last = Date.now();
+  render();
+}, 100);
+setInterval(() => localStorage.setItem('omm', JSON.stringify(S)), 2000);
+addEventListener('beforeunload', () => localStorage.setItem('omm', JSON.stringify(S)));
+render();
+</script>
+</body>
+</html>
