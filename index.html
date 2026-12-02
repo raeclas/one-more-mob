@@ -423,36 +423,109 @@ function drawHero(ctx, x, y, s, pose, t, hurt) { // stick figure. pose 0..1 = lu
   ctx.restore();
 }
 
-// Mobs: black jagged shades with paper eye slits. Shape varies per field; bosses are taller, many-eyed, cracked.
+// Mobs: stick creatures to match the hero, one build per zone (index = zone). Bosses reuse the build, bigger, crowned.
+const MOBS = [
+  { k: 'biped', hunch: .5, arms: 'reach' },                  // Ash Walker
+  { k: 'ghost', droop: 1 },                                  // Weeping Shade
+  { k: 'biped', head: 'square' },                            // Paper Face
+  { k: 'quad' },                                             // Thorn Hound
+  { k: 'biped', weapon: 'spear', shield: 1 },                // Gate Warden
+  { k: 'biped', tall: 1.3, arms: 'long', head: 'none' },     // Faceless
+  { k: 'biped', hat: 1, weapon: 'staff' },                   // Rain Monk
+  { k: 'biped', wings: 1, head: 'beak', weapon: 'spear' },   // Crow Knight
+  { k: 'eel' },                                              // Glass Eel
+  { k: 'ghost', head: 'crescent' },                          // Moon Shade
+  { k: 'biped', weapon: 'bell' },                            // Bell Ringer
+  { k: 'ghost', tall: 1.35 },                                // Salt Wraith
+  { k: 'quad', antlers: 1 },                                 // Rust Stag
+  { k: 'biped', weapon: 'sword' },                           // Mirrorborn
+  { k: 'biped', small: .7, horns: 1, hop: 1 },               // Cinder Imp
+  { k: 'blob', arms: 1 },                                    // Ink Spirit
+  { k: 'biped', arms: 'up', mouth: 1 },                      // Frost Cantor
+  { k: 'biped', hunch: .8, weapon: 'staff' },                // Stair Pilgrim
+  { k: 'biped', crown: 1, robe: 1 },                         // Drowned Courtier
+  { k: 'blob', eyes: 3 },                                    // Blot
+];
 function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
-  const k = f % FIELDS.length, sc = s * (boss ? 1.5 : 1);
-  const fg = hit ? PAPER : INK, bg = hit ? INK : PAPER;
-  ctx.save(); ctx.translate(x + (hit ? 6 : 0), y); ctx.scale(sc, sc);
+  const m = MOBS[f % MOBS.length], sc = s * (boss ? 1.5 : 1) * (m.small || 1);
+  ctx.save(); ctx.translate(x + (hit ? 7 : 0), y); ctx.scale(-sc, sc);   // drawn facing right, flipped to face the hero
   if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
-  const spikes = 5 + (k % 4) * 2, tall = 86 + (k % 3) * 12;
-  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-20, -8);
-  for (let i = 0; i <= spikes; i++) {
-    const px = -20 + (40 * i) / spikes, crown = Math.sin(Math.PI * i / spikes);
-    const py = -tall * (0.55 + 0.45 * crown) - (i % 2 ? 0 : 10 + Math.abs(wob(i + k, 8))) + Math.sin(t * 3 + i) * 1.5;
-    ctx.lineTo(px, py);
+  ctx.strokeStyle = ctx.fillStyle = INK; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.lineWidth = (boss ? 5.5 : 4.5) / (m.small || 1);
+  const line = (...p) => { ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
+  const dot = (cx, cy, r) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); };
+  const slit = (cx, cy) => { ctx.fillStyle = PAPER; ctx.fillRect(cx - 3, cy - 1, 6, 2); if (boss) ctx.fillRect(cx - 9, cy - 1, 4, 2); ctx.fillStyle = INK; };
+  const bob = Math.sin(t * 2.6 + f) * 1.5, T = m.tall || 1;
+  let top = [0, -100];   // where a boss crown sits
+
+  if (m.k === 'biped') {
+    const lift = m.hop ? -Math.abs(Math.sin(t * 5)) * 10 : 0;
+    const hip = [0, -50 * T + bob + lift], neck = [(m.hunch || 0) * 14, -90 * T + (m.hunch || 0) * 14 + bob + lift], sh = [neck[0], neck[1] + 6];
+    if (m.robe) { ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(hip[0] - 4, hip[1] - 14); ctx.lineTo(-18, 0); ctx.quadraticCurveTo(0, -6 + Math.sin(t * 3) * 3, 18, 0); ctx.lineTo(hip[0] + 4, hip[1] - 14); ctx.fill(); }
+    else { line(hip, [-8, -26 * T + lift], [-12, lift]); line(hip, [8, -26 * T + lift], [12, lift]); }
+    line(hip, neck);
+    const hd = [neck[0] + 2, neck[1] - 12];
+    if (m.head === 'square') { ctx.fillRect(hd[0] - 9, hd[1] - 11, 18, 22); ctx.fillStyle = PAPER; ctx.fillRect(hd[0] - 5, hd[1] - 7, 10, 14); ctx.fillStyle = INK; dot(hd[0] - 1, hd[1] - 2, 1.6); dot(hd[0] + 3, hd[1] - 2, 1.6); }
+    else if (m.head !== 'none') { dot(hd[0], hd[1], 10); slit(hd[0] + 3, hd[1] - 1); }
+    if (m.head === 'beak') { ctx.beginPath(); ctx.moveTo(hd[0] + 8, hd[1] - 4); ctx.lineTo(hd[0] + 24, hd[1] + 1); ctx.lineTo(hd[0] + 8, hd[1] + 4); ctx.fill(); }
+    if (m.mouth) dot(hd[0] + 4, hd[1] + 4, 0), (ctx.fillStyle = PAPER, dot(hd[0] + 4, hd[1] + 4, 3.2), ctx.fillStyle = INK);
+    if (m.hat) { ctx.beginPath(); ctx.moveTo(hd[0] - 22, hd[1] - 4); ctx.lineTo(hd[0], hd[1] - 22); ctx.lineTo(hd[0] + 22, hd[1] - 4); ctx.fill(); }
+    if (m.horns) { line([hd[0] - 4, hd[1] - 8], [hd[0] - 8, hd[1] - 20]); line([hd[0] + 5, hd[1] - 8], [hd[0] + 8, hd[1] - 20]); }
+    if (m.crown) { line([hd[0] - 8, hd[1] - 10], [hd[0] - 8, hd[1] - 18], [hd[0] - 3, hd[1] - 13], [hd[0] + 2, hd[1] - 20], [hd[0] + 6, hd[1] - 13], [hd[0] + 10, hd[1] - 18], [hd[0] + 9, hd[1] - 10]); }
+    if (m.wings) { const fl = Math.sin(t * 4) * 6; ctx.beginPath(); ctx.moveTo(...sh); ctx.lineTo(sh[0] - 44, sh[1] - 34 + fl); ctx.lineTo(sh[0] - 30, sh[1] - 10 + fl); ctx.lineTo(sh[0] - 40, sh[1] + 2 + fl); ctx.lineTo(sh[0] - 6, sh[1] + 20); ctx.fill(); }
+    top = [hd[0], hd[1] - (m.hat ? 24 : 12)];
+    // arms
+    const sway = Math.sin(t * 2.6 + f) * 3;
+    if (m.arms === 'reach') { line(sh, [sh[0] + 14, sh[1] + 4 + sway], [sh[0] + 30, sh[1] + 2 + sway]); line(sh, [sh[0] + 12, sh[1] + 10 - sway], [sh[0] + 28, sh[1] + 10 - sway]); }
+    else if (m.arms === 'long') { line(sh, [sh[0] - 14, sh[1] + 26], [sh[0] - 20 + sway, sh[1] + 60]); line(sh, [sh[0] + 16, sh[1] + 26], [sh[0] + 24 - sway, sh[1] + 60]); }
+    else if (m.arms === 'up') { line(sh, [sh[0] - 12, sh[1] - 14], [sh[0] - 16, sh[1] - 32 + sway]); line(sh, [sh[0] + 12, sh[1] - 14], [sh[0] + 16, sh[1] - 32 - sway]); }
+    else {
+      line(sh, [sh[0] - 8, sh[1] + 16], [sh[0] - 10, sh[1] + 32]);                 // back arm down
+      if (m.weapon === 'sword') {                                                   // mirror of the hero's guard
+        const a = -2.2 + Math.sin(t * 2) * .1, hand = [sh[0] + Math.cos(a) * 30, sh[1] + Math.sin(a) * 30];
+        line(sh, [sh[0] + Math.cos(a + .5) * 16, sh[1] + Math.sin(a + .5) * 16], hand);
+        ctx.lineWidth *= .55; line(hand, [hand[0] + Math.cos(a + .35) * 80, hand[1] + Math.sin(a + .35) * 80]); ctx.lineWidth /= .55;
+      } else {
+        const hand = [sh[0] + 18, sh[1] + 20]; line(sh, [sh[0] + 12, sh[1] + 12], hand);
+        if (m.weapon === 'spear') { ctx.lineWidth *= .6; line([hand[0], hand[1] + 30], [hand[0] + 4, hand[1] - 80]); ctx.lineWidth /= .6; ctx.beginPath(); ctx.moveTo(hand[0] + 4, hand[1] - 92); ctx.lineTo(hand[0] + 9, hand[1] - 76); ctx.lineTo(hand[0] - 1, hand[1] - 76); ctx.fill(); }
+        if (m.weapon === 'staff') { ctx.lineWidth *= .6; line([hand[0] + 2, 0], [hand[0] - 2, hand[1] - 50]); ctx.lineWidth /= .6; }
+        if (m.weapon === 'bell') { ctx.lineWidth *= .6; line(hand, [hand[0] + 6, hand[1] - 34]); ctx.lineWidth /= .6; const sw = Math.sin(t * 5) * .3; ctx.save(); ctx.translate(hand[0] + 6, hand[1] - 34); ctx.rotate(sw); ctx.beginPath(); ctx.moveTo(-10, 16); ctx.quadraticCurveTo(-8, 0, 0, 0); ctx.quadraticCurveTo(8, 0, 10, 16); ctx.closePath(); ctx.fill(); ctx.restore(); }
+        if (m.shield) { ctx.fillRect(hand[0] + 2, hand[1] - 20, 16, 34); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.strokeRect(hand[0] + 5, hand[1] - 17, 10, 28); ctx.strokeStyle = INK; ctx.lineWidth = boss ? 5.5 : 4.5; }
+      }
+    }
+  } else if (m.k === 'ghost') {
+    const fl = -14 + Math.sin(t * 2) * 4, h = 92 * T;
+    ctx.beginPath(); ctx.moveTo(-12, fl - h + 20); ctx.quadraticCurveTo(0, fl - h - 4, 12, fl - h + 20);
+    ctx.lineTo(20, fl); for (let i = 4; i >= 0; i--) ctx.lineTo(-20 + i * 10, fl - (i % 2 ? 8 : 0) + Math.sin(t * 5 + i) * 2);
+    ctx.closePath(); ctx.fill();
+    const hy = fl - h + 22 + (m.droop ? 6 : 0);
+    if (m.head === 'crescent') { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(2, hy - 6, 9, 0, 7); ctx.fill(); ctx.fillStyle = INK; dot(-2, hy - 8, 8); }
+    slit(5, hy); if (m.droop) { ctx.fillStyle = PAPER; ctx.fillRect(4, hy + 3, 1.5, 10); ctx.fillStyle = INK; }
+    line([10, fl - h * 0.5], [24, fl - h * 0.35 + Math.sin(t * 3) * 4]);   // one reaching arm
+    top = [0, fl - h];
+  } else if (m.k === 'quad') {
+    const w = Math.sin(t * 6) * 6, back = [-22, -34 + bob], fr = [18, -36 + bob];
+    line(back, fr);
+    line(back, [-24 - w * .5, -16], [-26 + w, 0]); line(back, [-18 + w * .5, -16], [-16 - w, 0]);
+    line(fr, [18 + w * .5, -16], [20 - w, 0]); line(fr, [22 - w * .5, -16], [26 + w, 0]);
+    line(back, [-36, -48 + Math.sin(t * 7) * 4]);                                        // tail
+    const hd = [32, -50 + bob]; line(fr, hd); dot(hd[0], hd[1], 8); line(hd, [hd[0] + 14, hd[1] + 4]); slit(hd[0] + 2, hd[1] - 2);
+    if (m.antlers) { line([hd[0] - 2, hd[1] - 6], [hd[0] - 8, hd[1] - 26], [hd[0] - 16, hd[1] - 34]); line([hd[0] - 6, hd[1] - 18], [hd[0] + 2, hd[1] - 30]); line([hd[0] + 3, hd[1] - 6], [hd[0] + 8, hd[1] - 24], [hd[0] + 4, hd[1] - 36]); }
+    if (!m.antlers) for (let i = 0; i < 4; i++) line([-16 + i * 9, -34 + bob], [-18 + i * 9, -42 + bob]);   // thorns along the back
+    top = [hd[0], hd[1] - 10];
+  } else if (m.k === 'eel') {
+    const pts = []; for (let i = 0; i <= 14; i++) { const px = -44 + i * 5.5; pts.push([px, -50 + Math.sin(px * .12 + t * 4) * 9]); }
+    ctx.lineWidth *= 1.5; line(...pts); ctx.lineWidth /= 1.5;
+    const hd = pts[pts.length - 1]; dot(hd[0] + 4, hd[1], 9); slit(hd[0] + 7, hd[1] - 1);
+    for (let i = 2; i < 12; i += 3) line(pts[i], [pts[i][0] - 4, pts[i][1] - 10]);      // fins
+    top = [hd[0], hd[1] - 10];
+  } else if (m.k === 'blob') {
+    ctx.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2, r = 28 + Math.sin(a * 3 + t * 3) * 3 + Math.sin(a * 5 - t * 2) * 2; ctx.lineTo(Math.cos(a) * r, -30 + Math.sin(a) * r * .9); } ctx.fill();
+    for (let i = 0; i < (m.eyes || 2); i++) slit(-4 + i * 10, -36 + (i % 2) * 6);
+    if (m.arms) { line([20, -32], [34, -40 + Math.sin(t * 3) * 6], [42, -30]); line([-20, -30], [-34, -20], [-38, -8]); }
+    top = [0, -62];
   }
-  ctx.lineTo(20, -8);
-  // ragged hem, flowing, held above the ground slab so it reads
-  for (let i = 6; i >= 0; i--) ctx.lineTo(-20 + i * 40 / 6, -8 + (i % 2 ? 7 : 0) + Math.sin(t * 5 + i) * 1.5);
-  ctx.closePath(); ctx.fill();
-  // sheen: one paper hairline down the body
-  ctx.strokeStyle = bg; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, -tall * 0.8); ctx.quadraticCurveTo(13, -tall * 0.4, 10, -12); ctx.stroke();
-  if (hit) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
-  // eyes: paper slits, more on bosses
-  ctx.fillStyle = bg;
-  const eyes = boss ? 4 : 2;
-  for (let i = 0; i < eyes; i++) {
-    const ex = -10 + (i % 2) * 14 + (i > 1 ? -4 : 0), ey = -tall * 0.62 + (i > 1 ? 10 : 0);
-    ctx.save(); ctx.translate(ex, ey); ctx.rotate(i % 2 ? -0.25 : 0.25);
-    if (dead) { ctx.fillRect(-5, -0.8, 10, 1.6); } else { ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 1.6, 0, 0, 7); ctx.fill(); }
-    ctx.restore();
-  }
-  if (boss) { ctx.strokeStyle = bg; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, -tall); ctx.lineTo(-2, -tall * 0.75); ctx.lineTo(-8, -tall * 0.5); ctx.lineTo(-3, -tall * 0.3); ctx.stroke(); }
+  if (boss && !m.crown) line([top[0] - 10, top[1] - 2], [top[0] - 10, top[1] - 12], [top[0] - 4, top[1] - 6], [top[0], top[1] - 14], [top[0] + 4, top[1] - 6], [top[0] + 10, top[1] - 12], [top[0] + 10, top[1] - 2]);
   ctx.restore();
 }
 
