@@ -80,6 +80,29 @@ button { font: inherit; color: inherit; }
 .multi button[aria-pressed="true"] { border-bottom-color: var(--ink); }
 .wipe { background: none; border: 0; padding: 12px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font: 900 11.5px/1 var(--ui); letter-spacing: .12em; }
 
+.mapbtn { min-height: 44px; min-width: 72px; border: var(--frame) solid var(--ink); background: var(--paper); cursor: pointer; font: 900 12px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+
+/* Map: every zone on the road, readable before it is reachable */
+.map { width: 100%; max-width: 480px; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+.map::backdrop { background: var(--ink); }
+.map-top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; background: var(--paper); border-bottom: var(--frame) solid var(--ink); padding: calc(6px + env(safe-area-inset-top)) 14px 6px; }
+.map-top h2 { margin: 0; outline: 0; font: 800 24px/1 var(--title); }
+.map-you { margin: 12px 14px 0; font: 900 11.5px/1.3 var(--ui); letter-spacing: .12em; text-transform: uppercase; }
+.zones { list-style: none; margin: 0; padding: 10px; display: grid; gap: var(--gutter); }
+.zone { border: var(--frame) solid var(--ink); padding: 10px 12px 12px; display: grid; gap: 8px; }
+.zone.here { background: var(--ink); color: var(--paper); }
+.zone.locked { border-style: dashed; }
+.zone-h { display: flex; align-items: baseline; gap: 10px; }
+.zone-h b { font: 800 20px/1.1 var(--title); flex: 1; }
+.zone-h .state { white-space: nowrap; }
+.zone.cleared .state { text-decoration: line-through; text-decoration-thickness: 2px; }
+.foe { display: grid; grid-template-columns: 40px 1fr; gap: 2px 8px; font-size: 13px; line-height: 1.35; }
+.foe dt { font: 900 10.5px/1.9 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+.foe dd { margin: 0; font-variant-numeric: tabular-nums; }
+.foe dd strong { font: 800 15px/1.3 var(--title); }
+.read { font: 500 13px/1.4 var(--title); border-top: 1px solid currentColor; padding-top: 8px; }
+.map-foot { margin: 0 14px calc(20px + env(safe-area-inset-bottom)); font: 500 13px/1.4 var(--title); }
+
 /* Splash page: cinematic, black field, one cut */
 .splash {
   position: absolute; left: 0; right: 0; top: 0;
@@ -156,9 +179,20 @@ button { font: inherit; color: inherit; }
         <button data-n="1" aria-pressed="true">×1</button>
         <button data-n="10" aria-pressed="false">×10</button>
       </div>
+      <button class="mapbtn" id="map-open" aria-haspopup="dialog">Map</button>
       <button class="wipe" id="reset">Wipe save</button>
     </div>
   </div>
+
+  <dialog class="map" id="map" aria-labelledby="map-head">
+    <header class="map-top">
+      <h2 id="map-head" tabindex="-1" autofocus>The Road</h2>
+      <button class="wipe" id="map-close">Close</button>
+    </header>
+    <p class="map-you" id="map-you"></p>
+    <ol class="zones" id="zones"></ol>
+    <p class="map-foot">Past the last zone the road loops, each lap harder.</p>
+  </dialog>
 
   <div class="splash" id="splash" role="dialog" aria-modal="false" aria-labelledby="splash-head">
     <canvas id="splash-art" aria-hidden="true"></canvas>
@@ -195,8 +229,19 @@ const FIELDS = [
   ['Crow Tower', 'Crow Knight', 'Black Feather'],
   ['Glass Sea', 'Glass Eel', 'Leviathan of Glass'],
   ['Last Moon', 'Moon Shade', 'The Last Light'],
+  ['Hollow Bell', 'Bell Ringer', 'The Silent Choir'],
+  ['Salt Flats', 'Salt Wraith', 'The Pale Surveyor'],
+  ['Iron Forest', 'Rust Stag', 'The Smith Below'],
+  ['Mirror Halls', 'Mirrorborn', 'The Second You'],
+  ['Ember Wells', 'Cinder Imp', 'Mother of Embers'],
+  ['Paper Shrine', 'Ink Spirit', 'The Last Scribe'],
+  ['Frozen Choir', 'Frost Cantor', 'The Winter Bishop'],
+  ['Thousand Stairs', 'Stair Pilgrim', 'The Summit Judge'],
+  ['Sunken Throne', 'Drowned Courtier', 'The Sunken Queen'],
+  ['End of Ink', 'Blot', 'The Blank Page'],
 ];
-const TIERS = ['Rusted', 'Iron', 'Tempered', 'Black Steel', 'Moonsteel', 'Ashen', 'Storm', 'Void', 'Starfall', 'Final'];
+const TIERS = ['Rusted', 'Iron', 'Tempered', 'Black Steel', 'Moonsteel', 'Ashen', 'Storm', 'Void', 'Starfall', 'Crowned',
+  'Eclipse', 'Dread', 'Hallowed', 'Wraithbone', 'Sunforged', 'Nightglass', 'Kingsbane', 'Oathsworn', 'Endless', 'Inkborn', 'Last Ink'];
 const POEMS = [ // one line per enhancement band, shown on the splash
   'A blade is only metal until it is tested.',
   'Every strike remembers the last.',
@@ -633,6 +678,35 @@ function splashResult({ kick, word, white, line, sub }) {
 }
 function el(tag, cls, text, id) { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; if (id) e.id = id; return e; }
 
+// ---------- Map ----------
+const avgHit = () => heroAtk() * (1 + BAL.crit * (BAL.critMult - 1));
+function fightRead(f) { // rough read of the boss fight at current gear, seconds
+  const win = Math.ceil(bossHp(f) / avgHit()) * BAL.swing;
+  const last = Math.ceil(heroHp() / (bossDps(f) * BAL.bossSwing)) * BAL.bossSwing;
+  return win <= last ? `You'd win in about ${fmtSec(win)}.` : `You'd fall in ${fmtSec(last)}; it needs ${fmtSec(win)} of cutting.`;
+}
+const fmtSec = s => s < 120 ? `${Math.round(s)}s` : s < 7200 ? `${Math.round(s / 60)}m` : 'hours';
+function renderMap() {
+  $('map-you').textContent = `Your ATK ${fmt(heroAtk())} · HP ${fmt(heroHp())}`;
+  const n = Math.max(FIELDS.length, S.field + 1);
+  $('zones').innerHTML = '';
+  for (let f = 0; f < n; f++) {
+    const [, mob, boss] = field(f), st = f < S.field ? 'cleared' : f === S.field ? 'here' : 'locked';
+    const swings = Math.ceil(mobHp(f) / avgHit());
+    const li = el('li', `zone ${st}`);
+    li.innerHTML = `<div class="zone-h"><span class="label">Ch. ${f + 1}</span><b></b><span class="label state">${st === 'here' ? 'You are here' : st === 'cleared' ? 'Cleared' : 'Locked'}</span></div>
+      <dl class="foe"><dt>Mob</dt><dd><strong></strong><br>${fmt(mobHp(f))} HP · ${fmt(goldBase(f))} gold a kill</dd>
+      <dt>Boss</dt><dd><strong></strong><br>${fmt(bossHp(f))} HP · hits ${fmt(bossDps(f) * BAL.bossSwing)} · drops ${tierName(f + 1)} gear</dd></dl>`;
+    li.querySelector('b').textContent = fieldName(f);
+    const [m, b] = li.querySelectorAll('strong'); m.textContent = mob; b.textContent = boss;
+    if (st !== 'cleared') li.append(el('p', 'read', `Mob falls in ${swings} swing${swings > 1 ? 's' : ''}. ${fightRead(f)}`));
+    $('zones').append(li);
+  }
+}
+const mapDlg = $('map');
+$('map-open').addEventListener('click', () => { closeSplash(); renderMap(); mapDlg.showModal(); mapDlg.querySelector('.here')?.scrollIntoView({ block: 'center' }); });
+$('map-close').addEventListener('click', () => mapDlg.close());
+
 // ---------- UI ----------
 const say = t => { $('narration').textContent = t; };
 function render() {
@@ -721,6 +795,7 @@ console.assert(chanceAt(0) === 1 && chanceAt(3) === 0.3 && chanceAt(19) === 0.01
 console.assert(Math.abs(plusMult(20) - 17.25) < 1e-9 && Math.abs(plusMult(10) - 2.375) < 1e-9, 'plus growth');
 console.assert(gearPower('weapon', { tier: 1, plus: 0 }) < gearPower('weapon', { tier: 0, plus: 20 }), 'new tier +0 weaker than old +20');
 console.assert(POEMS.length === BAL.chance.length, 'one verse per odds band');
+console.assert(TIERS.length >= FIELDS.length + 1, 'every boss drop has a tier name');
 </script>
 </body>
 </html>
