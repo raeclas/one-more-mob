@@ -101,6 +101,9 @@ button { font: inherit; color: inherit; }
 .foe dd { margin: 0; font-variant-numeric: tabular-nums; }
 .foe dd strong { font: 800 15px/1.3 var(--title); }
 .read { font: 500 13px/1.4 var(--title); border-top: 1px solid currentColor; padding-top: 8px; }
+.map-sec { margin: 18px 14px 0; font: 800 20px/1 var(--title); display: flex; align-items: baseline; gap: 10px; }
+.go { justify-self: start; min-height: 44px; padding: 0 16px; border: var(--frame) solid var(--ink); background: var(--ink); color: var(--paper); font: 800 16px/1 var(--title); cursor: pointer; }
+.go:disabled { background: var(--paper); color: var(--ink); border-style: dashed; cursor: default; }
 .map-foot { margin: 0 14px calc(20px + env(safe-area-inset-bottom)); font: 500 13px/1.4 var(--title); }
 
 /* Splash page: cinematic, black field, one cut */
@@ -190,8 +193,11 @@ button { font: inherit; color: inherit; }
       <button class="wipe" id="map-close">Close</button>
     </header>
     <p class="map-you" id="map-you"></p>
+    <h3 class="map-sec">Zones <span class="label">farm gold</span></h3>
     <ol class="zones" id="zones"></ol>
-    <p class="map-foot">Past the last zone the road loops, each lap harder.</p>
+    <h3 class="map-sec">Bosses <span class="label">drop gear</span></h3>
+    <ol class="zones" id="bosses"></ol>
+    <p class="map-foot">Past the last name the road loops, each lap harder.</p>
   </dialog>
 
   <div class="splash" id="splash" role="dialog" aria-modal="false" aria-labelledby="splash-head">
@@ -203,10 +209,11 @@ button { font: inherit; color: inherit; }
 <script>
 // ---------- Balance knobs (tune while playtesting) ----------
 const BAL = {
-  mobHp: 40, fieldGrowth: 3.5,          // mob HP per field
-  gold: 3,                              // base gold per kill, grows with fieldGrowth
+  mobHp: 40, zoneGrowth: 1.75,          // mob HP and gold per zone: about two zones per gear tier
+  gold: 5,                              // base gold per kill, grows with zoneGrowth
+  unlockKills: 25,                      // kills in your newest zone to open the next
   bonusChance: 0.2, jackpotChance: 0.05, jackpotMult: 20,
-  bossHpMult: 10, bossDps: 5,           // boss dps grows with fieldGrowth
+  bossHp: 2000, bossDps: 20,            // boss b grows with tierGrowth: wants tier-b gear near +15
   atk: 10, hp: 100, tierGrowth: 3,      // gear base per tier
   perLevel: 0.025, perLevelHigh: 0.2,   // triangular growth, second triangle after +10
   maxPlus: 20,
@@ -250,7 +257,9 @@ const POEMS = [ // one line per enhancement band, shown on the splash
   'Past this point, only stubbornness.',
 ];
 const field = f => FIELDS[f % FIELDS.length];
-const fieldName = f => field(f)[0] + (f >= FIELDS.length ? ` ${['', '', 'II', 'III', 'IV', 'V'][Math.floor(f / FIELDS.length) + 1] ?? Math.floor(f / FIELDS.length) + 1}` : '');
+const lap = i => i < FIELDS.length ? '' : ` ${['II', 'III', 'IV', 'V'][Math.floor(i / FIELDS.length) - 1] ?? Math.floor(i / FIELDS.length) + 1}`;
+const fieldName = f => field(f)[0] + lap(f);
+const bossName = b => field(b)[2] + lap(b);
 const tierName = t => TIERS[t] ?? `T${t + 1}`;
 const GEAR = { weapon: { noun: 'Blade', stat: 'ATK' }, armor: { noun: 'Coat', stat: 'HP' } };
 
@@ -261,11 +270,11 @@ const gearPower = (key, it) => (key === 'weapon' ? BAL.atk : BAL.hp) * BAL.tierG
 const chanceAt = n => n >= BAL.maxPlus ? 0 : BAL.chance.find(([below]) => n < below)[1];
 const bandAt = n => BAL.chance.findIndex(([below]) => n < below);
 const costOf = it => Math.round(BAL.cost * BAL.tierGrowth ** it.tier);
-const mobHp = f => BAL.mobHp * BAL.fieldGrowth ** f;
-const goldBase = f => BAL.gold * BAL.fieldGrowth ** f;
+const mobHp = f => BAL.mobHp * BAL.zoneGrowth ** f;
+const goldBase = f => BAL.gold * BAL.zoneGrowth ** f;
 const avgGold = f => goldBase(f) * (1 + BAL.bonusChance + BAL.jackpotChance * BAL.jackpotMult);
-const bossHp = f => mobHp(f) * BAL.bossHpMult;
-const bossDps = f => BAL.bossDps * BAL.fieldGrowth ** f;
+const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b;
+const bossDps = b => BAL.bossDps * BAL.tierGrowth ** b;
 
 const fmt = n => {
   if (n < 1000) return String(Math.floor(n));
@@ -277,12 +286,13 @@ const fmt = n => {
 const pct = c => c >= 1 ? '100%' : c >= 0.1 ? Math.round(c * 100) + '%' : (c * 100).toFixed(1) + '%';
 
 // ---------- State ----------
-const fresh = () => ({ v: 2, gold: 120, field: 0, kills: 0,
+const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   weapon: { tier: 0, plus: 0, drop: null }, armor: { tier: 0, plus: 0, drop: null },
   fails: { weapon: 0, armor: 0 }, sel: 'weapon', multi: 1, last: Date.now(), seen: false });
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
+if (S.down == null) { S.down = S.field; S.open = S.field; } // saves from before zones and bosses split
 const save = () => { S.last = Date.now(); localStorage.setItem('omm2', JSON.stringify(S)); };
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -491,7 +501,7 @@ const B = { mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, boss: null, heroHu
 function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx.length > 40) B.fx.shift(); }
 const heroAtk = () => gearPower('weapon', S.weapon);
 const heroHp = () => gearPower('armor', S.armor);
-const targetHp = () => B.boss ? bossHp(S.field) : mobHp(S.field);
+const targetHp = () => B.boss ? bossHp(S.down) : mobHp(S.field);
 
 function step(dt) {
   B.t += dt;
@@ -519,7 +529,7 @@ function step(dt) {
     B.boss.swingT += dt;
     if (B.boss.swingT >= BAL.bossSwing) {
       B.boss.swingT -= BAL.bossSwing;
-      const d = bossDps(S.field) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
+      const d = bossDps(S.down) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
       B.boss.heroDmg += d; B.heroHurt = 0.15;
       addFx({ kind: 'num', text: fmt(d), hurt: true, x: 0.27, y: 0.36, max: 0.85 });
       if (B.boss.heroDmg >= heroHp()) bossLost();
@@ -535,20 +545,27 @@ function killTarget() {
   if (Math.random() < BAL.bonusChance) gold += g;
   if (Math.random() < BAL.jackpotChance) { gold += g * BAL.jackpotMult; jackpot = true; }
   S.gold += gold; S.kills++;
+  openNext();
   addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.7, max: 1 });
   if (jackpot) { B.invertT = 0.12; addFx({ kind: 'balloon', who: 'hero', text: 'Heavy pockets.', max: 1.8 }); say(`A fortune falls from the ${field(S.field)[1]}: ${fmt(gold)} gold.`); }
 }
 
+function openNext() {
+  if (S.field !== S.open || S.kills < BAL.unlockKills) return;
+  S.open++;
+  addFx({ kind: 'balloon', who: 'hero', text: 'The road goes on.', max: 2 });
+  say(`${fieldName(S.open)} opens. Travel there from the Map.`);
+}
 function startBoss() {
   if (B.boss) return;
   B.boss = { heroDmg: 0, swingT: 0 };
   B.mobDmg = 0; B.deadT = 0; B.swingT = 0;
   addFx({ kind: 'balloon', who: 'mob', text: 'You came alone?', max: 2.4 });
-  say(`${field(S.field)[2]} steps out of the dark. It strikes back.`);
+  say(`${bossName(S.down)} steps out of the dark. It strikes back.`);
   render();
 }
 function bossWon() {
-  const f = S.field, t = f + 1;
+  const b = S.down, t = b + 1;
   B.boss = null; B.mobDmg = 0;
   for (const key of ['weapon', 'armor']) {
     const drop = { tier: t, plus: 0 };
@@ -556,14 +573,14 @@ function bossWon() {
     if (gearPower(key, drop) > gearPower(key, S[key])) { S[key] = { tier: t, plus: 0, drop: null }; S.fails[key] = 0; }
     else S[key].drop = t;
   }
-  S.field++; S.kills = 0;
-  splashResult({ kick: `${field(f)[2]} is cut down.`, word: 'Severed', white: true,
-    line: `${tierName(t)} gear left behind.`, sub: `Next: ${fieldName(S.field)}.` });
-  say(`Chapter ${S.field + 1}. ${fieldName(S.field)}.`);
+  S.down++;
+  splashResult({ kick: `${bossName(b)} is cut down.`, word: 'Severed', white: true,
+    line: `${tierName(t)} gear left behind.`, sub: `Next boss: ${bossName(S.down)}.` });
+  say(`${tierName(t)} gear dropped. ${bossName(S.down)} waits.`);
   save(); render();
 }
 function bossLost() {
-  const name = field(S.field)[2];
+  const name = bossName(S.down);
   B.boss = null; B.mobDmg = 0;
   splashResult({ kick: `${name} still stands.`, word: 'Fallen', white: false,
     line: 'Not this time.', sub: 'Raise your Coat for more HP or your Blade for more ATK, then return.' });
@@ -587,11 +604,11 @@ function drawBattle() {
 
   const s = Math.min(w / 360, h / 290) * 1.15;
   drawHero(ctx, w * 0.26, ground, s, B.pose, B.t, B.heroHurt > 0);
-  drawMob(ctx, w * 0.72, ground, s, S.field, B.t, B.hitT > 0, B.deadT || 0, !!B.boss);
+  drawMob(ctx, w * 0.72, ground, s, B.boss ? S.down : S.field, B.t, B.hitT > 0, B.deadT || 0, !!B.boss);
 
   // HP: a hairline gauge, enemy right, hero left during a boss
   const tH = targetHp(), left = Math.max(0, 1 - B.mobDmg / tH);
-  gauge(ctx, w * 0.52, 16, w * 0.44, left, 'right', `${B.boss ? field(S.field)[2] : field(S.field)[1]}`, fmt(tH * left));
+  gauge(ctx, w * 0.52, 16, w * 0.44, left, 'right', B.boss ? bossName(S.down) : field(S.field)[1], fmt(tH * left));
   if (B.boss) { const hp = heroHp(), hl = Math.max(0, 1 - B.boss.heroDmg / hp); gauge(ctx, w * 0.04, 16, w * 0.44, hl, 'left', 'You', fmt(hp * hl)); }
 
   for (const f of B.fx) {
@@ -680,38 +697,54 @@ function el(tag, cls, text, id) { const e = document.createElement(tag); e.class
 
 // ---------- Map ----------
 const avgHit = () => heroAtk() * (1 + BAL.crit * (BAL.critMult - 1));
-function fightRead(f) { // rough read of the boss fight at current gear, seconds
-  const win = Math.ceil(bossHp(f) / avgHit()) * BAL.swing;
-  const last = Math.ceil(heroHp() / (bossDps(f) * BAL.bossSwing)) * BAL.bossSwing;
+const fmtSec = s => s < 120 ? `${Math.round(s)}s` : s < 7200 ? `${Math.round(s / 60)}m` : 'hours';
+const goldPerSec = f => avgGold(f) / (Math.ceil(mobHp(f) / avgHit()) * BAL.swing + 0.5);
+function fightRead(b) { // rough read of the boss fight at current gear
+  const win = Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
+  const last = Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
   return win <= last ? `You'd win in about ${fmtSec(win)}.` : `You'd fall in ${fmtSec(last)}; it needs ${fmtSec(win)} of cutting.`;
 }
-const fmtSec = s => s < 120 ? `${Math.round(s)}s` : s < 7200 ? `${Math.round(s / 60)}m` : 'hours';
+function card(cls, num, title, state, rows) {
+  const li = el('li', `zone ${cls}`), h = el('div', 'zone-h');
+  h.append(el('span', 'label', num), el('b', '', title), el('span', 'label state', state));
+  const dl = el('dl', 'foe');
+  for (const [k, name, detail] of rows) { const dd = el('dd', ''); dd.append(el('strong', '', name), el('br', ''), detail); dl.append(el('dt', '', k), dd); }
+  li.append(h, dl); return li;
+}
 function renderMap() {
-  $('map-you').textContent = `Your ATK ${fmt(heroAtk())} · HP ${fmt(heroHp())}`;
-  const n = Math.max(FIELDS.length, S.field + 1);
-  $('zones').innerHTML = '';
-  for (let f = 0; f < n; f++) {
-    const [, mob, boss] = field(f), st = f < S.field ? 'cleared' : f === S.field ? 'here' : 'locked';
+  $('map-you').textContent = `Your ATK ${fmt(heroAtk())} · HP ${fmt(heroHp())} · ${fmt(goldPerSec(S.field))} gold/s here`;
+  $('zones').innerHTML = ''; $('bosses').innerHTML = '';
+  for (let f = 0; f < Math.max(FIELDS.length, S.open + 2); f++) {
+    const st = f === S.field ? 'here' : f <= S.open ? 'open' : 'locked';
+    const li = card(st, `Zone ${f + 1}`, fieldName(f), st === 'here' ? 'Farming' : st === 'open' ? 'Open' : 'Locked',
+      [['Mob', field(f)[1], `${fmt(mobHp(f))} HP · ${fmt(goldBase(f))} gold a kill`]]);
     const swings = Math.ceil(mobHp(f) / avgHit());
-    const li = el('li', `zone ${st}`);
-    li.innerHTML = `<div class="zone-h"><span class="label">Ch. ${f + 1}</span><b></b><span class="label state">${st === 'here' ? 'You are here' : st === 'cleared' ? 'Cleared' : 'Locked'}</span></div>
-      <dl class="foe"><dt>Mob</dt><dd><strong></strong><br>${fmt(mobHp(f))} HP · ${fmt(goldBase(f))} gold a kill</dd>
-      <dt>Boss</dt><dd><strong></strong><br>${fmt(bossHp(f))} HP · hits ${fmt(bossDps(f) * BAL.bossSwing)} · drops ${tierName(f + 1)} gear</dd></dl>`;
-    li.querySelector('b').textContent = fieldName(f);
-    const [m, b] = li.querySelectorAll('strong'); m.textContent = mob; b.textContent = boss;
-    if (st !== 'cleared') li.append(el('p', 'read', `Mob falls in ${swings} swing${swings > 1 ? 's' : ''}. ${fightRead(f)}`));
+    li.append(el('p', 'read', f === S.open + 1 ? `Opens after ${BAL.unlockKills} kills in ${fieldName(S.open)}. Falls in ${swings} swing${swings > 1 ? 's' : ''}.` : `Falls in ${swings} swing${swings > 1 ? 's' : ''}. About ${fmt(goldPerSec(f))} gold/s with your blade.`));
+    if (st === 'open') { const go = el('button', 'go', 'Farm here'); go.disabled = !!B.boss; go.onclick = () => travel(f); li.append(go); }
     $('zones').append(li);
   }
+  for (let b = 0; b < Math.max(FIELDS.length, S.down + 1); b++) {
+    const st = b < S.down ? 'open' : b === S.down ? 'here' : 'locked';
+    const li = card(st, `Boss ${b + 1}`, bossName(b), st === 'here' ? 'Next' : st === 'open' ? 'Cut down' : 'Later',
+      [['Hits', `${fmt(bossDps(b) * BAL.bossSwing)} a blow`, `${fmt(bossHp(b))} HP · drops ${tierName(b + 1)} gear`]]);
+    if (b >= S.down) li.append(el('p', 'read', fightRead(b)));
+    $('bosses').append(li);
+  }
+}
+function travel(f) {
+  if (B.boss || f > S.open) return;
+  S.field = f; S.kills = 0; Object.assign(B, { mobDmg: 0, deadT: 0, fx: [] });
+  mapDlg.close(); say(`${fieldName(f)}. ${field(f)[1]}s ahead.`); save(); render();
 }
 const mapDlg = $('map');
-$('map-open').addEventListener('click', () => { closeSplash(); renderMap(); mapDlg.showModal(); mapDlg.querySelector('.here')?.scrollIntoView({ block: 'center' }); });
+$('map-open').addEventListener('click', () => { closeSplash(); renderMap(); mapDlg.showModal(); });
 $('map-close').addEventListener('click', () => mapDlg.close());
 
 // ---------- UI ----------
 const say = t => { $('narration').textContent = t; };
 function render() {
   $('fieldName').textContent = fieldName(S.field);
-  $('chapter').textContent = `Ch. ${S.field + 1} · ${S.kills} cut`;
+  $('chapter').textContent = S.field === S.open ? `Zone ${S.field + 1} · ${Math.min(S.kills, BAL.unlockKills)}/${BAL.unlockKills}` : `Zone ${S.field + 1} · ${S.kills} cut`;
   $('gold').textContent = fmt(S.gold);
   for (const key of ['weapon', 'armor']) {
     const it = S[key], cost = costOf(it), sel = S.sel === key;
@@ -732,7 +765,7 @@ function render() {
   $('attempt').disabled = maxed || S.gold < cost;
   $('attempt-sub').textContent = maxed ? `${GEAR[S.sel].noun} is complete` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${GEAR[S.sel].noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
   $('boss').disabled = !!B.boss;
-  $('boss-sub').textContent = B.boss ? 'In combat…' : field(S.field)[2];
+  $('boss-sub').textContent = B.boss ? 'In combat…' : bossName(S.down);
 }
 
 for (const key of ['weapon', 'armor']) {
@@ -767,12 +800,12 @@ S.seen = true;
 if (!firstRun && away > 60) {
   const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const kills = Math.floor(away / killTime), gold = kills * avgGold(S.field);
-  S.gold += gold; S.kills += kills;
+  S.gold += gold; S.kills += kills; openNext();
   const m = Math.round(away / 60);
   requestAnimationFrame(() => splashResult({ kick: `While you were away, ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m.`, word: '+' + fmt(gold), white: true,
     line: 'The blade kept working.', sub: `${kills} ${field(S.field)[1]}s cut down.` }));
 }
-say(firstRun ? 'Chapter 1. Your blade works on its own. When to gamble the gold is your call.' : `Chapter ${S.field + 1}. ${fieldName(S.field)}.`);
+say(firstRun ? 'Ash Road. Your blade works on its own. When to gamble the gold is your call.' : `${fieldName(S.field)}. Zone ${S.field + 1}.`);
 save();
 
 // ---------- Loop ----------
