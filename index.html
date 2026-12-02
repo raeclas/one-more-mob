@@ -63,8 +63,12 @@ button { font: inherit; color: inherit; }
 .odds { display: flex; align-items: baseline; gap: 8px; }
 .odds .pct { font: 800 26px/1 var(--title); }
 .odds .cost { font-size: 12px; font-variant-numeric: tabular-nums; }
-.swap { min-height: 44px; border: var(--frame) solid var(--ink); background: var(--paper); padding: 6px 10px; font: 900 12px/1.25 var(--ui); letter-spacing: .06em; cursor: pointer; text-align: left; }
-.swap[hidden] { display: none; }
+.spare { display: flex; gap: 4px; }
+.spare[hidden] { display: none; }
+.spare button { min-height: 44px; border: var(--frame) solid var(--ink); background: var(--paper); color: var(--ink); padding: 6px 10px; font: 900 12px/1.25 var(--ui); letter-spacing: .06em; cursor: pointer; text-align: left; }
+.spare .pick { flex: 1; min-width: 0; }
+.spare .pick[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.spare .equip { text-transform: uppercase; letter-spacing: .12em; }
 
 /* Actions */
 .actions { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--gutter); }
@@ -106,6 +110,7 @@ button { font: inherit; color: inherit; }
 .map-tabs { flex-basis: 100%; }
 .zones[hidden] { display: none; }
 .go { justify-self: start; min-height: 44px; padding: 0 16px; border: var(--frame) solid var(--ink); background: var(--ink); color: var(--paper); font: 800 16px/1 var(--title); cursor: pointer; }
+.zone.here .go { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .go:disabled { background: var(--paper); color: var(--ink); border-style: dashed; cursor: default; }
 .map-foot { margin: 0 14px calc(20px + env(safe-area-inset-bottom)); font: 500 13px/1.4 var(--title); }
 
@@ -161,7 +166,7 @@ button { font: inherit; color: inherit; }
         <div class="odds"><span class="pct" id="weapon-pct"></span><span class="cost" id="weapon-cost"></span></div>
         <span class="sr" id="weapon-tally"></span>
       </button>
-      <button class="swap" id="swap-weapon" hidden></button>
+      <div class="spare" id="spare-weapon" hidden><button class="pick" id="pick-weapon" aria-pressed="false"></button><button class="equip" id="equip-weapon">Equip</button></div>
     </div>
     <div class="slot">
       <button class="panel" id="gear-armor" aria-pressed="false">
@@ -171,7 +176,7 @@ button { font: inherit; color: inherit; }
         <div class="odds"><span class="pct" id="armor-pct"></span><span class="cost" id="armor-cost"></span></div>
         <span class="sr" id="armor-tally"></span>
       </button>
-      <button class="swap" id="swap-armor" hidden></button>
+      <div class="spare" id="spare-armor" hidden><button class="pick" id="pick-armor" aria-pressed="false"></button><button class="equip" id="equip-armor">Equip</button></div>
     </div>
   </div>
 
@@ -220,6 +225,10 @@ const BAL = {
   threat: 60, packMax: 5,               // pack size = HP / threat, threat grows with zoneGrowth; the Blade cleaves the whole pack
   bonusChance: 0.2, jackpotChance: 0.05, jackpotMult: 20,
   bossHp: 2000, bossDps: 20,            // boss b grows with tierGrowth: wants tier-b gear near +15
+  bossGold: 200,                        // gold per boss kill, grows with tierGrowth
+  bossDrop: [0.04, 0.03, 0.02],         // chance a kill drops gear, by boss (last value repeats). Reference map, solo: 4% / 3% / 2%
+  dupeTries: 10,                        // a drop you can't use melts into this many attempts' worth of gold
+  bossGap: 0.5,                         // s between farmed boss fights
   atk: 10, hp: 100, tierGrowth: 3,      // gear base per tier
   perLevel: 0.025, perLevelHigh: 0.2,   // triangular growth, second triangle after +10
   maxPlus: 20,
@@ -284,6 +293,8 @@ const packAt = (hp, f) => Math.max(1, Math.min(BAL.packMax, Math.floor(hp / thre
 const avgGold = f => goldBase(f) * (1 + BAL.bonusChance + BAL.jackpotChance * BAL.jackpotMult);
 const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b;
 const bossDps = b => BAL.bossDps * BAL.tierGrowth ** b;
+const bossGold = b => BAL.bossGold * BAL.tierGrowth ** b;
+const dropChance = b => BAL.bossDrop[Math.min(b, BAL.bossDrop.length - 1)];
 
 const fmt = n => {
   if (n < 1000) return String(Math.floor(n));
@@ -296,12 +307,16 @@ const pct = c => c >= 1 ? '100%' : c >= 0.1 ? Math.round(c * 100) + '%' : (c * 1
 
 // ---------- State ----------
 const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
-  weapon: { tier: 0, plus: 0, drop: null }, armor: { tier: 0, plus: 0, drop: null },
-  fails: { weapon: 0, armor: 0 }, sel: 'weapon', multi: 1, last: Date.now(), seen: false });
+  weapon: { tier: 0, plus: 0, drop: null }, armor: { tier: 0, plus: 0, drop: null },   // drop = spare item { tier, plus, fails }
+  fails: { weapon: 0, armor: 0 }, sel: 'weapon', spare: false, multi: 1, last: Date.now(), seen: false,
+  boss: 0, farm: false, dry: 0 });   // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
 if (S.down == null) { S.down = S.field; S.open = S.field; } // saves from before zones and bosses split
+for (const k of ['weapon', 'armor']) if (typeof S[k].drop === 'number') S[k].drop = { tier: S[k].drop, plus: 0, fails: 0 }; // saves from before spares
+if (S.boss == null) Object.assign(S, { boss: S.down, farm: false, dry: 0 });
+const cur = () => (S.spare && S[S.sel].drop) || S[S.sel];   // the item Attempt works on
 const save = () => { S.last = Date.now(); localStorage.setItem('omm2', JSON.stringify(S)); };
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -574,7 +589,7 @@ const B = { pack: 1, mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, boss: nul
 function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx.length > 40) B.fx.shift(); }
 const heroAtk = () => gearPower('weapon', S.weapon);
 const heroHp = () => gearPower('armor', S.armor);
-const targetHp = () => B.boss ? bossHp(S.down) : mobHp(S.field);
+const targetHp = () => B.boss ? bossHp(B.boss.b) : mobHp(S.field);
 const packSize = () => packAt(heroHp(), S.field);
 
 function step(dt) {
@@ -607,7 +622,7 @@ function step(dt) {
     B.boss.swingT += dt;
     if (B.boss.swingT >= BAL.bossSwing) {
       B.boss.swingT -= BAL.bossSwing;
-      const d = bossDps(S.down) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
+      const d = bossDps(B.boss.b) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
       B.boss.heroDmg += d; B.heroHurt = 0.15;
       addFx({ kind: 'num', text: fmt(d), hurt: true, x: 0.27, y: 0.36, max: 0.85 });
       if (B.boss.heroDmg >= heroHp()) bossLost();
@@ -634,37 +649,64 @@ function openNext() {
   addFx({ kind: 'balloon', who: 'hero', text: 'The road goes on.', max: 2 });
   say(`${fieldName(S.open)} opens. Travel there from the Map.`);
 }
-function startBoss() {
-  if (B.boss) return;
-  B.boss = { heroDmg: 0, swingT: 0 };
+function startBoss(b = S.boss) {
+  if (B.boss || b > S.down) return;
+  if (b !== S.boss) S.dry = 0;
+  S.boss = b; S.farm = true;
+  B.boss = { b, heroDmg: 0, swingT: 0 };
   B.mobDmg = 0; B.deadT = 0; B.swingT = 0;
   addFx({ kind: 'balloon', who: 'mob', text: 'You came alone?', max: 2.4 });
-  say(`${bossName(S.down)} steps out of the dark. It strikes back.`);
-  render();
+  say(`${bossName(b)} steps out of the dark. It strikes back.`);
+  save(); render();
 }
-function bossWon() {
-  const b = S.down, t = b + 1;
-  B.boss = null; B.mobDmg = 0;
-  for (const key of ['weapon', 'armor']) {
-    const drop = { tier: t, plus: 0 };
-    if (S[key].tier >= t) continue;
-    if (gearPower(key, drop) > gearPower(key, S[key])) { S[key] = { tier: t, plus: 0, drop: null }; S.fails[key] = 0; }
-    else S[key].drop = t;
-  }
-  S.down++;
-  splashResult({ kick: `${bossName(b)} is cut down.`, word: 'Severed', white: true,
-    line: `${tierName(t)} gear left behind.`, sub: `Next boss: ${bossName(S.down)}.` });
-  say(`${tierName(t)} gear dropped. ${bossName(S.down)} waits.`);
+function leaveBoss() {
+  if (!B.boss) return;
+  S.farm = false; B.boss = null; B.mobDmg = 0; B.deadT = 0;
+  say(`You leave ${bossName(S.boss)}. Back to the road.`);
+  save(); render();
+}
+// A drop lands as the spare for its slot, unless you already hold that tier or better: then it melts into gold.
+function giveDrop(key, t) {
+  const it = S[key];
+  if (t > Math.max(it.tier, it.drop ? it.drop.tier : -1)) { it.drop = { tier: t, plus: 0, fails: 0 }; return 0; }
+  const g = costOf({ tier: t }) * BAL.dupeTries; S.gold += g; return g;
+}
+// Every kill pays gold and rolls once for gear (no pity). The first kill only opens the next boss.
+function bossKill(b) {
+  const first = b === S.down; if (first) S.down++;
+  S.gold += bossGold(b); S.dry++;
+  if (Math.random() >= dropChance(b)) return { first };
+  const key = Math.random() < 0.5 ? 'weapon' : 'armor', melted = giveDrop(key, b + 1), dry = S.dry;
+  S.dry = 0;
+  return { first, key, melted, dry };
+}
+function bossWon() {   // the boss rises again after a short gap
+  const b = B.boss.b, t = b + 1, r = bossKill(b);
+  B.boss = { b, heroDmg: 0, swingT: -BAL.bossGap };
+  addFx({ kind: 'gold', text: '+' + fmt(bossGold(b)), x: 0.72, y: 0.7, max: 1 });
+  const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`;
+  if (r.key && !r.melted) {
+    splashResult({ kick: `${bossName(b)} falls, after ${r.dry} kill${r.dry > 1 ? 's' : ''}.`, word: 'Dropped', white: true,
+      line: `${piece}.`, sub: `It waits as your spare. Raise it, then equip.${r.first ? ` ${bossName(S.down)} is open.` : ''}` });
+    say(`${piece} dropped. Raise it before you equip it.`);
+  } else if (r.first) {
+    splashResult({ kick: `${bossName(b)} is cut down.`, word: 'Severed', white: true,
+      line: r.key ? `${piece} melts into ${fmt(r.melted)} gold.` : 'Nothing left behind.', sub: `${bossName(S.down)} is open. The hunt goes on.` });
+    say(`${bossName(S.down)} is open. ${bossName(b)} rises again.`);
+  } else if (r.key) {
+    addFx({ kind: 'balloon', who: 'hero', text: 'Already have one.', max: 1.6 });
+    say(`${piece} again. Melted into ${fmt(r.melted)} gold.`);
+  } else say(`${bossName(b)} falls. ${S.dry} kill${S.dry > 1 ? 's' : ''} without a drop.`);
   save(); render();
 }
 function bossLost() {
-  const name = bossName(S.down);
-  B.boss = null; B.mobDmg = 0;
+  const name = bossName(B.boss.b);
+  S.farm = false; B.boss = null; B.mobDmg = 0;
   splashResult({ kick: `${name} still stands.`, word: 'Fallen', white: false,
     line: 'Not this time.', sub: 'Raise your Coat for more HP or your Blade for more ATK, then return.' });
   addFx({ kind: 'balloon', who: 'mob', text: 'Come back stronger.', max: 3.4 });
   say(`Cut down by ${name}. Back to the road.`);
-  render();
+  save(); render();
 }
 
 // ---------- Battle rendering ----------
@@ -682,7 +724,7 @@ function drawBattle() {
 
   const s = Math.min(w / 360, h / 290) * 1.15;
   drawHero(ctx, w * 0.26, ground, s, B.pose, B.t, B.heroHurt > 0);
-  if (B.boss) drawMob(ctx, w * 0.72, ground, s, S.down, B.t, B.hitT > 0, B.deadT || 0, true);
+  if (B.boss) drawMob(ctx, w * 0.72, ground, s, B.boss.b, B.t, B.hitT > 0, B.deadT || 0, true);
   else for (let i = B.pack - 1; i >= 0; i--) {   // back of the pack first; the front one stands where a lone mob would
     const k = 1 - i * 0.07, gap = Math.min(0.09, 0.22 / Math.max(1, B.pack - 1));
     drawMob(ctx, w * (0.72 + i * gap) + (i % 2 ? 0 : -6 * s), ground, s * k, S.field, B.t + i * 1.3, B.hitT > 0, B.deadT || 0, false);
@@ -690,7 +732,7 @@ function drawBattle() {
 
   // HP: a hairline gauge, enemy right, hero left during a boss
   const tH = targetHp(), left = Math.max(0, 1 - B.mobDmg / tH);
-  gauge(ctx, w * 0.52, 16, w * 0.44, left, 'right', B.boss ? bossName(S.down) : field(S.field)[1] + (B.pack > 1 ? ` ×${B.pack}` : ''), fmt(tH * left));
+  gauge(ctx, w * 0.52, 16, w * 0.44, left, 'right', B.boss ? bossName(B.boss.b) : field(S.field)[1] + (B.pack > 1 ? ` ×${B.pack}` : ''), fmt(tH * left));
   if (B.boss) { const hp = heroHp(), hl = Math.max(0, 1 - B.boss.heroDmg / hp); gauge(ctx, w * 0.04, 16, w * 0.44, hl, 'left', 'You', fmt(hp * hl)); }
 
   for (const f of B.fx) {
@@ -715,20 +757,21 @@ function gauge(ctx, x, y, w, v, side, name, val) {
 
 // ---------- Enhancement ----------
 function attempt(fast) {
-  const key = S.sel, it = S[key], cost = costOf(it);
+  const key = S.sel, it = cur(), spare = it !== S[key], cost = costOf(it);
+  const miss = n => spare ? (it.fails = n) : (S.fails[key] = n), misses = () => spare ? it.fails : S.fails[key];
   if (it.plus >= BAL.maxPlus || S.gold < cost) return false;
   const before = it.plus, want = Number(S.multi);
   let tries = 0, wins = 0;
   while (tries < want && S.gold >= cost && it.plus < BAL.maxPlus) {
     S.gold -= cost; tries++;
-    if (Math.random() < chanceAt(it.plus)) { it.plus++; wins++; S.fails[key] = 0; } else S.fails[key]++;
+    if (Math.random() < chanceAt(it.plus)) { it.plus++; wins++; miss(0); } else miss(misses() + 1);
   }
-  const label = `${tierName(it.tier)} ${GEAR[key].noun}`;
+  const label = `${spare ? 'Spare ' : ''}${tierName(it.tier)} ${GEAR[key].noun}`;
   splashAttempt({
     kick: tries === 1 ? `${label}, +${before} to +${before + 1}.` : `${label}, ${tries} tries at ${pct(chanceAt(before))} each.`,
     fast, odds: chanceAt(before), line: POEMS[bandAt(before)] ?? POEMS[POEMS.length - 1], win: wins > 0,
     word: wins ? `+${it.plus}` : tries === 1 ? 'Not yet' : `0 / ${tries}`,
-    sub: wins ? (tries > 1 ? `${wins} of ${tries} held. ` : '') + `${GEAR[key].stat} ${fmt(gearPower(key, it))}.` : `${fmt(cost * tries)} gold spent. ${S.fails[key]} misses in a row.`,
+    sub: wins ? (tries > 1 ? `${wins} of ${tries} held. ` : '') + `${GEAR[key].stat} ${fmt(gearPower(key, it))}.` : `${fmt(cost * tries)} gold spent. ${misses()} misses in a row.`,
   });
   say(wins ? `${label} holds at +${it.plus}.` : `${label} stays at +${it.plus}.`);
   save(); render();
@@ -786,6 +829,8 @@ function packRead(f) {
   const n = packAt(heroHp(), f);
   return n >= BAL.packMax ? `They come ${n} at a time, the most there are.` : `They come ${n === 1 ? 'one' : n} at a time. ${n + 1} at ${fmt(threat(f) * (n + 1))} HP.`;
 }
+const winTime = b => Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
+const lastTime = b => Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
 function fightRead(b) { // rough read of the boss fight at current gear
   const win = Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
   const last = Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
@@ -813,8 +858,14 @@ function renderMap() {
   for (let b = 0; b < Math.max(FIELDS.length, S.down + 1); b++) {
     const st = b < S.down ? 'open' : b === S.down ? 'here' : 'locked';
     const li = card(st, `Boss ${b + 1}`, bossName(b), st === 'here' ? 'Next' : st === 'open' ? 'Cut down' : 'Later',
-      [['Hits', `${fmt(bossDps(b) * BAL.bossSwing)} a blow`, `${fmt(bossHp(b))} HP · drops ${tierName(b + 1)} gear`]]);
-    if (b >= S.down) li.append(el('p', 'read', fightRead(b)));
+      [['Hits', `${fmt(bossDps(b) * BAL.bossSwing)} a blow`, `${fmt(bossHp(b))} HP · ${fmt(bossGold(b))} gold a kill`],
+       ['Drop', `${pct(dropChance(b))} a kill`, `${tierName(b + 1)} Blade or Coat`]]);
+    li.append(el('p', 'read', fightRead(b)));
+    if (b <= S.down) {
+      const on = !!B.boss && B.boss.b === b, go = el('button', 'go', on ? 'Fighting' : 'Fight');
+      go.disabled = on; go.onclick = () => { mapDlg.close(); leaveBoss(); startBoss(b); };
+      li.append(go);
+    }
     $('bosses').append(li);
   }
 }
@@ -846,29 +897,35 @@ function render() {
     $(`${key}-cost`).textContent = it.plus >= BAL.maxPlus ? 'no further' : `${fmt(cost)} g / try`;
     const f = S.fails[key];
     $(`${key}-tally`).textContent = f ? `, ${f} misses in a row` : '';
-    $(`gear-${key}`).setAttribute('aria-pressed', String(sel));
-    const sw = $(`swap-${key}`);
-    sw.hidden = it.drop == null;
-    if (it.drop != null) sw.textContent = `Swap to ${tierName(it.drop)} +0 · ${GEAR[key].stat} ${fmt(gearPower(key, { tier: it.drop, plus: 0 }))}`;
+    const sp = it.drop, spareSel = sel && S.spare && !!sp;
+    $(`gear-${key}`).setAttribute('aria-pressed', String(sel && !spareSel));
+    $(`spare-${key}`).hidden = !sp;
+    if (sp) {
+      const pick = $(`pick-${key}`);
+      pick.setAttribute('aria-pressed', String(spareSel));
+      pick.textContent = `Spare: ${tierName(sp.tier)} +${sp.plus} · ${GEAR[key].stat} ${fmt(gearPower(key, sp))} · ${sp.plus >= BAL.maxPlus ? 'Max' : pct(chanceAt(sp.plus))}`;
+    }
     const [ctx, w, h] = fitCanvas($(`${key}-art`));
-    drawGear(ctx, w, h, key, it, f, sel);
+    drawGear(ctx, w, h, key, it, f, sel && !spareSel);
   }
-  const it = S[S.sel], cost = costOf(it), maxed = it.plus >= BAL.maxPlus;
+  const it = cur(), cost = costOf(it), maxed = it.plus >= BAL.maxPlus, noun = (it !== S[S.sel] ? 'Spare ' : '') + GEAR[S.sel].noun;
   $('attempt').disabled = maxed || S.gold < cost;
-  $('attempt-sub').textContent = maxed ? `${GEAR[S.sel].noun} is complete` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${GEAR[S.sel].noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
-  $('boss').disabled = !!B.boss;
-  $('boss-sub').textContent = B.boss ? 'In combat…' : bossName(S.down);
+  $('attempt-sub').textContent = maxed ? `${noun} is complete` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
+  $('boss').querySelector('b').textContent = B.boss ? 'Leave' : 'Boss';
+  $('boss-sub').textContent = B.boss ? `${bossName(B.boss.b)} · ${S.dry} dry · ${pct(dropChance(B.boss.b))}` : bossName(S.boss);
 }
 
 for (const key of ['weapon', 'armor']) {
-  $(`gear-${key}`).addEventListener('click', () => { S.sel = key; render(); });
-  $(`swap-${key}`).addEventListener('click', () => swap(key));
+  $(`gear-${key}`).addEventListener('click', () => { S.sel = key; S.spare = false; render(); });
+  $(`pick-${key}`).addEventListener('click', () => { S.sel = key; S.spare = true; render(); });
+  $(`equip-${key}`).addEventListener('click', () => equip(key));
 }
-function swap(key) {
-  const it = S[key];
-  if (it.drop == null) return;
-  S[key] = { tier: it.drop, plus: 0, drop: null }; S.fails[key] = 0;
-  say(`${tierName(S[key].tier)} ${GEAR[key].noun} drawn. +0.`);
+function equip(key) {   // spare and worn trade places; + levels and miss streaks are kept
+  const it = S[key], sp = it.drop;
+  if (!sp) return;
+  S[key] = { tier: sp.tier, plus: sp.plus, drop: { tier: it.tier, plus: it.plus, fails: S.fails[key] } };
+  S.fails[key] = sp.fails || 0; S.sel = key; S.spare = false;
+  say(`${tierName(sp.tier)} ${GEAR[key].noun} +${sp.plus} drawn. The old one waits as your spare.`);
   save(); render();
 }
 // Tap = one attempt. Hold = keep attempting until released, out of gold, or maxed.
@@ -885,7 +942,7 @@ attemptBtn.addEventListener('pointerdown', e => {
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) attemptBtn.addEventListener(ev, stopHold);
 attemptBtn.addEventListener('click', e => { if (e.detail === 0) { closeSplash(); attempt(); } });   // keyboard
 attemptBtn.addEventListener('contextmenu', e => e.preventDefault());
-$('boss').addEventListener('click', () => { closeSplash(); startBoss(); });
+$('boss').addEventListener('click', () => { closeSplash(); B.boss ? leaveBoss() : startBoss(); });
 splash.addEventListener('click', closeSplash);
 const multiBtns = document.querySelectorAll('.multi button[data-n]');
 const syncMulti = () => multiBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === Number(S.multi))));
@@ -899,17 +956,36 @@ $('reset').addEventListener('click', () => {
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSplash(); });
 
 // ---------- Offline earnings ----------
-const away = Math.min((Date.now() - S.last) / 1000, BAL.offlineCapSec);
-const firstRun = !S.seen;
-S.seen = true;
-if (!firstRun && away > 60) {
+// Runs on load and whenever the tab comes back: a restored or unfrozen tab does not reload,
+// and the loop does not run while hidden, so time away is credited here either way.
+function catchUp() {
+  const away = Math.min((Date.now() - S.last) / 1000, BAL.offlineCapSec);
+  S.last = Date.now();
+  if (away < 2) return;
+  const show = away > 60, fighting = !!B.boss;
+  if (fighting) { B.boss = null; B.mobDmg = 0; }   // a fight in progress is replaced by the simulated ones
+  if (S.farm && winTime(S.boss) <= lastTime(S.boss)) {   // farming a boss you can beat: keep farming it
+    const b = S.boss, fights = Math.floor(away / (winTime(b) + BAL.bossGap)), got = [];
+    let melted = 0;
+    for (let i = 0; i < fights; i++) { const r = bossKill(b); if (r.key) r.melted ? (melted += r.melted) : got.push(`${tierName(b + 1)} ${GEAR[r.key].noun}`); }
+    const m = Math.round(away / 60), gold = fights * bossGold(b) + melted;
+    if (show) requestAnimationFrame(() => splashResult({ kick: `While you were away, ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m.`, word: got.length ? 'Dropped' : '+' + fmt(gold), white: true,
+      line: got.length ? [...new Set(got)].join(', ') + '.' : melted ? 'Every drop was one you already hold. Melted.' : 'No drops this time.', sub: `${fights} ${bossName(b)} kills, ${fmt(gold)} gold.` }));
+  } else {
   const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const pack = packSize(), kills = Math.floor(away / killTime) * pack, gold = kills * avgGold(S.field);
   S.gold += gold; S.kills += kills; openNext();
   const m = Math.round(away / 60);
-  requestAnimationFrame(() => splashResult({ kick: `While you were away, ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m.`, word: '+' + fmt(gold), white: true,
+  if (show) requestAnimationFrame(() => splashResult({ kick: `While you were away, ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m.`, word: '+' + fmt(gold), white: true,
     line: 'The blade kept working.', sub: `${kills} ${field(S.field)[1]}s cut down.` }));
+  }
+  if (S.farm && (fighting || !B.boss)) requestAnimationFrame(() => startBoss(S.boss));   // pick the hunt back up
+  save(); render();
 }
+const firstRun = !S.seen;
+S.seen = true;
+if (firstRun) S.last = Date.now(); else catchUp();
+if (S.farm && !B.boss) requestAnimationFrame(() => startBoss(S.boss));
 say(firstRun ? 'Ash Road. Your blade works on its own. When to gamble the gold is your call.' : `${fieldName(S.field)}. Zone ${S.field + 1}.`);
 save();
 
@@ -923,7 +999,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 addEventListener('beforeunload', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else catchUp(); });
+addEventListener('pageshow', e => { if (e.persisted) catchUp(); });   // tab restored from the back/forward cache
 document.fonts.ready.then(render);
 render();
 requestAnimationFrame(frame);
