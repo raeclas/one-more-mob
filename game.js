@@ -533,6 +533,8 @@ function renderMap() {
     const st = f === S.field ? 'here' : f <= S.open ? 'open' : 'locked';
     const li = card(st, `Zone ${f + 1}`, fieldName(f), st === 'here' ? 'Here' : st === 'open' ? 'Open' : 'Locked',
       [['Mob', field(f)[1], `${fmt(mobHp(f))} HP · ${fmt(goldBase(f))} gold per kill`]]);
+    const isle = el('img', 'isle'); isle.alt = ''; isle.src = `assets/islands/${String(f % FIELDS.length).padStart(2, '0')}.png`;   // drawn by tools/islands.py
+    li.insertBefore(isle, li.children[1]);
     const swings = Math.ceil(mobHp(f) / avgHit());
     li.append(el('p', 'read', f === S.open + 1 ? `Unlocks at ${BAL.unlockKills} kills in Zone ${S.open + 1}.` : `${swings} swing${swings > 1 ? 's' : ''} per kill. ${packRead(f)} ~${fmt(goldPerSec(f))} gold/s.`));
     if (st === 'open') { const go = el('button', 'go', 'Go'); go.disabled = !!B.boss; go.onclick = () => travel(f); li.append(go); }

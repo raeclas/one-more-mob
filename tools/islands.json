@@ -1,0 +1,652 @@
+[
+ {
+  "name": "Ash Road",
+  "tiles": {
+   "a": "Dirt1",
+   "d": "Dirt9",
+   "r": "Ground1",
+   "s": "Dirt11"
+  },
+  "side": [
+   "Dirt3",
+   "Dirt1"
+  ],
+  "edge": [
+   "Edge6",
+   "Edge12",
+   "Edge7"
+  ],
+  "rows": [
+   ".  1a 1d 2a .  .",
+   "1a 1r 1a 1a 2s .",
+   "1d 1a 1r 1a 1a 1a",
+   "2a 1a 1a 1r 1d 1a",
+   ".  1s 1a 1a 1r 1a",
+   ".  .  1a 1d 1a 1r"
+  ],
+  "props": [
+   [3, 0, "DeadTree2"],
+   [0, 3, "DeadTree1"],
+   [4, 1, "DeadTree1"],
+   [3, 3, "Bone1"],
+   [4, 4, "Bone3"],
+   [1, 4, "Rock3"]
+  ]
+ },
+ {
+  "name": "Drowned Steps",
+  "tiles": {
+   "w": "Water1",
+   "W": "Water6",
+   "s": "Ground6",
+   "m": "Ground9"
+  },
+  "side": [
+   "Ground7",
+   "Ground6"
+  ],
+  "rows": [
+   "4s 4s 4m 3s .  .",
+   "4m 3s 3s 3w 2s .",
+   "3s 3w 3w 2s 2w 1s",
+   ".  2s 2w 2w 1w 1w",
+   ".  .  2m 1w 1W 1w",
+   ".  .  .  1s 1w 1W"
+  ],
+  "props": [
+   [0, 0, "Rock4"],
+   [3, 1, "Water-Lily1"],
+   [2, 4, "Water-Plant1"],
+   [4, 3, "Water-Rock1"]
+  ],
+  "drips": [
+   [5, 2, "Edge3"],
+   [5, 4, "Edge1"],
+   [5, 5, "Edge2"],
+   [4, 5, "Edge1"]
+  ]
+ },
+ {
+  "name": "Lantern Ward",
+  "tiles": {
+   "b": "Desert6",
+   "c": "Desert7",
+   "d": "Desert8"
+  },
+  "side": [
+   "Desert7",
+   "Desert6"
+  ],
+  "edge": [
+   "Edge13",
+   "Edge14"
+  ],
+  "rows": [
+   "3b 3c 3b 3c 3b .",
+   "1b 1d 1b 1d 1b 3c",
+   "1d 1b 1c 1b 1d 3b",
+   "1b 1c 1b 1c 1b 3c",
+   ".  1b 1d 1b 1b .",
+   ".  .  1b 1c .  ."
+  ],
+  "props": [
+   [0, 0, "Lantern1"],
+   [2, 0, "Lantern1"],
+   [4, 0, "Lantern1"],
+   [5, 2, "Lantern1"],
+   [2, 2, "Vase3"],
+   [1, 3, "Pot1"],
+   [3, 4, "Sign1"],
+   [4, 1, "Vase1"]
+  ]
+ },
+ {
+  "name": "Bone Orchard",
+  "tiles": {
+   "g": "Grass6",
+   "h": "Grass7",
+   "k": "Grass10",
+   "l": "Grass11"
+  },
+  "side": [
+   "Ground2",
+   "Ground3"
+  ],
+  "edge": [
+   "Edge4",
+   "Edge5",
+   "Edge8"
+  ],
+  "rows": [
+   ".  1g 1h 1g .  .",
+   "1h 1k 1g 1h 1g .",
+   "1g 1g 2l 1g 1k 1g",
+   "1k 1h 1g 1g 1h 1g",
+   ".  1g 1h 1k 1g 1h",
+   ".  .  1g 1g 1h ."
+  ],
+  "props": [
+   [1, 1, "Tree2"],
+   [4, 1, "Tree1"],
+   [2, 4, "Tree1"],
+   [5, 4, "Tree2"],
+   [2, 2, "Bone2"],
+   [4, 3, "Bone1"],
+   [3, 5, "Mushroom1"],
+   [0, 3, "Bush"]
+  ]
+ },
+ {
+  "name": "Red Gate",
+  "tiles": {
+   "v": "Volcano5",
+   "V": "Volcano6",
+   "c": "Volcano1",
+   "m": "Magma1",
+   "n": "Magma3"
+  },
+  "side": [
+   "Volcano6",
+   "Volcano5"
+  ],
+  "edge": [
+   "Edge12",
+   "Edge13"
+  ],
+  "rows": [
+   ".  1v 1c 1v .  .",
+   "1v 1m 1v 5V 1c .",
+   "1c 1v 1n 1v 1v 1v",
+   "1v 5V 1v 1m 1v 1c",
+   ".  1v 1c 1v 1n 1v",
+   ".  .  1v 1v 1v 1m"
+  ],
+  "props": [
+   [3, 1, "Bone2"],
+   [1, 3, "Bone2"],
+   [0, 1, "DeadTree2"],
+   [5, 2, "DeadTree1"],
+   [3, 0, "Rock5"]
+  ]
+ },
+ {
+  "name": "Silent Market",
+  "tiles": {
+   "s": "Desert5",
+   "t": "Desert1",
+   "k": "Crates1",
+   "K": "Crates6",
+   "l": "Crates8"
+  },
+  "side": [
+   "Desert7",
+   "Desert6"
+  ],
+  "edge": [
+   "Edge13",
+   "Edge14"
+  ],
+  "rows": [
+   ".  2k 3K 2l .  .",
+   "1t 1s 1t 1s 2k .",
+   "1s 1t 1s 1t 1s 1t",
+   "2l 1t 1s 1t 1s 2K",
+   ".  1s 1t 1s 1t 1s",
+   ".  .  1t 2k 1s ."
+  ],
+  "props": [
+   [1, 1, "Lamp"],
+   [3, 2, "Sign2"],
+   [2, 3, "Vase3"],
+   [4, 3, "Pot2"],
+   [1, 4, "Vase5"],
+   [5, 2, "Pot1"]
+  ]
+ },
+ {
+  "name": "Rain Temple",
+  "tiles": {
+   "m": "Ground9",
+   "M": "Ground10",
+   "w": "Water7",
+   "f": "Forest4"
+  },
+  "side": [
+   "Ground10",
+   "Ground9"
+  ],
+  "rows": [
+   "1w 1w 1m 1w 1w .",
+   "1w 2m 2M 2m 1w 1w",
+   "1m 2M 3m 2M 1m 1w",
+   "1w 2m 2M 2m 1f 1w",
+   "1w 1w 1m 1f 1w 1w",
+   ".  1w 1w 1w 1w ."
+  ],
+  "props": [
+   [2, 2, "Candle1"],
+   [1, 1, "Plants1"],
+   [3, 3, "Candle1"],
+   [0, 2, "Water-Plant1"],
+   [5, 1, "Water-Lily1"]
+  ],
+  "drips": [
+   [5, 4, "Edge1"],
+   [3, 5, "Edge2"],
+   [1, 5, "Edge3"],
+   [5, 2, "Edge4"]
+  ]
+ },
+ {
+  "name": "Crow Tower",
+  "tiles": {
+   "b": "Ground6",
+   "c": "Ground7",
+   "d": "Ground8",
+   "g": "Grass11"
+  },
+  "side": [
+   "Ground8",
+   "Ground6"
+  ],
+  "edge": [
+   "Edge6",
+   "Edge7"
+  ],
+  "rows": [
+   ".  5b 5c .  .",
+   "1g 5c 5b 1d .",
+   "1d 1b 1c 1b 1g",
+   ".  1g 1d 1b 1c",
+   ".  .  1b 1g ."
+  ],
+  "props": [
+   [1, 0, "Lantern1"],
+   [2, 1, "Lantern1"],
+   [0, 1, "DeadTree2"],
+   [4, 2, "DeadTree1"],
+   [2, 3, "Rock3"],
+   [3, 4, "Bone1"]
+  ]
+ },
+ {
+  "name": "Glass Sea",
+  "tiles": {
+   "a": "Water1",
+   "b": "Water3",
+   "c": "Water5",
+   "d": "Water2",
+   "r": "Ground9"
+  },
+  "side": [
+   "Water8",
+   "Water4"
+  ],
+  "rows": [
+   ".  1a 1b 1a 1c .",
+   "1b 1d 1a 1c 1a 1b",
+   "1a 1c 2r 2r 1d 1a",
+   "1d 1a 2r 1b 1a 1c",
+   "1a 1b 1d 1a 1b .",
+   ".  1c 1a 1d .  ."
+  ],
+  "props": [
+   [2, 2, "Rock4"],
+   [3, 2, "Plants5"],
+   [4, 4, "Shark1"],
+   [0, 2, "Water-Rock2"],
+   [5, 1, "Water-Lily1"],
+   [1, 4, "Water-Rock3"]
+  ],
+  "drips": [
+   [5, 2, "Edge1"],
+   [5, 3, "Edge2"],
+   [4, 4, "Edge3"],
+   [3, 5, "Edge1"],
+   [0, 4, "Edge2"]
+  ]
+ },
+ {
+  "name": "Last Moon",
+  "tiles": {
+   "a": "Industrial1",
+   "b": "Industrial9",
+   "d": "Desert1"
+  },
+  "side": [
+   "Industrial10",
+   "Industrial1"
+  ],
+  "edge": [
+   "Edge12",
+   "Edge13"
+  ],
+  "rows": [
+   ".  2a 2b 2a .  .",
+   "2b 1d .  .  .  .",
+   "2a 1d .  .  .  .",
+   "2a 1d .  .  .  .",
+   "2b 2d 1d .  .  .",
+   ".  2a 2b 2a 1a ."
+  ],
+  "props": [
+   [0, 2, "Hourglass1"],
+   [1, 0, "Rock5"],
+   [3, 5, "Rock4"],
+   [1, 4, "Candle1"]
+  ]
+ },
+ {
+  "name": "Hollow Bell",
+  "tiles": {
+   "a": "Industrial1",
+   "e": "Industrial5",
+   "c": "Industrial10"
+  },
+  "side": [
+   "Industrial10",
+   "Industrial3"
+  ],
+  "edge": [
+   "Edge6"
+  ],
+  "rows": [
+   ".  2a 2c 2a .",
+   "2c 2e 1a 2e 2c",
+   "2a 1a .  1a 2a",
+   "2c 2e 1a 2e 2c",
+   ".  2a 2c 2a ."
+  ],
+  "props": [
+   [1, 1, "Crane1"],
+   [3, 3, "Crane2"],
+   [1, 3, "Candle1"],
+   [3, 1, "Lantern1"],
+   [2, 1, "Candle1"]
+  ]
+ },
+ {
+  "name": "Salt Flats",
+  "tiles": {
+   "a": "Desert1",
+   "b": "Desert2",
+   "c": "Desert3",
+   "d": "Desert4"
+  },
+  "side": [
+   "Desert2",
+   "Desert1"
+  ],
+  "edge": [
+   "Edge13",
+   "Edge14"
+  ],
+  "rows": [
+   ".  1a 1b 1a 1c 1a .",
+   "1b 1a 1d 1a 1a 1b 1a",
+   "1a 1c 1a 1b 1a 1d 1a",
+   "1d 1a 1a 1c 1b 1a .",
+   ".  1b 1a 1a 1a .  ."
+  ],
+  "props": [
+   [2, 1, "Bone2"],
+   [5, 2, "Bone3"],
+   [1, 3, "Bone1"],
+   [4, 0, "Cactus1"],
+   [3, 3, "Rock3"]
+  ]
+ },
+ {
+  "name": "Iron Forest",
+  "tiles": {
+   "f": "Forest1",
+   "F": "Forest4",
+   "g": "Forest3",
+   "r": "Industrial7",
+   "R": "Industrial8"
+  },
+  "side": [
+   "Industrial8",
+   "Industrial7"
+  ],
+  "edge": [
+   "Edge6",
+   "Edge8"
+  ],
+  "rows": [
+   ".  2f 2F 2g .  .",
+   "2F 1r 2f 1R 2F .",
+   "2g 1R 1r 1r 2f 2g",
+   "2f 1r 1R 2F 1r 2F",
+   ".  2g 1r 1r 2f .",
+   ".  .  2F 2g .  ."
+  ],
+  "props": [
+   [2, 2, "Tree-Trunk3"],
+   [3, 1, "Tree6"],
+   [1, 3, "DeadTree1"],
+   [4, 3, "Tree-Trunk5"],
+   [3, 4, "Rock4"]
+  ]
+ },
+ {
+  "name": "Mirror Halls",
+  "tiles": {
+   "w": "Checkerboard5",
+   "b": "Checkerboard6"
+  },
+  "side": [
+   "Checkerboard6",
+   "Checkerboard5"
+  ],
+  "edge": [
+   "Edge13"
+  ],
+  "rows": [
+   ".  .  1w 1b .  .",
+   ".  1w 1b 1w 1b .",
+   "1w 1b 1w 1b 1w 1b",
+   "1b 1w 1b 1w 1b 1w",
+   ".  1b 1w 1b 1w .",
+   ".  .  1b 1w .  ."
+  ],
+  "props": [
+   [3, 1, "Chess-Black-Rook"],
+   [1, 3, "Chess-White-Rook"],
+   [4, 2, "Chess-Black-Bishop"],
+   [2, 4, "Chess-White-Bishop"],
+   [3, 3, "Chess-Black-Queen"],
+   [2, 2, "Chess-White-Queen"]
+  ]
+ },
+ {
+  "name": "Ember Wells",
+  "tiles": {
+   "v": "Volcano5",
+   "c": "Volcano4",
+   "m": "Magma1",
+   "n": "Magma3"
+  },
+  "side": [
+   "Volcano8",
+   "Magma6"
+  ],
+  "edge": [
+   "Edge12",
+   "Edge13"
+  ],
+  "rows": [
+   ".  2v 2c 2v .",
+   "2c 2v 1n 2c 2v",
+   "2v 1n 1m 2v 2c",
+   "2v 2c 2v 2v 2v",
+   ".  2v 2c 2v ."
+  ],
+  "props": [
+   [0, 2, "DeadTree1"],
+   [4, 1, "Rock5"],
+   [3, 4, "DeadTree2"],
+   [1, 1, "Bone1"]
+  ]
+ },
+ {
+  "name": "Paper Shrine",
+  "tiles": {
+   "p": "Desert1",
+   "q": "Desert2",
+   "c": "Checkerboard3",
+   "s": "Desert6"
+  },
+  "side": [
+   "Desert6",
+   "Desert7"
+  ],
+  "edge": [
+   "Edge13",
+   "Edge14"
+  ],
+  "rows": [
+   ".  1p 2s 1p .",
+   "1q 1p 3s 1p 1q",
+   "1p 1c 1p 1c 1p",
+   "1q 1p 1c 1p 1q",
+   ".  1p 1q 1p ."
+  ],
+  "props": [
+   [2, 1, "Sign1"],
+   [1, 1, "Candle1"],
+   [3, 1, "Candle1"],
+   [2, 3, "Vase6a"],
+   [0, 2, "Plants2"],
+   [4, 2, "Plants2"]
+  ]
+ },
+ {
+  "name": "Frozen Choir",
+  "tiles": {
+   "i": "Water6",
+   "j": "Water3",
+   "s": "Industrial4"
+  },
+  "side": [
+   "Water8",
+   "Industrial4"
+  ],
+  "edge": [
+   "Edge1",
+   "Edge2"
+  ],
+  "rows": [
+   ".  3s 3s 3s 3s .",
+   "1i 1j 1i 1j 1i 1i",
+   "2s 2s 2s 2s 2s 1j",
+   "1j 1i 1j 1i 1i 1i",
+   ".  2s 2s 2s 2s .",
+   ".  .  1i 1j .  ."
+  ],
+  "props": [
+   [1, 0, "Candle1"],
+   [4, 0, "Candle1"],
+   [0, 2, "Rock4"],
+   [2, 4, "Rock3"],
+   [5, 2, "Water-Rock4"]
+  ]
+ },
+ {
+  "name": "Thousand Stairs",
+  "tiles": {
+   "a": "Desert6",
+   "b": "Desert7",
+   "c": "Desert9",
+   "d": "Desert10"
+  },
+  "side": [
+   "Desert8",
+   "Desert6"
+  ],
+  "edge": [
+   "Edge13",
+   "Edge14"
+  ],
+  "rows": [
+   "6a 6b 5a .  .",
+   "6b 5a 4b 4c .",
+   "5c 4a 3b 3a 2d",
+   ".  4d 3a 2b 2a",
+   ".  .  2c 1a 1b",
+   ".  .  .  1d 1a"
+  ],
+  "props": [
+   [0, 0, "Lantern1"],
+   [1, 0, "Plants3"],
+   [4, 2, "Sign2"],
+   [3, 4, "Lantern1"],
+   [2, 2, "Plants1"]
+  ]
+ },
+ {
+  "name": "Sunken Throne",
+  "tiles": {
+   "w": "Water2",
+   "W": "Water7",
+   "m": "Ground10",
+   "n": "Ground9"
+  },
+  "side": [
+   "Water8",
+   "Ground9"
+  ],
+  "rows": [
+   ".  1w 2m 1w .  .",
+   "1w 2n 3m 2n 1W .",
+   "1W 1w 2m 1w 1w 1w",
+   "1w 1n 1w 1W 1n 1w",
+   ".  1w 1W 1w 1w .",
+   ".  .  1w 1W .  ."
+  ],
+  "props": [
+   [2, 1, "Chess-Black-King"],
+   [1, 1, "Vase7"],
+   [3, 1, "Vase7"],
+   [1, 3, "Water-Plant2"],
+   [4, 3, "Water-Plant2"],
+   [5, 2, "Water-Lily1"]
+  ],
+  "drips": [
+   [5, 2, "Edge1"],
+   [5, 3, "Edge2"],
+   [4, 4, "Edge3"],
+   [3, 5, "Edge1"]
+  ]
+ },
+ {
+  "name": "End of Ink",
+  "tiles": {
+   "v": "Volcano5",
+   "V": "Volcano6",
+   "x": "Volcano8"
+  },
+  "side": [
+   "Volcano8",
+   "Volcano5"
+  ],
+  "edge": [
+   "Edge6",
+   "Edge7"
+  ],
+  "rows": [
+   ".  2v .  1V .  .",
+   "1x 2V 1v .  1x .",
+   ".  1v 2x 1V 1v .",
+   "1V .  1v 2v .  1x",
+   ".  1x .  1V 1v .",
+   ".  .  1v .  .  ."
+  ],
+  "props": [
+   [1, 1, "DeadTree2"],
+   [3, 3, "DeadTree1"],
+   [2, 2, "Bone1"],
+   [4, 1, "Rock5"]
+  ]
+ }
+]

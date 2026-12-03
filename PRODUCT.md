@@ -16,7 +16,7 @@ The developer and a small group of friends playtesting. They play **phone first*
 
 ## Product Purpose
 
-One More Mob is an idle RPG. The hero farms trash mobs for gold. Gold buys gear enhancement attempts at falling success chances. Bosses drop the next tier of gear and open the next field. Success means friends keep coming back for "one more" attempt or kill, and the moments when something happens feel worth watching.
+One More Mob is an incremental RPG with idle elements (direction in VISION.md). The hero farms trash mobs for gold. Gold buys gear enhancement attempts at falling success chances. Bosses drop the next tier of gear and open the next field. Success means friends keep coming back for "one more" attempt or kill, and the moments when something happens feel worth watching.
 
 ## Positioning
 

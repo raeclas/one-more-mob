@@ -144,7 +144,7 @@ A stark black-and-white serial: black 1-bit pixel sprites on off-white paper, th
 Every enhancement attempt cuts to a full-bleed splash page above the action bar: the odds held big in silence with one line of verse, then a hard cut to the verdict. State is shown by mark, not hue: tally strokes for fails, inversion for selection, a whole-panel invert for crits and jackpots. Refuses the dark-fantasy HUD (gold trim, glow, gradients) and the cheerful kids-comic look.
 
 **Key Characteristics:**
-- Two values only: ink and paper. One reserved accent knob, currently ink.
+- UI in two values only: ink and paper. One reserved accent knob, currently ink. Art may carry colour where it earns it (the Map's islands); the user relaxed strict black and white on 2026-12-03.
 - 1-bit pixel sprites (Kenney 1-Bit Pack, CC0) tinted to ink or paper, drawn at whole-pixel zoom; dot screentone for skies, moons and backdrops.
 - Square panels, 2px ink frames, 10px gutter.
 - Shippori Mincho B1 for titles, numbers, odds and narrated lines; Zen Kaku Gothic New for UI labels, uppercase and tracked.
@@ -235,10 +235,13 @@ Paper box flush to the battle panel's bottom-left, frame on top and right only, 
 ### Battle Panel
 Paper sky with a per-field screentone motif cycling moon, pillars, ridgeline, tower; 0.5px rain on two fields; solid ink ground slab. Sprites come from `assets/1bit.png` (Kenney 1-Bit Pack, 16px tiles), tinted to ink, zoom `round(6 × scale)`. Hero is a knight with sword and shield; one mob sprite per zone (`MOBS`, same order as `FIELDS`), flipped to face the hero, with a paper rim so packs read where they overlap. Bosses reuse their slot's sprite at 1.5× under a crown sprite. Gear cards show one sword per Blade tier (`BLADES`, 20) and one of six armours for the Coat (`COATS`, cycling). Effects come from `assets/fx.png`: Kenney Particle Pack shapes crushed to 32px 1-bit, drawn paper with an ink rim. A hit shows a slash, a crit claw marks plus a star, a kill a ring and debris burst. The hero flashes paper when struck. HP gauges are a 1px ink hairline with a 6px fill and a Zen label. Shake 7px on crits, off under reduced motion.
 
+### Map Islands
+Each zone card on the Map shows its island: a hand-laid isometric block island from Isometric Fantasy Tiles (Raphael Hatencia, CC-BY 4.0), pre-rendered by `tools/islands.py` from `tools/islands.json` into `assets/islands/NN.png`, shown at 1× with pixelated scaling. A locked zone shows only the island's outline (ink at 12%). The credit line sits at the foot of the Map.
+
 ## Do's and Don'ts
 
 ### Do:
-- **Do** paint with `ink` and `paper` only; reach for `--accent` / `ACCENT` for any future colour.
+- **Do** paint UI with `ink` and `paper` only; reach for `--accent` / `ACCENT` for any future UI colour.
 - **Do** shade with dot screentone and show emphasis by inversion.
 - **Do** use Mincho for titles, numbers and story lines; Zen 900 tracked uppercase for labels.
 - **Do** keep 2px frames, square corners, the 10px gutter, 44px minimum targets.
@@ -248,6 +251,6 @@ Paper sky with a per-field screentone motif cycling moon, pillars, ridgeline, to
 ### Don't:
 - **Don't** add greys, gradients, glows, blur or drop shadows; crush any soft asset to 1-bit first.
 - **Don't** round corners.
-- **Don't** add a second colour outside the accent knob.
+- **Don't** add UI colour outside the accent knob.
 - **Don't** build gold-trimmed dark-fantasy HUD panels or a cheerful kids-comic look.
 - **Don't** borrow characters, names or art from any reference work; fields, mobs, bosses and tiers stay original. Licensed asset packs the user owns (Kenney, CC0) are fine.

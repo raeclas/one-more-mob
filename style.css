@@ -103,6 +103,9 @@ button { font: inherit; color: inherit; }
 .zone { border: var(--frame) solid var(--ink); padding: 10px 12px 12px; display: grid; gap: 8px; }
 .zone.here { background: var(--ink); color: var(--paper); }
 .zone.locked { border-style: dashed; }
+.isle { justify-self: center; max-width: 100%; image-rendering: pixelated; }
+.zone.locked .isle { filter: brightness(0); opacity: .12; }   /* a locked zone shows only its outline */
+.credit { margin: 4px 14px calc(16px + env(safe-area-inset-bottom)); font: 500 12px/1.4 var(--ui); opacity: .75; }
 .zone-h { display: flex; align-items: baseline; gap: 10px; }
 .zone-h b { font: 800 20px/1.1 var(--title); flex: 1; }
 .zone-h .state { white-space: nowrap; }
