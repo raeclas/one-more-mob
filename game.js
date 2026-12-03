@@ -464,7 +464,7 @@ function attempt(fast) {
 // Result stamp: the word lands on a card (attempts) or on the battle panel (bosses, time away),
 // over a colour burst on a win or an ember slash on a loss. Big moments stamp larger and stay longer.
 function cardResult(id, win, word, col, lines = [], { kick = '', ms = 900, big = false } = {}) {
-  const card = $(id);
+  const card = typeof id === 'string' ? $(id) : id;
   card.querySelector('.stamp')?.remove();
   const st = el('span', `stamp ${win ? 'hit' : 'miss'}${big ? ' big' : ''}`); st.setAttribute('aria-hidden', 'true');
   st.style.setProperty('--ms', ms + 'ms');
@@ -477,7 +477,7 @@ function cardResult(id, win, word, col, lines = [], { kick = '', ms = 900, big =
   if (win && big && !reduceMotion) { const pg = $('page'); pg.classList.remove('flash'); void pg.offsetWidth; pg.classList.add('flash'); }
   setTimeout(() => st.remove(), ms);
 }
-const panelResult = ({ kick, word, white, line, sub }) => cardResult('battle-panel', white, word, white ? GOLD : BLOOD, [line, sub], { kick, ms: 2800, big: true });
+const panelResult = ({ kick, word, white, line, sub }) => cardResult(battle.parentElement, white, word, white ? GOLD : BLOOD, [line, sub], { kick, ms: 2800, big: true });
 function el(tag, cls, text, id) { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; if (id) e.id = id; return e; }
 
 // ---------- Map ----------
@@ -680,10 +680,10 @@ save();
 let prev = performance.now(), saveT = 0, uiT = 0;
 function frame(now) {
   const dt = Math.min((now - prev) / 1000, 0.25); prev = now;
+  requestAnimationFrame(frame);   // first, so one thrown frame can't stop the battle
   step(dt); drawBattle();
   uiT += dt; if (uiT > 0.25) { uiT = 0; render(); }
   saveT += dt; if (saveT > 3) { saveT = 0; save(); }
-  requestAnimationFrame(frame);
 }
 addEventListener('beforeunload', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else catchUp(); });
