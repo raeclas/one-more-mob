@@ -5,7 +5,7 @@ Edit an island in islands.json, then run:  python tools/islands.py
 
 rows: one string per grid row j, tokens per column i. "." = empty, "2g" = 2 blocks high, top tile g (from tiles).
 side: tiles for the blocks under the top. props: [i, j, name] stand on that cell.
-drips: [i, j, name] hang under that cell; without drips, every other front cell gets one from edge.
+Islands end flat at the base: no hanging roots or waterfalls (the user found the overhangs odd).
 """
 import json
 import pathlib
@@ -30,7 +30,6 @@ def render(z):
     cells = [{'i': i, 'j': j, 'h': int(t[0]), 'top': z['tiles'][t[1]]}
              for j, row in enumerate(z['rows']) for i, t in enumerate(row.split()) if t != '.']
     cells.sort(key=lambda c: (c['i'] + c['j'], c['i']))
-    at = {(c['i'], c['j']): c for c in cells}
     canvas = Image.new('RGBA', (512, 512))
     ox, oy = 256, 200
 
@@ -41,11 +40,6 @@ def render(z):
         im = img(name)
         canvas.alpha_composite(im, (round(x), round(y)))
 
-    front = [c for c in cells if (c['i'] + 1, c['j']) not in at or (c['i'], c['j'] + 1) not in at]
-    drips = z.get('drips') or [[c['i'], c['j'], z['edge'][k % len(z['edge'])]] for k, c in enumerate(front[::2])]
-    for i, j, name in drips:   # first, so the blocks cover their tops
-        x, y = pos(at[(i, j)], 0)
-        put(name, x, y + 22)
     props = {(i, j): n for i, j, n in z['props']}
     for c in cells:
         for lvl in range(c['h']):

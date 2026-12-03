@@ -17,7 +17,7 @@ const BAL = {
   cost: 40,                             // per attempt, grows with tierGrowth
   swing: 0.8, crit: 0.1, critMult: 2,
   bossSwing: 1.2,
-  holdDelay: 450, holdEvery: 420,       // ms: press this long to start repeating, then one attempt per tick
+  holdDelay: 600, holdEvery: 420,       // ms: press this long to start repeating, then one attempt per tick
   offlineCapSec: 8 * 3600,
 };
 
@@ -99,13 +99,14 @@ const $ = id => document.getElementById(id);
 
 // ---------- Ink drawing ----------
 const INK = '#2a1d24', PAPER = '#ece4d6';   // plum outline of the island tiles, bone paper
-const ACCENT = '#c8692c', GOLD = '#e0a020', BLOOD = '#b02020', LEAF = '#60a020';
+const ACCENT = '#d47634', GOLD = '#e0a020', BLOOD = '#e05040', LEAF = '#80c030';   // bars on the ink track: 4.2 and 7.6:1
 const HERO_COL = '#f6f0e4';   // bone hero: reads on every zone's sky
 // Per zone (FIELDS order): [main, ground], sampled from that zone's island art. Sky and backdrop are mixed from main.
 const ZONE_COL = [['#c07030', '#503020'], ['#4090c0', '#602020'], ['#907050', '#605030'], ['#80c030', '#a05020'], ['#b02020', '#401050'],
   ['#b08040', '#503020'], ['#4090c0', '#2050a0'], ['#80c030', '#602020'], ['#70d0e0', '#2050a0'], ['#b08060', '#805030'],
   ['#c09000', '#602020'], ['#d0a0a0', '#805030'], ['#307020', '#104030'], ['#d0c0b0', '#805030'], ['#b02020', '#401050'],
   ['#b08060', '#805030'], ['#70d0e0', '#102090'], ['#907050', '#503020'], ['#4090c0', '#2050a0'], ['#702030', '#401050']];
+const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 function mix(a, b, t) {   // hex colours, t = share of b
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -188,15 +189,21 @@ function tally(ctx, n, x, y, color) {
   ctx.restore();
 }
 
-// Backdrop per field, in screentone on the white sky, cycling motifs
+// Backdrop per field: the zone's own island (the Map's art) floats in its sky, bobbing slowly
+const ISLES = [];
+function isle(k) {
+  if (!ISLES[k]) { ISLES[k] = new Image(); ISLES[k].src = `assets/islands/${String(k).padStart(2, '0')}.png`; }
+  return ISLES[k].complete && ISLES[k].naturalWidth ? ISLES[k] : null;
+}
 function backdrop(ctx, w, h, ground, f, t) {
-  const k = f % FIELDS.length, m = k % 4, zc = ZONE_COL[k % ZONE_COL.length];
-  ctx.save(); ctx.fillStyle = mix(zc[0], PAPER, 0.3);
-  if (m === 0) { ctx.beginPath(); ctx.arc(w * 0.74, h * 0.3, h * 0.2, 0, 7); ctx.fill(); }                           // moon disc in tone
-  if (m === 1) { for (let i = 0; i < 5; i++) ctx.fillRect(w * (0.08 + i * 0.2), ground - h * (0.36 + wob(i + k, 0.1)), w * 0.05, h); } // pillars
-  if (m === 2) { ctx.beginPath(); ctx.moveTo(0, ground); for (let i = 0; i <= 8; i++) ctx.lineTo(w * i / 8, ground - h * (0.12 + Math.abs(wob(i + k, 0.16)))); ctx.lineTo(w, ground); ctx.fill(); } // ridgeline
-  if (m === 3) { ctx.fillRect(w * 0.6, ground - h * 0.55, w * 0.08, h); ctx.fillRect(w * 0.52, ground - h * 0.58, w * 0.24, h * 0.04); } // a tower
-  ctx.restore();
+  const k = f % FIELDS.length, zc = ZONE_COL[k % ZONE_COL.length], im = isle(k);
+  if (im && ground > 190) {   // skipped on short phones, where it would crowd the hero
+    // a small distant landmark, top-left: half scale = one art pixel per device pixel on 2x phone screens
+    const z = 0.5, iw = im.width * z, ih = im.height * z, bob = reduceMotion ? 0 : Math.round(Math.sin(t * 0.8) * 2);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9;
+    ctx.drawImage(im, 12, 36 + bob, iw, ih);
+    ctx.restore();
+  }
   // rain on the rain temple and drowned steps
   if (k === 1 || k === 6) { ctx.save(); ctx.strokeStyle = mix(zc[0], INK, 0.3); ctx.lineWidth = 1; for (let i = 0; i < 40; i++) { const x = ((i * 53 + t * 260) % (w + 40)) - 20, y = ((i * 97 + t * 520) % ground); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); } ctx.restore(); }
 }
@@ -245,7 +252,7 @@ function rimmed(ctx, tile, x, y, z, col, flip = false) {
 const HERO = [27, 0];
 function drawHero(ctx, x, y, s, pose, t, hurt) {
   const z = zoom(s), hop = pose ? 0 : Math.sin(t * 2.4) > 0.6 ? z : 0;
-  if (hurt) spr(ctx, HERO, x + pose * 34 * s, y - hop, z, PAPER); else rimmed(ctx, HERO, x + pose * 34 * s, y - hop, z, HERO_COL);
+  rimmed(ctx, HERO, x + pose * 34 * s, y - hop, z, hurt ? BLOOD : HERO_COL);
 }
 
 // Mobs: one sprite per zone (index = zone, same order as FIELDS), flipped to face the hero. Bosses: same sprite, 1.5x, crowned.
@@ -256,7 +263,7 @@ function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
   const z = zoom(s * (boss ? 1.5 : 1)), zc = Math.max(2, Math.round(z / 2)), hop = Math.sin(t * 2.6 + f) > 0.7 ? z : 0, mx = x + (hit ? 7 : 0);
   ctx.save();
   if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
-  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, mix(ZONE_COL[f % ZONE_COL.length][1], INK, 0.2), true);   // ink rim keeps a pack readable where sprites overlap
+  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, mix(ZONE_COL[f % ZONE_COL.length][0], INK, 0.45), true);   // ink rim keeps a pack readable where sprites overlap
   if (boss) rimmed(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc, GOLD);
   ctx.restore();
 }
@@ -413,11 +420,12 @@ function drawBattle() {
   const [ctx, w, h] = fitCanvas(battle);
   ctx.save();
   if (B.shakeT && !reduceMotion) ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
-  const ground = h * 0.74, zc = ZONE_COL[S.field % ZONE_COL.length];
-  ctx.fillStyle = mix(zc[0], PAPER, 0.55); ctx.fillRect(-10, -10, w + 20, ground + 10);
+  const ground = h * 0.8, zc = ZONE_COL[S.field % ZONE_COL.length];
+  ctx.fillStyle = mix(zc[0], PAPER, 0.4); ctx.fillRect(-10, -10, w + 20, ground + 10);
   backdrop(ctx, w, h, ground, S.field, B.t);
   ctx.fillStyle = zc[1]; ctx.fillRect(-10, ground, w + 20, h - ground + 10);          // ground slab in the island's dark tone
-  ctx.fillStyle = INK; ctx.fillRect(-10, ground, w + 20, 2);
+  ctx.fillStyle = zc[0]; ctx.fillRect(-10, ground, w + 20, 5);   // lit top edge, like the island tiles' top face
+  ctx.fillStyle = INK; ctx.fillRect(-10, ground, w + 20, 2); ctx.fillRect(-10, ground + 5, w + 20, 1);
 
   // lunge speedlines behind the hero
   if (B.pose > 0.4) { ctx.save(); ctx.globalAlpha = (B.pose - 0.4) * 1.5; ctx.fillStyle = INK; for (let i = 0; i < 12; i++) { const yy = h * 0.22 + i * h * 0.04; ctx.fillRect(w * 0.02, yy, w * (0.18 + wob(i, 0.08)), 1.2); } ctx.restore(); }
@@ -451,14 +459,15 @@ function drawBattle() {
   }
   ctx.restore();
   // crit / jackpot: the whole panel inverts for a frame
-  if (B.invertT && !reduceMotion) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
+  if (B.invertT && !reduceMotion) { ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = GOLD; ctx.fillRect(0, 0, w, h); ctx.restore(); }
 }
 function gauge(ctx, x, y, w, v, side, name, val) {
   ctx.fillStyle = INK; ctx.fillRect(x, y - 4, w, 8);
   const fw = (w - 2) * v; ctx.fillStyle = side === 'right' ? BLOOD : LEAF; ctx.fillRect(side === 'right' ? x + w - 1 - fw : x + 1, y - 3, fw, 6);
-  ctx.fillStyle = INK;
-  ctx.font = `900 11.5px ${UI}`; ctx.textBaseline = 'top'; ctx.textAlign = side;
-  ctx.fillText(`${name.toUpperCase()}  ${val}`, side === 'right' ? x + w : x, y + 8);
+  ctx.font = `900 11.5px ${UI}`; ctx.textBaseline = 'top'; ctx.textAlign = side; ctx.lineJoin = 'round';
+  const tx = side === 'right' ? x + w : x, txt = `${name.toUpperCase()}  ${val}`;
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(txt, tx, y + 8);   // bone label, ink edge: reads on any sky
+  ctx.fillStyle = PAPER; ctx.fillText(txt, tx, y + 8);
 }
 
 // ---------- Enhancement ----------
@@ -472,10 +481,14 @@ function attempt(fast) {
     S.gold -= cost; tries++;
     if (Math.random() < chanceAt(it.plus)) { it.plus++; wins++; miss(0); } else miss(misses() + 1);
   }
-  const label = `${spare ? 'Spare ' : ''}${tierName(it.tier)} ${GEAR[key].noun}`;
-  splashAttempt({
+  const label = `${spare ? 'Spare ' : ''}${tierName(it.tier)} ${GEAR[key].noun}`, col = TIER_COL[it.tier % TIER_COL.length];
+  // Most results play on the card; the full splash is kept for big moments: a long-shot win or a milestone +10/+15/+20
+  const big = wins > 0 && (chanceAt(before) < 0.1 || [10, 15, 20].some(m => before < m && it.plus >= m));
+  if (!big) cardResult(spare ? `spare-${key}` : `gear-${key}`, wins > 0, wins ? `+${it.plus}` : tries === 1 ? 'Failed' : `0/${tries}`, col,
+    tries > 1 ? `${wins}/${tries} hit · −${fmt(cost * tries)} g` : '');
+  else splashAttempt({
     kick: tries === 1 ? `${label} +${before} to +${before + 1}` : `${label} · ${tries} tries`,
-    fast, odds: chanceAt(before), line: '', win: wins > 0,
+    fast, odds: chanceAt(before), line: '', win: wins > 0, col,
     word: wins ? `+${it.plus}` : tries === 1 ? 'Failed' : `0 / ${tries}`,
     sub: wins ? (tries > 1 ? `${wins} of ${tries} hit · ` : '') + `${GEAR[key].stat} ${fmt(gearPower(key, it))}` : `−${fmt(cost * tries)} gold · ${misses()} misses in a row`,
   });
@@ -491,28 +504,47 @@ function sizeSplash() {
   const a = document.querySelector('.actions').getBoundingClientRect(), p = $('page').getBoundingClientRect();
   splash.style.height = (a.top - p.top - parseFloat(getComputedStyle($('page')).getPropertyValue('--gutter'))) + 'px';
 }
-function paintSplash(mode) { // 'hold' | 'win' | 'lose'
+// col: speedline colour on a win (gear tier colour or gold), slash colour on a loss. odds: rarer wins get denser lines.
+function paintSplash(mode, col, odds = 0.5) { // 'hold' | 'win' | 'lose'
   const [ctx, w, h] = fitCanvas(splashArt);
   ctx.clearRect(0, 0, w, h);
-  if (mode === 'hold') { ctx.fillStyle = tone(ctx, PAPER, 9); ctx.fillRect(0, h * 0.62, w, h * 0.38); }
-  if (mode === 'win') { speedlines(ctx, w, h, w / 2, h * 0.46, 120, Math.min(w, h) * 0.32, Math.random() * 99, INK); }
-  if (mode === 'lose') { // one diagonal cut through the black
-    taper(ctx, [[-20, h * 0.78], [w * 0.5, h * 0.42], [w + 20, h * 0.12]], 12, PAPER);
+  if (mode === 'hold') { ctx.fillStyle = tone(ctx, mix(ZONE_COL[S.field % ZONE_COL.length][0], PAPER, 0.25), 9); ctx.fillRect(0, h * 0.62, w, h * 0.38); }
+  if (mode === 'win') {
+    const n = Math.round(70 + 110 * Math.min(1, Math.max(0, 1 - odds) ** 2));
+    const c = col || GOLD, light = lum(c) > 0.35;
+    speedlines(ctx, w, h, w / 2, h * 0.46, n, Math.min(w, h) * 0.32, Math.random() * 99, mix(c, light ? INK : PAPER, 0.35));
+  }
+  if (mode === 'lose') { // one diagonal cut through the plum
+    taper(ctx, [[-20, h * 0.78], [w * 0.5, h * 0.42], [w + 20, h * 0.12]], 12, col || ACCENT);
   }
 }
 function openSplash() { sizeSplash(); splash.classList.remove('cut', 'lose'); splash.classList.add('on'); clearTimeout(splashTimer); }
 function closeSplash() { splash.classList.remove('on', 'cut', 'white', 'lose'); clearTimeout(splashTimer); }
+function winGround(col) {   // a win fills the splash with the gear's colour; '' resets to the CSS plum/bone
+  splash.style.background = col || ''; splash.style.color = col ? (lum(col) > 0.45 ? INK : PAPER) : '';
+}
 function layout(kick, centerNodes, sub) {
   splashCopy.innerHTML = '';
   const c = el('div', 'center'); centerNodes.forEach(n => c.append(n));
   splashCopy.append(el('div', 'kick', kick, 'splash-head'), c, el('div', 'sub', sub || ''));
 }
-function splashAttempt({ kick, odds, line, win, word, sub, fast }) {
-  openSplash(); splash.classList.remove('white'); paintSplash('hold');
+// Card result: the +N stamps onto the card over a tier-colour burst, or an ember slash cuts it and it shakes
+function cardResult(id, win, word, col, sub = '') {
+  const card = $(id);
+  card.querySelector('.stamp')?.remove();
+  const st = el('span', `stamp ${win ? 'hit' : 'miss'}`); st.setAttribute('aria-hidden', 'true');
+  st.append(el('b', '', word)); if (sub) st.append(el('small', '', sub));
+  st.style.setProperty('--stamp-col', lum(col) > 0.35 ? mix(col, INK, 0.45) : col);   // pale tiers darkened so the rays read on bone
+  card.append(st);
+  card.classList.remove('shake'); void card.offsetWidth; if (!win) card.classList.add('shake');
+  setTimeout(() => st.remove(), 900);
+}
+function splashAttempt({ kick, odds, line, win, word, sub, fast, col }) {
+  openSplash(); splash.classList.remove('white'); winGround(''); paintSplash('hold');
   layout(kick, [el('div', 'big', pct(odds)), el('div', 'line', line)], '');
   const hold = fast ? 120 : reduceMotion ? 200 : odds >= 1 ? 320 : 900;   // held button: skip the suspense
   splashTimer = setTimeout(() => {
-    splash.classList.toggle('white', win); splash.classList.toggle('lose', !win); paintSplash(win ? 'win' : 'lose');
+    splash.classList.toggle('white', win); splash.classList.toggle('lose', !win); winGround(win ? col : ''); paintSplash(win ? 'win' : 'lose', win ? col : ACCENT, odds);
     layout(kick, [el('div', 'word', word)], sub);
     splash.classList.add('cut');
     if (win && !reduceMotion) { const pg = $('page'); pg.classList.remove('flash'); void pg.offsetWidth; pg.classList.add('flash'); }
@@ -520,7 +552,7 @@ function splashAttempt({ kick, odds, line, win, word, sub, fast }) {
   }, hold);
 }
 function splashResult({ kick, word, white, line, sub }) {
-  openSplash(); splash.classList.toggle('white', white); splash.classList.toggle('lose', !white); paintSplash(white ? 'win' : 'lose');
+  openSplash(); splash.classList.toggle('white', white); splash.classList.toggle('lose', !white); winGround(white ? GOLD : ''); paintSplash(white ? 'win' : 'lose', white ? GOLD : BLOOD, 0.1);
   layout(kick, [el('div', 'word', word), el('div', 'line', line)], sub);
   splash.classList.add('cut');
   splashTimer = setTimeout(closeSplash, 2800);
@@ -537,9 +569,9 @@ function packRead(f) {
 }
 const winTime = b => Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
 const lastTime = b => Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
+const canWin = b => winTime(b) <= lastTime(b);
 function fightRead(b) { // rough read of the boss fight at current gear
-  const win = Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
-  const last = Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
+  const win = winTime(b), last = lastTime(b);
   return win <= last ? `Win in ~${fmtSec(win)}.` : `Lose: you last ${fmtSec(last)}, need ${fmtSec(win)}.`;
 }
 function card(cls, num, title, state, rows) {
@@ -560,7 +592,7 @@ function renderMap() {
     li.insertBefore(isle, li.children[1]);
     const swings = Math.ceil(mobHp(f) / avgHit());
     li.append(el('p', 'read', f === S.open + 1 ? `Unlocks at ${BAL.unlockKills} kills in Zone ${S.open + 1}.` : `${swings} swing${swings > 1 ? 's' : ''} per kill. ${packRead(f)} ~${fmt(goldPerSec(f))} gold/s.`));
-    if (st === 'open') { const go = el('button', 'go', 'Go'); go.disabled = !!B.boss; go.onclick = () => travel(f); li.append(go); }
+    if (st === 'open') { const go = el('button', 'go primary', 'Go'); go.disabled = !!B.boss; go.onclick = () => travel(f); li.append(go); }
     $('zones').append(li);
   }
   for (let b = 0; b < Math.max(FIELDS.length, S.down + 1); b++) {
@@ -569,9 +601,13 @@ function renderMap() {
       [['Hits', `${fmt(bossDps(b) * BAL.bossSwing)} per hit`, `${fmt(bossHp(b))} HP`],
        ['Drop', `${pct(dropChance(b))} per kill`, `${tierName(b + 1)} Blade or Coat`],
        ['Stats', `${pct(BAL.statChance)} per kill`, `${fmt(statPts(b))} stat points`]]);
-    li.append(el('p', 'read', fightRead(b)));
+    const art = el('canvas', 'boss-art'); art.setAttribute('aria-hidden', 'true'); li.insertBefore(art, li.children[1]);
+    art.width = art.height = 192; const c = art.getContext('2d'); c.scale(2, 2); drawMob(c, 48, 92, 0.35, b, 0, false, 0, true);   // fixed size: the list may be hidden when drawn
+    const win = canWin(b), read = el('p', `read ${win ? 'win' : 'lose'}`);
+    read.append(el('span', 'verdict', win ? 'Win' : 'Lose'), ' ', fightRead(b).replace(/^(Win|Lose):? ?/, ''));
+    li.append(read);
     if (b <= S.down) {
-      const on = !!B.boss && B.boss.b === b, go = el('button', 'go', on ? 'Fighting' : 'Fight');
+      const on = !!B.boss && B.boss.b === b, go = el('button', `go${win && !on ? ' primary' : ''}`, on ? 'Fighting' : 'Fight');
       go.disabled = on; go.onclick = () => { mapDlg.close(); leaveBoss(); startBoss(b); };
       li.append(go);
     }
@@ -596,7 +632,7 @@ mapTabs.forEach(b => b.addEventListener('click', () => {
 const say = t => { $('narration').textContent = t; };
 function render() {
   $('fieldName').textContent = fieldName(S.field);
-  $('chapter').textContent = S.field === S.open ? `Zone ${S.field + 1} · ${Math.min(S.kills, BAL.unlockKills)}/${BAL.unlockKills} kills` : `Zone ${S.field + 1} · ${S.kills} kills`;
+  $('chapter').textContent = S.field === S.open ? `Zone ${S.field + 1} · ${Math.min(S.kills, BAL.unlockKills)}/${BAL.unlockKills} kills` : `Zone ${S.field + 1} · ${fmt(S.kills)} kills`;
   $('gold').textContent = fmt(S.gold);
   for (const key of ['weapon', 'armor']) {
     const it = S[key], cost = costOf(it), sel = S.sel === key;
@@ -612,14 +648,18 @@ function render() {
     if (sp) {
       const pick = $(`pick-${key}`);
       pick.setAttribute('aria-pressed', String(spareSel));
-      pick.textContent = `Spare: ${tierName(sp.tier)} +${sp.plus} · ${GEAR[key].stat} ${fmt(gearPower(key, sp))} · ${sp.plus >= BAL.maxPlus ? 'Max' : pct(chanceAt(sp.plus))}`;
+      pick.textContent = `Spare ${tierName(sp.tier)} +${sp.plus} · ${sp.plus >= BAL.maxPlus ? 'Max' : pct(chanceAt(sp.plus))}`;
+      const d = gearPower(key, sp) - gearPower(key, it), eq = $(`equip-${key}`);
+      eq.replaceChildren('Equip', el('small', '', `${GEAR[key].stat} ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`)); eq.classList.toggle('worse', d < 0);
+      eq.setAttribute('aria-label', `Equip spare: ${GEAR[key].stat} ${d >= 0 ? 'up' : 'down'} ${fmt(Math.abs(d))}`);
+      pick.setAttribute('aria-label', `Spare ${tierName(sp.tier)} ${GEAR[key].noun} +${sp.plus}, ${GEAR[key].stat} ${fmt(gearPower(key, sp))}`);
     }
     const [ctx, w, h] = fitCanvas($(`${key}-art`));
-    drawGear(ctx, w, h, key, it, f, sel && !spareSel);
+    drawGear(ctx, w, h, key, it, f, false);
   }
   const it = cur(), cost = costOf(it), maxed = it.plus >= BAL.maxPlus, noun = (it !== S[S.sel] ? 'Spare ' : '') + GEAR[S.sel].noun;
   $('attempt').disabled = maxed || S.gold < cost;
-  $('attempt-sub').textContent = maxed ? `${noun} maxed` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
+  $('attempt-sub').textContent = maxed ? `${noun} maxed` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${noun} · ${pct(chanceAt(it.plus))} · ${Number(S.multi) > 1 ? `×${S.multi} · ${fmt(cost * S.multi)} g` : `${fmt(cost)} g`}`;
   $('stats').hidden = !S.stat.pts;
   const split = $('split'), hpPts = S.stat.pts - S.stat.atk;
   split.max = S.stat.pts; split.disabled = !!B.boss;
@@ -628,7 +668,9 @@ function render() {
   $('stat-atk').textContent = `ATK +${fmt(S.stat.atk)}`;
   $('stat-note').textContent = B.boss ? `${fmt(S.stat.pts)} points · locked in a fight` : `${fmt(S.stat.pts)} points · drag to split`;
   $('boss').querySelector('b').textContent = B.boss ? 'Leave' : 'Boss';
-  $('boss-sub').textContent = B.boss ? `${pct(dropChance(B.boss.b))} drop · ${S.dry} kills` : bossName(S.boss);
+  const ready = !B.boss && canWin(S.boss);
+  const sub = $('boss-sub'); sub.textContent = B.boss ? `${pct(dropChance(B.boss.b))} drop · ${S.dry} kills` : `${bossName(S.boss)} · ${ready ? `~${fmtSec(winTime(S.boss))}` : 'too strong'}`;
+  if (ready) sub.prepend(el('span', 'verdict', 'Win'), ' ');
 }
 
 $('split').addEventListener('input', e => { if (B.boss) return; S.stat.atk = Math.max(0, Math.min(S.stat.pts, Number(e.target.value))); render(); });
@@ -648,8 +690,8 @@ function equip(key) {   // spare and worn trade places; + levels and miss streak
 }
 // Tap = one attempt. Hold = keep attempting until released, out of gold, or maxed.
 let holdT = 0;
-const stopHold = () => { clearTimeout(holdT); holdT = 0; };
-const holdLoop = () => { holdT = attempt(true) ? setTimeout(holdLoop, BAL.holdEvery) : 0; };
+const stopHold = () => { clearTimeout(holdT); holdT = 0; attemptBtn.classList.remove('holding'); };
+const holdLoop = () => { attemptBtn.classList.add('holding'); holdT = attempt(true) ? setTimeout(holdLoop, BAL.holdEvery) : (attemptBtn.classList.remove('holding'), 0); };
 const attemptBtn = $('attempt');
 attemptBtn.addEventListener('pointerdown', e => {
   if (e.button || attemptBtn.disabled) return;
