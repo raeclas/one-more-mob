@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1d24">
 <title>One More Mob</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main class="page" id="page">
@@ -28,7 +28,6 @@
         <div class="odds"><span class="pct" id="weapon-pct"></span><span class="cost" id="weapon-cost"></span></div>
         <span class="sr" id="weapon-tally"></span>
       </button>
-      <div class="spare" id="spare-weapon" hidden><button class="pick" id="pick-weapon" aria-pressed="false"></button><button class="equip" id="equip-weapon">Equip</button></div>
     </div>
     <div class="slot">
       <button class="panel" id="gear-armor" aria-pressed="false">
@@ -38,7 +37,6 @@
         <div class="odds"><span class="pct" id="armor-pct"></span><span class="cost" id="armor-cost"></span></div>
         <span class="sr" id="armor-tally"></span>
       </button>
-      <div class="spare" id="spare-armor" hidden><button class="pick" id="pick-armor" aria-pressed="false"></button><button class="equip" id="equip-armor">Equip</button></div>
     </div>
   </div>
 
@@ -56,7 +54,10 @@
         <button data-n="1" aria-pressed="true">×1</button>
         <button data-n="10" aria-pressed="false">×10</button>
       </div>
-      <button class="mapbtn" id="map-open" aria-haspopup="dialog">Map</button>
+      <div class="navs">
+        <button class="mapbtn" id="items-open" aria-haspopup="dialog">Items</button>
+        <button class="mapbtn" id="map-open" aria-haspopup="dialog">Map</button>
+      </div>
     </div>
   </div>
 
@@ -75,8 +76,17 @@
     <p class="credit">Island art: Isometric Fantasy Tiles by Raphael Hatencia (CC-BY 4.0). Sprites: Kenney (CC0).</p>
     <p class="credit"><button class="wipe" id="reset">Wipe save</button></p>
   </dialog>
+
+  <dialog class="map" id="items" aria-labelledby="items-head">
+    <header class="map-top">
+      <h2 id="items-head" tabindex="-1" autofocus>Items</h2>
+      <span class="label" id="items-gold"></span>
+      <button class="wipe" id="items-close">Close</button>
+    </header>
+    <div class="zones" id="item-list"></div>
+  </dialog>
 </main>
 
-<script src="game.js"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
