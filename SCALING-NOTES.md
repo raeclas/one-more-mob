@@ -95,3 +95,53 @@ Kills also give hero XP (22, 30, 40, 50, 250, 1000 … per field) and, on some f
 4. Field HP ×4 to ×5. Gold scales with HP. Boss = 10× mob HP.
 5. A jackpot gold roll per kill makes farming feel lucky.
 6. Show big numbers in 10^4 or K/M/B units.
+
+## Full item tier table and boss mapping (extracted 2026-12-03)
+Boss k (1-based, 39 normal bosses) drops tier **k + 5** items (Hell Party = tier 6). Each tier: `atk(n) = base + a·T(n) + 8a·T(n−10)`, +20 ≈ 15–17× base. Base grows ×1.52 per tier.
+
+| tier | +20 atk | cost / try | | tier | +20 atk | cost / try |
+|---|---|---|---|---|---|---|
+| 6 | 6,950 | 2e4 | | 25 | 1.97e7 | 9.2e17 |
+| 7 | 1.06e4 | 9e4 | | 26 | 2.99e7 | 4.64e18 |
+| 8 | 1.61e4 | 3e5 | | 27 | 4.55e7 | 1.65e19 |
+| 9 | 2.44e4 | 7e6 | | 28 | 6.91e7 | 4.3e19 |
+| 10 | 3.68e4 | 1e8 | | 29 | 1.05e8 | 1.25e20 |
+| 11 | 5.60e4 | 7e8 | | 30 | 1.60e8 | 3.3e20 |
+| 12 | 8.51e4 | 8e9 | | 31 | 2.43e8 | 8.6e20 |
+| 13 | 1.29e5 | 7e10 | | 32 | 3.69e8 | 2.15e21 |
+| 14 | 1.97e5 | 5.5e11 | | 33 | 5.61e8 | 5.3e21 |
+| 15 | 2.99e5 | 1.8e12 | | 34 | 8.52e8 | 1.33e22 |
+| 16 | 4.54e5 | 5.4e12 | | 35 | 1.30e9 | 3.32e22 |
+| 17 | 6.91e5 | 1.62e13 | | 36 | 1.97e9 | 8.3e22 |
+| 18 | 1.05e6 | 4.86e13 | | 37 | 2.99e9 | 2.08e23 |
+| 19 | 1.60e6 | 1.51e14 | | 38 | 4.55e9 | 5.81e23 |
+| 20 | 2.42e6 | 6.94e14 | | 39 | 6.91e9 | 1.63e24 |
+| 21 | 3.69e6 | 2.71e15 | | 40 | 1.05e10 | 6.5e24 |
+| 22 | 5.60e6 | 1.51e16 | | 41 | 1.60e10 | 3.9e25 |
+| 23 | 8.51e6 | 6.63e16 | | 42 | 2.43e10 | 9.75e25 |
+| 24 | 1.29e7 | 2.41e17 | | 43 | 3.69e10 | 2.63e26 |
+
+Boss HP ÷ the previous boss's drop at +20 (item attack only): about 2.6e4 hits at boss 2, 6e9 at boss 10, 1e17 at boss 39. Items are a small share of damage there; skills (`skill level × attack × 1,800 … 9,000,000`), hero levels and permanent Attack carry it. Ours is a flat 11.6 because we have no other damage source yet.
+
+Source: `tiers.py` next to the decoded script (see memory note); boss HP in `HEROES-REFERENCE.md`.
+
+## The map creator's DPS dashboard (read 2026-12-03)
+Source: `Slave_RPG_CURRENT_x5_Progression_DPS_Dashboard_v3_Balanced_Tiers.html` (the user's Downloads; 855 rows = 19 heroes × 45 stages). Each stage fights with the **previous boss's gear at +20**, the skills unlocked so far, and special-boss sets and talismans as they arrive. Boss HP includes the play multiplier (×10 for bosses 1–12, ×5 after). Per-stage summary (fastest, median, slowest hero; AP; DPS; HP) saved in `tools/ref-dashboard-stages.json`.
+
+| Boss | Median kill | Fastest | AP (median) | DPS ÷ AP |
+|---|---|---|---|---|
+| 1 | 38 s | 17 s | 3.3e4 | 20 |
+| 5 | 36 s | 3 s | 2.7e5 | 8e4 |
+| 9 | 3 min | 35 s | 3.3e6 | 4e6 |
+| 10 | 9 min | 1.7 min | 4.6e6 | 5e6 |
+| 15 | 33 min | 7 min | 3.6e7 | 2.7e7 |
+| 20 | 1 h | 15 min | 3.8e8 | 2.4e8 |
+| 30 | 6.3 h | 1.9 h | 3.3e10 | 1.4e10 |
+| 39 | 8.8 h | 3 h | 1.9e12 | 5.5e11 |
+
+- Shape: about 30 s for bosses 1–7 while skill slots unlock (Q at boss 1, one more per boss to SW at boss 9; M later). From boss 10, median kill time grows **about ×1.13 per boss**.
+- From boss 13 on: boss HP ×2.67 per boss, AP ×1.57 (items, sets, talismans), DPS ÷ AP ×1.51 (skill levels, buffs). DPS ×2.37 against HP ×2.67 gives the ×1.13.
+- For us: the reference's "DPS ÷ AP" line (about ×1.5 per boss) is the job our per-boss systems would have to do if we copied its item and HP curves.
+
+### Trying the reference shape (2026-12-03)
+`wallAt(b)` multiplies boss HP and divides boss DPS (survival scales with the fight). Knobs `wallJump` 2.2 for bosses 8–12, then `wallStep` 1.1. Kill time with the previous boss's drop at +20 (ours, then reference median): B1–7 26 s (30 s), B8 56 s (2.7 min), B10 4.5 min (9 min), B12 22 min (36 min), B20 47 min (60 min). Our per-boss systems are meant to bring these down, the way skills do in the reference.
