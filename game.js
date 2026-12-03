@@ -179,13 +179,14 @@ function balloon(ctx, text, x, y, tailX, tailY, alpha) {
 // Fail tally: fine cuts, grouped in fives (four strokes and a slash)
 function tally(ctx, n, x, y, color) {
   ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6; ctx.lineCap = 'square';
-  const groups = Math.min(Math.ceil(n / 5), 3);
+  const groups = Math.min(Math.ceil(n / 5), 2);   // past ten the label carries the count
   for (let g = 0; g < groups; g++) {
     const gx = x - (groups - g) * 30, inG = Math.min(5, n - g * 5);
     for (let i = 0; i < Math.min(inG, 4); i++) { ctx.beginPath(); ctx.moveTo(gx + i * 5, y - 12); ctx.lineTo(gx + i * 5, y); ctx.stroke(); }
     if (inG === 5) { ctx.beginPath(); ctx.moveTo(gx - 3, y - 2); ctx.lineTo(gx + 19, y - 11); ctx.stroke(); }
   }
-  if (n > 15) { ctx.font = `900 11.5px ${UI}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText(`${n}`, x - groups * 30 - 6, y); }
+  ctx.font = `900 11.5px ${UI}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`${n} MISS${n > 1 ? 'ES' : ''}`, x - groups * 30 - 6, y);
   ctx.restore();
 }
 
@@ -252,7 +253,12 @@ function rimmed(ctx, tile, x, y, z, col, flip = false) {
 const HERO = [27, 0];
 function drawHero(ctx, x, y, s, pose, t, hurt) {
   const z = zoom(s), hop = pose ? 0 : Math.sin(t * 2.4) > 0.6 ? z : 0;
-  rimmed(ctx, HERO, x + pose * 34 * s, y - hop, z, hurt ? BLOOD : HERO_COL);
+  const hx = x + pose * 34 * s, hy = y - hop;
+  rimmed(ctx, HERO, hx, hy, z, hurt ? BLOOD : HERO_COL);
+  if (hurt) return;
+  // the sword (tile columns 12-15) wears the Blade's tier colour
+  ctx.save(); ctx.beginPath(); ctx.rect(Math.round(hx) + 4 * z, Math.round(hy) - 16 * z, 4 * z, 16 * z); ctx.clip();
+  spr(ctx, HERO, hx, hy, z, TIER_COL[S.weapon.tier % TIER_COL.length]); ctx.restore();
 }
 
 // Mobs: one sprite per zone (index = zone, same order as FIELDS), flipped to face the hero. Bosses: same sprite, 1.5x, crowned.
@@ -407,10 +413,10 @@ function bossWon() {   // the boss rises again after a short gap
   save(); render();
 }
 function bossLost() {
-  const name = bossName(B.boss.b);
+  const b = B.boss.b, name = bossName(b);
   S.farm = false; B.boss = null; B.mobDmg = 0;
   splashResult({ kick: name, word: 'Defeated', white: false,
-    line: '', sub: 'Raise ATK or HP, then try again.' });
+    line: '', sub: needRead(b) });
   say(`Lost to ${name}.`);
   save(); render();
 }
@@ -570,9 +576,15 @@ function packRead(f) {
 const winTime = b => Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
 const lastTime = b => Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
 const canWin = b => winTime(b) <= lastTime(b);
+const bossTarget = () => !B.boss && canWin(S.down) ? S.down : S.boss;   // the Boss button pushes on when it can, else farms
+function needRead(b) {   // what wins: ATK enough to kill before you fall, or HP enough to outlast the boss
+  const hit = bossDps(b) * BAL.bossSwing, hits = Math.max(1, Math.floor(lastTime(b) / BAL.swing));
+  const atk = heroAtk() * bossHp(b) / hits / avgHit(), hp = hit * Math.ceil(winTime(b) / BAL.bossSwing);
+  return `Need ATK ${fmt(atk)} or HP ${fmt(hp)} (now ${fmt(heroAtk())} / ${fmt(heroHp())}).`;
+}
 function fightRead(b) { // rough read of the boss fight at current gear
   const win = winTime(b), last = lastTime(b);
-  return win <= last ? `Win in ~${fmtSec(win)}.` : `Lose: you last ${fmtSec(last)}, need ${fmtSec(win)}.`;
+  return win <= last ? `Win in ~${fmtSec(win)}.` : `Lose: you last ${fmtSec(last)}, need ${fmtSec(win)}. ${needRead(b)}`;
 }
 function card(cls, num, title, state, rows) {
   const li = el('li', `zone ${cls}`), h = el('div', 'zone-h');
@@ -656,6 +668,8 @@ function render() {
     }
     const [ctx, w, h] = fitCanvas($(`${key}-art`));
     drawGear(ctx, w, h, key, it, f, false);
+    // a cold streak warms the card: the chance you'd have hit by now
+    $(`gear-${key}`).style.setProperty('--heat', it.plus >= BAL.maxPlus ? 0 : (1 - (1 - chanceAt(it.plus)) ** f).toFixed(2));
   }
   const it = cur(), cost = costOf(it), maxed = it.plus >= BAL.maxPlus, noun = (it !== S[S.sel] ? 'Spare ' : '') + GEAR[S.sel].noun;
   $('attempt').disabled = maxed || S.gold < cost;
@@ -668,8 +682,8 @@ function render() {
   $('stat-atk').textContent = `ATK +${fmt(S.stat.atk)}`;
   $('stat-note').textContent = B.boss ? `${fmt(S.stat.pts)} points · locked in a fight` : `${fmt(S.stat.pts)} points · drag to split`;
   $('boss').querySelector('b').textContent = B.boss ? 'Leave' : 'Boss';
-  const ready = !B.boss && canWin(S.boss);
-  const sub = $('boss-sub'); sub.textContent = B.boss ? `${pct(dropChance(B.boss.b))} drop · ${S.dry} kills` : `${bossName(S.boss)} · ${ready ? `~${fmtSec(winTime(S.boss))}` : 'too strong'}`;
+  const tb = bossTarget(), ready = !B.boss && canWin(tb);
+  const sub = $('boss-sub'); sub.textContent = B.boss ? `${pct(dropChance(B.boss.b))} drop · ${S.dry} kills` : `${bossName(tb)} · ${ready ? `~${fmtSec(winTime(tb))}` : 'too strong'}`;
   if (ready) sub.prepend(el('span', 'verdict', 'Win'), ' ');
 }
 
@@ -702,7 +716,7 @@ attemptBtn.addEventListener('pointerdown', e => {
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) attemptBtn.addEventListener(ev, stopHold);
 attemptBtn.addEventListener('click', e => { if (e.detail === 0) { closeSplash(); attempt(); } });   // keyboard
 attemptBtn.addEventListener('contextmenu', e => e.preventDefault());
-$('boss').addEventListener('click', () => { closeSplash(); B.boss ? leaveBoss() : startBoss(); });
+$('boss').addEventListener('click', () => { closeSplash(); B.boss ? leaveBoss() : startBoss(bossTarget()); });
 splash.addEventListener('click', closeSplash);
 const multiBtns = document.querySelectorAll('.multi button[data-n]');
 const syncMulti = () => multiBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === Number(S.multi))));

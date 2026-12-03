@@ -48,6 +48,7 @@ button { font: inherit; color: inherit; }
 .gear { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
 .slot { display: grid; gap: 6px; align-content: start; }
 .gear .panel { width: 100%; display: grid; padding: 10px 10px 12px; cursor: pointer; text-align: left; gap: 2px; }
+.gear .panel { background: linear-gradient(to top, color-mix(in srgb, var(--accent) calc(var(--heat, 0) * 55%), var(--paper)), var(--paper) calc(var(--heat, 0) * 90%)); }   /* cold streak heat, set in render() */
 .gear .panel[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); }   /* heavy ink frame; ember is kept for go/gamble */
 .gear h2 { margin: 0; font: 800 16px/1.15 var(--title); }
 .gear .art { position: relative; height: 104px; margin: 2px -10px 0; }
