@@ -104,7 +104,6 @@ button { font: inherit; color: inherit; }
 .go { justify-self: start; min-height: 44px; padding: 0 16px; border: var(--frame) solid var(--ink); background: var(--ink); color: var(--paper); font: 800 16px/1 var(--title); cursor: pointer; }
 .zone.here .go { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .go:disabled { background: var(--paper); color: var(--ink); border-style: dashed; cursor: default; }
-.map-foot { margin: 0 14px calc(20px + env(safe-area-inset-bottom)); font: 500 13px/1.4 var(--title); }
 
 /* Splash page: cinematic, black field, one cut */
 .splash {
@@ -122,7 +121,9 @@ button { font: inherit; color: inherit; }
 .splash .big { font: 800 clamp(72px, 30vw, 132px)/0.9 var(--title); letter-spacing: -.02em; }
 .splash .word { font: 800 clamp(52px, 19vw, 96px)/0.95 var(--title); letter-spacing: -.01em; }
 .splash .line { font: 500 16px/1.5 var(--title); max-width: 24ch; }
-.splash .sub { font: 500 13px/1.45 var(--ui); max-width: 34ch; justify-self: start; }
+.splash .sub { font: 500 13px/1.45 var(--ui); max-width: 34ch; justify-self: start; background: var(--paper); color: var(--ink); padding: 5px 9px; }
+.splash.white .sub { background: var(--ink); color: var(--paper); }
+.splash .sub:empty { visibility: hidden; }
 .splash.cut .word { animation: cut .42s cubic-bezier(.16, 1, .3, 1) both; }
 .splash.cut.lose .word { animation-name: slash; }
 @keyframes slash { from { clip-path: polygon(0 100%, 0 100%, 0 100%, 0 100%); transform: translate(-14px, 10px); } to { clip-path: polygon(0 100%, 0 -40%, 140% -40%, 100% 100%); transform: none; } }
