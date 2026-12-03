@@ -9,7 +9,7 @@
 </head>
 <body>
 <main class="page" id="page">
-  <section class="panel battle" aria-label="Battle">
+  <section class="panel battle" id="battle-panel" aria-label="Battle">
     <canvas id="battle"></canvas>
     <p class="narration" id="narration" aria-live="polite"></p>
   </section>
@@ -75,11 +75,6 @@
     <p class="credit">Island art: Isometric Fantasy Tiles by Raphael Hatencia (CC-BY 4.0). Sprites: Kenney (CC0).</p>
     <p class="credit"><button class="wipe" id="reset">Wipe save</button></p>
   </dialog>
-
-  <div class="splash" id="splash" role="dialog" aria-modal="false" aria-labelledby="splash-head">
-    <canvas id="splash-art" aria-hidden="true"></canvas>
-    <div class="copy" id="splash-copy"></div>
-  </div>
 </main>
 
 <script src="game.js"></script>

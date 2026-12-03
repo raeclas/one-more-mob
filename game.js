@@ -118,46 +118,10 @@ function fitCanvas(c) {
   return [ctx, r.width, r.height];
 }
 const tones = {};
-function tone(ctx, color = INK, step = 5) {
-  const k = color + step;
-  if (!tones[k]) {
-    const t = document.createElement('canvas'); t.width = t.height = step * 2;
-    const x = t.getContext('2d'); x.fillStyle = color;
-    x.beginPath(); x.arc(step / 2, step / 2, step * 0.2, 0, 7); x.arc(step * 1.5, step * 1.5, step * 0.2, 0, 7); x.fill();
-    tones[k] = ctx.createPattern(t, 'repeat');
-  }
-  return tones[k];
-}
 const wob = (i, a = 1) => Math.sin(i * 12.9898 + 4.1) * a;
 const UI = '"Zen Kaku Gothic New", sans-serif', TITLE = '"Shippori Mincho B1", serif';
 
-function speedlines(ctx, w, h, cx, cy, n, inner, seed, color) {
-  ctx.fillStyle = color;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + wob(i + seed, 0.05);
-    const r0 = inner * (0.8 + Math.abs(wob(i * 3 + seed, 0.5))), r1 = Math.hypot(w, h);
-    const th = 0.004 + Math.abs(wob(i * 7 + seed, 0.012));
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-    ctx.lineTo(cx + Math.cos(a - th) * r1, cy + Math.sin(a - th) * r1);
-    ctx.lineTo(cx + Math.cos(a + th) * r1, cy + Math.sin(a + th) * r1);
-    ctx.fill();
-  }
-}
 // A tapered stroke: thick in the middle, needle at both ends
-function taper(ctx, pts, width, color) {
-  ctx.fillStyle = color; ctx.beginPath();
-  const L = [], R = [];
-  for (let i = 0; i < pts.length; i++) {
-    const [x, y] = pts[i], [nx, ny] = pts[Math.min(i + 1, pts.length - 1)], [px, py] = pts[Math.max(i - 1, 0)];
-    let dx = nx - px, dy = ny - py; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-    const wv = width * Math.sin(Math.PI * i / (pts.length - 1));
-    L.push([x - dy * wv, y + dx * wv]); R.push([x + dy * wv, y - dx * wv]);
-  }
-  L.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  R.reverse().forEach(([x, y]) => ctx.lineTo(x, y));
-  ctx.closePath(); ctx.fill();
-}
 function numText(ctx, text, x, y, size, fill, edge, rot = 0, font = TITLE) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   ctx.font = `800 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'miter';
@@ -400,11 +364,11 @@ function bossWon() {   // the boss rises again after a short gap
   const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`, pts = r.pts ? ` +${r.pts} stat points.` : '';
   if (r.pts) addFx({ kind: 'gold', text: `+${r.pts} pts`, x: 0.72, y: 0.7, max: 1.4 });
   if (r.key && !r.dupe) {
-    splashResult({ kick: `${bossName(b)} · kill ${r.dry}`, word: 'Drop', white: true,
+    panelResult({ kick: `${bossName(b)} · kill ${r.dry}`, word: 'Drop', white: true,
       line: piece, sub: `Added as spare.${r.first ? ` ${bossName(S.down)} unlocked.` : ''}${pts}` });
     say(`${piece} dropped. Added as spare.${pts}`);
   } else if (r.first) {
-    splashResult({ kick: bossName(b), word: 'Beaten', white: true,
+    panelResult({ kick: bossName(b), word: 'Beaten', white: true,
       line: r.key ? `${piece} dropped, already held.` : '', sub: `${bossName(S.down)} unlocked.${pts}` });
     say(`${bossName(S.down)} unlocked.${pts}`);
   } else if (r.key) {
@@ -415,7 +379,7 @@ function bossWon() {   // the boss rises again after a short gap
 function bossLost() {
   const b = B.boss.b, name = bossName(b);
   S.farm = false; B.boss = null; B.mobDmg = 0;
-  splashResult({ kick: name, word: 'Defeated', white: false,
+  panelResult({ kick: name, word: 'Defeated', white: false,
     line: '', sub: needRead(b) });
   say(`Lost to ${name}.`);
   save(); render();
@@ -488,81 +452,32 @@ function attempt(fast) {
     if (Math.random() < chanceAt(it.plus)) { it.plus++; wins++; miss(0); } else miss(misses() + 1);
   }
   const label = `${spare ? 'Spare ' : ''}${tierName(it.tier)} ${GEAR[key].noun}`, col = TIER_COL[it.tier % TIER_COL.length];
-  // Most results play on the card; the full splash is kept for big moments: a long-shot win or a milestone +10/+15/+20
+  // a long-shot win or a milestone +10/+15/+20 stamps bigger and longer
   const big = wins > 0 && (chanceAt(before) < 0.1 || [10, 15, 20].some(m => before < m && it.plus >= m));
-  if (!big) cardResult(spare ? `spare-${key}` : `gear-${key}`, wins > 0, wins ? `+${it.plus}` : tries === 1 ? 'Failed' : `0/${tries}`, col,
-    tries > 1 ? `${wins}/${tries} hit · −${fmt(cost * tries)} g` : '');
-  else splashAttempt({
-    kick: tries === 1 ? `${label} +${before} to +${before + 1}` : `${label} · ${tries} tries`,
-    fast, odds: chanceAt(before), line: '', win: wins > 0, col,
-    word: wins ? `+${it.plus}` : tries === 1 ? 'Failed' : `0 / ${tries}`,
-    sub: wins ? (tries > 1 ? `${wins} of ${tries} hit · ` : '') + `${GEAR[key].stat} ${fmt(gearPower(key, it))}` : `−${fmt(cost * tries)} gold · ${misses()} misses in a row`,
-  });
+  cardResult(spare ? `spare-${key}` : `gear-${key}`, wins > 0, wins ? `+${it.plus}` : tries === 1 ? 'Failed' : `0/${tries}`, col,
+    [tries > 1 && `${wins}/${tries} hit · −${fmt(cost * tries)} g`, big && `${GEAR[key].stat} ${fmt(gearPower(key, it))}`], { big, ms: big ? 1800 : 900 });
   say(wins ? `${label} +${it.plus}.` : `${label} failed at +${it.plus}.`);
   save(); render();
   return true;
 }
 
-// Splash: black field, the odds held in silence with one line of verse, then the cut.
-const splash = $('splash'), splashCopy = $('splash-copy'), splashArt = $('splash-art');
-let splashTimer = 0;
-function sizeSplash() {
-  const a = document.querySelector('.actions').getBoundingClientRect(), p = $('page').getBoundingClientRect();
-  splash.style.height = (a.top - p.top - parseFloat(getComputedStyle($('page')).getPropertyValue('--gutter'))) + 'px';
-}
-// col: speedline colour on a win (gear tier colour or gold), slash colour on a loss. odds: rarer wins get denser lines.
-function paintSplash(mode, col, odds = 0.5) { // 'hold' | 'win' | 'lose'
-  const [ctx, w, h] = fitCanvas(splashArt);
-  ctx.clearRect(0, 0, w, h);
-  if (mode === 'hold') { ctx.fillStyle = tone(ctx, mix(ZONE_COL[S.field % ZONE_COL.length][0], PAPER, 0.25), 9); ctx.fillRect(0, h * 0.62, w, h * 0.38); }
-  if (mode === 'win') {
-    const n = Math.round(70 + 110 * Math.min(1, Math.max(0, 1 - odds) ** 2));
-    const c = col || GOLD, light = lum(c) > 0.35;
-    speedlines(ctx, w, h, w / 2, h * 0.46, n, Math.min(w, h) * 0.32, Math.random() * 99, mix(c, light ? INK : PAPER, 0.35));
-  }
-  if (mode === 'lose') { // one diagonal cut through the plum
-    taper(ctx, [[-20, h * 0.78], [w * 0.5, h * 0.42], [w + 20, h * 0.12]], 12, col || ACCENT);
-  }
-}
-function openSplash() { sizeSplash(); splash.classList.remove('cut', 'lose'); splash.classList.add('on'); clearTimeout(splashTimer); }
-function closeSplash() { splash.classList.remove('on', 'cut', 'white', 'lose'); clearTimeout(splashTimer); }
-function winGround(col) {   // a win fills the splash with the gear's colour; '' resets to the CSS plum/bone
-  splash.style.background = col || ''; splash.style.color = col ? (lum(col) > 0.45 ? INK : PAPER) : '';
-}
-function layout(kick, centerNodes, sub) {
-  splashCopy.innerHTML = '';
-  const c = el('div', 'center'); centerNodes.forEach(n => c.append(n));
-  splashCopy.append(el('div', 'kick', kick, 'splash-head'), c, el('div', 'sub', sub || ''));
-}
-// Card result: the +N stamps onto the card over a tier-colour burst, or an ember slash cuts it and it shakes
-function cardResult(id, win, word, col, sub = '') {
+// Result stamp: the word lands on a card (attempts) or on the battle panel (bosses, time away),
+// over a colour burst on a win or an ember slash on a loss. Big moments stamp larger and stay longer.
+function cardResult(id, win, word, col, lines = [], { kick = '', ms = 900, big = false } = {}) {
   const card = $(id);
   card.querySelector('.stamp')?.remove();
-  const st = el('span', `stamp ${win ? 'hit' : 'miss'}`); st.setAttribute('aria-hidden', 'true');
-  st.append(el('b', '', word)); if (sub) st.append(el('small', '', sub));
+  const st = el('span', `stamp ${win ? 'hit' : 'miss'}${big ? ' big' : ''}`); st.setAttribute('aria-hidden', 'true');
+  st.style.setProperty('--ms', ms + 'ms');
+  if (kick) st.append(el('small', 'kick', kick));
+  st.append(el('b', '', word));
+  for (const t of [].concat(lines)) if (t) st.append(el('small', '', t));
   st.style.setProperty('--stamp-col', lum(col) > 0.35 ? mix(col, INK, 0.45) : col);   // pale tiers darkened so the rays read on bone
   card.append(st);
   card.classList.remove('shake'); void card.offsetWidth; if (!win) card.classList.add('shake');
-  setTimeout(() => st.remove(), 900);
+  if (win && big && !reduceMotion) { const pg = $('page'); pg.classList.remove('flash'); void pg.offsetWidth; pg.classList.add('flash'); }
+  setTimeout(() => st.remove(), ms);
 }
-function splashAttempt({ kick, odds, line, win, word, sub, fast, col }) {
-  openSplash(); splash.classList.remove('white'); winGround(''); paintSplash('hold');
-  layout(kick, [el('div', 'big', pct(odds)), el('div', 'line', line)], '');
-  const hold = fast ? 120 : reduceMotion ? 200 : odds >= 1 ? 320 : 900;   // held button: skip the suspense
-  splashTimer = setTimeout(() => {
-    splash.classList.toggle('white', win); splash.classList.toggle('lose', !win); winGround(win ? col : ''); paintSplash(win ? 'win' : 'lose', win ? col : ACCENT, odds);
-    layout(kick, [el('div', 'word', word)], sub);
-    splash.classList.add('cut');
-    if (win && !reduceMotion) { const pg = $('page'); pg.classList.remove('flash'); void pg.offsetWidth; pg.classList.add('flash'); }
-    splashTimer = setTimeout(closeSplash, 1700);
-  }, hold);
-}
-function splashResult({ kick, word, white, line, sub }) {
-  openSplash(); splash.classList.toggle('white', white); splash.classList.toggle('lose', !white); winGround(white ? GOLD : ''); paintSplash(white ? 'win' : 'lose', white ? GOLD : BLOOD, 0.1);
-  layout(kick, [el('div', 'word', word), el('div', 'line', line)], sub);
-  splash.classList.add('cut');
-  splashTimer = setTimeout(closeSplash, 2800);
-}
+const panelResult = ({ kick, word, white, line, sub }) => cardResult('battle-panel', white, word, white ? GOLD : BLOOD, [line, sub], { kick, ms: 2800, big: true });
 function el(tag, cls, text, id) { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; if (id) e.id = id; return e; }
 
 // ---------- Map ----------
@@ -632,7 +547,7 @@ function travel(f) {
   mapDlg.close(); say(`Travelled to Zone ${f + 1}.`); save(); render();
 }
 const mapDlg = $('map');
-$('map-open').addEventListener('click', () => { closeSplash(); renderMap(); mapDlg.showModal(); });
+$('map-open').addEventListener('click', () => { renderMap(); mapDlg.showModal(); });
 $('map-close').addEventListener('click', () => mapDlg.close());
 const mapTabs = document.querySelectorAll('.map-tabs button');
 mapTabs.forEach(b => b.addEventListener('click', () => {
@@ -709,15 +624,14 @@ const holdLoop = () => { attemptBtn.classList.add('holding'); holdT = attempt(tr
 const attemptBtn = $('attempt');
 attemptBtn.addEventListener('pointerdown', e => {
   if (e.button || attemptBtn.disabled) return;
-  attemptBtn.setPointerCapture(e.pointerId);   // the splash opens on top; keep the release on the button
-  closeSplash(); attempt();
+  attemptBtn.setPointerCapture(e.pointerId);
+  attempt();
   holdT = setTimeout(holdLoop, BAL.holdDelay);
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) attemptBtn.addEventListener(ev, stopHold);
-attemptBtn.addEventListener('click', e => { if (e.detail === 0) { closeSplash(); attempt(); } });   // keyboard
+attemptBtn.addEventListener('click', e => { if (e.detail === 0) { attempt(); } });   // keyboard
 attemptBtn.addEventListener('contextmenu', e => e.preventDefault());
-$('boss').addEventListener('click', () => { closeSplash(); B.boss ? leaveBoss() : startBoss(bossTarget()); });
-splash.addEventListener('click', closeSplash);
+$('boss').addEventListener('click', () => { B.boss ? leaveBoss() : startBoss(bossTarget()); });
 const multiBtns = document.querySelectorAll('.multi button[data-n]');
 const syncMulti = () => multiBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === Number(S.multi))));
 multiBtns.forEach(b => b.addEventListener('click', () => { S.multi = Number(b.dataset.n); syncMulti(); save(); }));
@@ -727,7 +641,6 @@ $('reset').addEventListener('click', () => {
   S = fresh(); Object.assign(B, { mobDmg: 0, boss: null, deadT: 0, fx: [] });
   save(); render(); say('Save wiped.');
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeSplash(); });
 
 // ---------- Offline earnings ----------
 // Runs on load and whenever the tab comes back: a restored or unfrozen tab does not reload,
@@ -743,14 +656,14 @@ function catchUp() {
     let dupes = 0, pts = 0;
     for (let i = 0; i < fights; i++) { const r = bossKill(b); pts += r.pts; if (r.key) r.dupe ? dupes++ : got.push(`${tierName(b + 1)} ${GEAR[r.key].noun}`); }
     const m = Math.round(away / 60);
-    if (show) requestAnimationFrame(() => splashResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: got.length || pts ? 'Drop' : 'No drop', white: got.length + pts > 0,
+    if (show) requestAnimationFrame(() => panelResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: got.length || pts ? 'Drop' : 'No drop', white: got.length + pts > 0,
       line: [...new Set(got), pts && `+${fmt(pts)} stat points`].filter(Boolean).join(', ') || (dupes ? `${dupes} drop${dupes > 1 ? 's' : ''}, already held.` : ''), sub: `${fights} ${bossName(b)} kills.` }));
   } else {
   const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const pack = packSize(), kills = Math.floor(away / killTime) * pack, gold = kills * avgGold(S.field);
   S.gold += gold; S.kills += kills; openNext();
   const m = Math.round(away / 60);
-  if (show) requestAnimationFrame(() => splashResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: '+' + fmt(gold), white: true,
+  if (show) requestAnimationFrame(() => panelResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: '+' + fmt(gold), white: true,
     line: '', sub: `${kills} kills.` }));
   }
   if (S.farm && (fighting || !B.boss)) requestAnimationFrame(() => startBoss(S.boss));   // pick the hunt back up
