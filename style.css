@@ -174,3 +174,7 @@ button { font: inherit; color: inherit; }
 .dev-row .label { flex-basis: 100%; }
 .dev-row .go { font: 900 12px/1 var(--ui); letter-spacing: .06em; padding: 0 12px; }
 .dev-row .go[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* Map fixes: locked bosses as silhouettes like locked islands, best-zone chip, Close in thumb reach */
+.zone.locked .boss-art { filter: brightness(0); opacity: .12; }
+.closefoot { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); display: block; margin: 0 10px 10px auto; background: var(--paper); }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1d24">
 <title>One More Mob</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main class="page" id="page">
@@ -64,7 +64,7 @@
   <dialog class="map" id="map" aria-labelledby="map-head">
     <header class="map-top">
       <h2 id="map-head" tabindex="-1" autofocus>Map</h2>
-      <button class="wipe" id="map-close">Close</button>
+      <button class="mapbtn" id="map-close">Close</button>
       <div class="multi map-tabs" role="group" aria-label="Map view">
         <button data-tab="zones" aria-pressed="true">Zones</button>
         <button data-tab="bosses" aria-pressed="false">Bosses</button>
@@ -81,12 +81,12 @@
     <header class="map-top">
       <h2 id="items-head" tabindex="-1" autofocus>Items</h2>
       <span class="label" id="items-gold"></span>
-      <button class="wipe" id="items-close">Close</button>
+      <button class="mapbtn" id="items-close">Close</button>
     </header>
     <div class="zones" id="item-list"></div>
   </dialog>
 </main>
 
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

@@ -221,8 +221,8 @@ function fxSpr(ctx, n, cx, cy, size, rot = 0) {   // paper body, ink rim: reads 
 }
 
 // A sprite in one colour with a 1px ink outline, like the island tiles
-function rimmed(ctx, tile, x, y, z, col, flip = false) {
-  for (const [dx, dy] of [[-z, 0], [z, 0], [0, -z], [0, z]]) spr(ctx, tile, x + dx, y + dy, z, INK, flip);
+function rimmed(ctx, tile, x, y, z, col, flip = false, rim = INK) {   // rim: bone on a dark card
+  for (const [dx, dy] of [[-z, 0], [z, 0], [0, -z], [0, z]]) spr(ctx, tile, x + dx, y + dy, z, rim, flip);
   spr(ctx, tile, x, y, z, col, flip);
 }
 // Hero: a knight with sword and shield. pose 0..1 = lunge
@@ -241,12 +241,12 @@ function drawHero(ctx, x, y, s, pose, t, hurt) {
 const MOBS = [[29, 6], [27, 8], [24, 8], [31, 7], [24, 9], [26, 6], [24, 6], [26, 7], [28, 8], [28, 6],
               [25, 9], [27, 6], [28, 7], [28, 0], [23, 9], [25, 8], [26, 3], [31, 9], [29, 3], [25, 5]];
 const CROWN = [43, 2];
-function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
+function drawMob(ctx, x, y, s, f, t, hit, dead, boss, rim = INK) {
   const z = zoom(s * (boss ? 1.5 : 1)), zc = Math.max(2, Math.round(z / 2)), hop = Math.sin(t * 2.6 + f) > 0.7 ? z : 0, mx = x + (hit ? 7 : 0);
   ctx.save();
   if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
-  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, mix(ZONE_COL[f % ZONE_COL.length][0], INK, 0.45), true);   // ink rim keeps a pack readable where sprites overlap
-  if (boss) rimmed(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc, GOLD);
+  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, mix(ZONE_COL[f % ZONE_COL.length][0], INK, 0.45), true, rim);   // ink rim keeps a pack readable where sprites overlap
+  if (boss) rimmed(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc, GOLD, false, rim);
   ctx.restore();
 }
 
@@ -527,6 +527,7 @@ function card(cls, num, title, state, rows) {
 function renderMap() {
   $('map-you').textContent = `ATK ${fmt(heroAtk())} · HP ${fmt(heroHp())} · ${fmt(goldPerSec(S.field))} gold/s`;
   $('zones').innerHTML = ''; $('bosses').innerHTML = '';
+  let best = 0; for (let f = 1; f <= S.open; f++) if (goldPerSec(f) > goldPerSec(best)) best = f;   // most gold/s at current gear
   for (let f = 0; f < Math.max(FIELDS.length, S.open + 2); f++) {
     const st = f === S.field ? 'here' : f <= S.open ? 'open' : 'locked';
     const li = card(st, `Zone ${f + 1}`, fieldName(f), st === 'here' ? 'Here' : st === 'open' ? 'Open' : 'Locked',
@@ -535,6 +536,7 @@ function renderMap() {
     li.insertBefore(isle, li.children[1]);
     const swings = Math.ceil(mobHp(f) / avgHit());
     li.append(el('p', 'read', f === S.open + 1 ? `Unlocks at ${BAL.unlockKills} kills in Zone ${S.open + 1}.` : `${swings} swing${swings > 1 ? 's' : ''} per kill. ${packRead(f)} ~${fmt(goldPerSec(f))} gold/s.`));
+    if (f === best) li.lastChild.prepend(el('span', 'verdict', 'Best gold/s'), ' ');
     if (st === 'open') { const go = el('button', 'go primary', 'Go'); go.disabled = !!B.boss; go.onclick = () => travel(f); li.append(go); }
     $('zones').append(li);
   }
@@ -545,7 +547,7 @@ function renderMap() {
        ['Drop', `${pct(dropChance(b))} per kill`, `${tierName(b + 1)} Blade or Coat`],
        ['Stats', `${pct(BAL.statChance)} per kill`, `${fmt(statPts(b))} stat points`]]);
     const art = el('canvas', 'boss-art'); art.setAttribute('aria-hidden', 'true'); li.insertBefore(art, li.children[1]);
-    art.width = art.height = 192; const c = art.getContext('2d'); c.scale(2, 2); drawMob(c, 48, 92, 0.35, b, 0, false, 0, true);   // fixed size: the list may be hidden when drawn
+    art.width = art.height = 192; const c = art.getContext('2d'); c.scale(2, 2); drawMob(c, 48, 92, 0.35, b, 0, false, 0, true, st === 'here' ? PAPER : INK);   // fixed size: the list may be hidden when drawn
     const win = canWin(b), read = el('p', `read ${win ? 'win' : 'lose'}`);
     read.append(el('span', 'verdict', win ? 'Win' : 'Lose'), ' ', fightRead(b).replace(/^(Win|Lose):? ?/, ''));
     li.append(read);
@@ -563,7 +565,11 @@ function travel(f) {
   mapDlg.close(); say(`Travelled to Zone ${f + 1}.`); save(); render();
 }
 const mapDlg = $('map');
-$('map-open').addEventListener('click', () => { renderMap(); mapDlg.showModal(); });
+$('map-open').addEventListener('click', () => {
+  renderMap(); mapDlg.showModal();
+  const tab = [...document.querySelectorAll('.map-tabs button')].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.tab || 'zones';
+  $(tab).querySelector('.here')?.scrollIntoView({ block: 'center' });   // the road is long: start where you are
+});
 $('map-close').addEventListener('click', () => mapDlg.close());
 const mapTabs = document.querySelectorAll('.map-tabs button');
 mapTabs.forEach(b => b.addEventListener('click', () => {
@@ -666,6 +672,8 @@ function renderItems() {
 const itemsDlg = $('items');
 $('items-open')?.addEventListener('click', () => { S.bagNew = false; renderItems(); itemsDlg.showModal(); render(); });
 $('items-close')?.addEventListener('click', () => itemsDlg.close());
+// A second Close at the foot of each page, in thumb reach
+for (const d of [mapDlg, itemsDlg]) if (d) { const b = el('button', 'mapbtn closefoot', 'Close'); b.onclick = () => d.close(); d.append(b); }
 
 // Tap = one attempt. Hold = keep attempting until released, out of gold, or maxed.
 let holdT = 0;
