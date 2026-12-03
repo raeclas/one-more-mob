@@ -98,8 +98,18 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 
 // ---------- Ink drawing ----------
-const INK = '#0c0c0c', PAPER = '#f3f3f0';
-const ACCENT = INK; // colour knob, see --accent
+const INK = '#2a1d24', PAPER = '#ece4d6';   // plum outline of the island tiles, bone paper
+const ACCENT = '#c8692c', GOLD = '#e0a020', BLOOD = '#b02020', LEAF = '#60a020';
+const HERO_COL = '#f6f0e4';   // bone hero: reads on every zone's sky
+// Per zone (FIELDS order): [main, ground], sampled from that zone's island art. Sky and backdrop are mixed from main.
+const ZONE_COL = [['#c07030', '#503020'], ['#4090c0', '#602020'], ['#907050', '#605030'], ['#80c030', '#a05020'], ['#b02020', '#401050'],
+  ['#b08040', '#503020'], ['#4090c0', '#2050a0'], ['#80c030', '#602020'], ['#70d0e0', '#2050a0'], ['#b08060', '#805030'],
+  ['#c09000', '#602020'], ['#d0a0a0', '#805030'], ['#307020', '#104030'], ['#d0c0b0', '#805030'], ['#b02020', '#401050'],
+  ['#b08060', '#805030'], ['#70d0e0', '#102090'], ['#907050', '#503020'], ['#4090c0', '#2050a0'], ['#702030', '#401050']];
+function mix(a, b, t) {   // hex colours, t = share of b
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 function fitCanvas(c) {
   const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
@@ -180,15 +190,15 @@ function tally(ctx, n, x, y, color) {
 
 // Backdrop per field, in screentone on the white sky, cycling motifs
 function backdrop(ctx, w, h, ground, f, t) {
-  const k = f % FIELDS.length, m = k % 4;
-  ctx.save(); ctx.fillStyle = tone(ctx, INK, 5);
+  const k = f % FIELDS.length, m = k % 4, zc = ZONE_COL[k % ZONE_COL.length];
+  ctx.save(); ctx.fillStyle = mix(zc[0], PAPER, 0.3);
   if (m === 0) { ctx.beginPath(); ctx.arc(w * 0.74, h * 0.3, h * 0.2, 0, 7); ctx.fill(); }                           // moon disc in tone
   if (m === 1) { for (let i = 0; i < 5; i++) ctx.fillRect(w * (0.08 + i * 0.2), ground - h * (0.36 + wob(i + k, 0.1)), w * 0.05, h); } // pillars
   if (m === 2) { ctx.beginPath(); ctx.moveTo(0, ground); for (let i = 0; i <= 8; i++) ctx.lineTo(w * i / 8, ground - h * (0.12 + Math.abs(wob(i + k, 0.16)))); ctx.lineTo(w, ground); ctx.fill(); } // ridgeline
   if (m === 3) { ctx.fillRect(w * 0.6, ground - h * 0.55, w * 0.08, h); ctx.fillRect(w * 0.52, ground - h * 0.58, w * 0.24, h * 0.04); } // a tower
   ctx.restore();
   // rain on the rain temple and drowned steps
-  if (k === 1 || k === 6) { ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; for (let i = 0; i < 40; i++) { const x = ((i * 53 + t * 260) % (w + 40)) - 20, y = ((i * 97 + t * 520) % ground); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); } ctx.restore(); }
+  if (k === 1 || k === 6) { ctx.save(); ctx.strokeStyle = mix(zc[0], INK, 0.3); ctx.lineWidth = 1; for (let i = 0; i < 40; i++) { const x = ((i * 53 + t * 260) % (w + 40)) - 20, y = ((i * 97 + t * 520) % ground); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); } ctx.restore(); }
 }
 
 // Sprites: Kenney 1-Bit Pack (CC0), 16px tiles in a 49x22 sheet, tinted to ink and to paper once loaded.
@@ -197,21 +207,25 @@ const SPR = {};
 for (const [key, src] of [['sheet', 'assets/1bit.png'], ['fx', 'assets/fx.png']]) {
   const im = new Image();
   im.onload = () => {
-    SPR[key] = {};
-    for (const col of [INK, PAPER]) {
-      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height;
-      x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
-      SPR[key][col] = c;
-    }
+    SPR[key] = {}; SPR[key].src = im;
+    for (const col of [INK, PAPER]) tint(key, col);
     if (SPR.sheet && SPR.fx) render();   // gear cards only redraw on render
   };
   im.src = src;
+}
+function tint(key, col) {   // the sheet recoloured to one colour, made once per colour
+  if (!SPR[key][col]) {
+    const im = SPR[key].src, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height;
+    x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+    SPR[key][col] = c;
+  }
+  return SPR[key][col];
 }
 const zoom = s => Math.max(2, Math.round(s * 6));   // whole-pixel zoom keeps the 1-bit edges sharp
 function spr(ctx, [c, r], x, y, z, col = INK, flip = false) {   // x,y = bottom centre
   if (!SPR.sheet) return;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
-  ctx.drawImage(SPR.sheet[col], c * 16, r * 16, 16, 16, -8 * z, -16 * z, 16 * z, 16 * z); ctx.restore();
+  ctx.drawImage(tint('sheet', col), c * 16, r * 16, 16, 16, -8 * z, -16 * z, 16 * z, 16 * z); ctx.restore();
 }
 const FX = { slash: 0, scratch: 1, star: 2, dirt: 3, ring: 4 };
 function fxSpr(ctx, n, cx, cy, size, rot = 0) {   // paper body, ink rim: reads on the paper sky and on a black mob
@@ -222,11 +236,16 @@ function fxSpr(ctx, n, cx, cy, size, rot = 0) {   // paper body, ink rim: reads 
   ctx.drawImage(SPR.fx[PAPER], sx, 0, 32, 32, -size / 2, -size / 2, size, size); ctx.restore();
 }
 
+// A sprite in one colour with a 1px ink outline, like the island tiles
+function rimmed(ctx, tile, x, y, z, col, flip = false) {
+  for (const [dx, dy] of [[-z, 0], [z, 0], [0, -z], [0, z]]) spr(ctx, tile, x + dx, y + dy, z, INK, flip);
+  spr(ctx, tile, x, y, z, col, flip);
+}
 // Hero: a knight with sword and shield. pose 0..1 = lunge
 const HERO = [27, 0];
 function drawHero(ctx, x, y, s, pose, t, hurt) {
   const z = zoom(s), hop = pose ? 0 : Math.sin(t * 2.4) > 0.6 ? z : 0;
-  spr(ctx, HERO, x + pose * 34 * s, y - hop, z, hurt ? PAPER : INK);
+  if (hurt) spr(ctx, HERO, x + pose * 34 * s, y - hop, z, PAPER); else rimmed(ctx, HERO, x + pose * 34 * s, y - hop, z, HERO_COL);
 }
 
 // Mobs: one sprite per zone (index = zone, same order as FIELDS), flipped to face the hero. Bosses: same sprite, 1.5x, crowned.
@@ -237,21 +256,23 @@ function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
   const z = zoom(s * (boss ? 1.5 : 1)), zc = Math.max(2, Math.round(z / 2)), hop = Math.sin(t * 2.6 + f) > 0.7 ? z : 0, mx = x + (hit ? 7 : 0);
   ctx.save();
   if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
-  for (const [dx, dy] of [[-z, 0], [z, 0], [0, -z]]) spr(ctx, MOBS[f % MOBS.length], mx + dx, y - hop + dy, z, PAPER, true);   // paper rim keeps a pack readable where sprites overlap
-  spr(ctx, MOBS[f % MOBS.length], mx, y - hop, z, INK, true);
-  if (boss) spr(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc);
+  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, mix(ZONE_COL[f % ZONE_COL.length][1], INK, 0.2), true);   // ink rim keeps a pack readable where sprites overlap
+  if (boss) rimmed(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc, GOLD);
   ctx.restore();
 }
 
 // Gear art: a sprite per tier (20 blades; coats cycle through 6 armours). inv = drawn on the black selected panel.
 const BLADES = [[32, 6], [33, 6], [34, 6], [35, 6], [36, 6], [32, 7], [33, 7], [34, 7], [35, 7], [36, 7],
                 [32, 8], [33, 8], [34, 8], [35, 8], [36, 8], [32, 9], [33, 9], [34, 9], [35, 9], [36, 9]];
+// One colour per gear tier: rust, iron, tempered blue, black steel, moonsteel, ash, storm, void, starfall, crowned gold... then cycles
+const TIER_COL = ['#a05020', '#9a9aa4', '#4090c0', '#4a3a50', '#b8e8f8', '#b0a090', '#70d0e0', '#702090', '#f0d070', '#e0a020',
+                  '#80c030', '#d0a0a0', '#c07030', '#2050a0', '#b02020', '#e0e0c0', '#307020', '#c09000', '#70d0e0', '#f0f0f0'];
 const COATS = [[33, 1], [34, 1], [35, 1], [36, 1], [37, 1], [38, 1]];
 function drawGear(ctx, w, h, key, it, fails, inv) {
   const fg = inv ? PAPER : INK, n = it.plus, z = Math.max(2, Math.floor(Math.min(w, h) / 22));
   ctx.clearRect(0, 0, w, h);
   const set = key === 'weapon' ? BLADES : COATS;
-  spr(ctx, set[it.tier % set.length], w / 2, h / 2 + 8 * z, z, fg);
+  rimmed(ctx, set[it.tier % set.length], w / 2, h / 2 + 8 * z, z, TIER_COL[it.tier % TIER_COL.length]);
   // level numeral, large and set in the title face
   ctx.font = `800 30px ${TITLE}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = fg;
   ctx.fillText('+' + n, w - 10, 0);
@@ -392,10 +413,11 @@ function drawBattle() {
   const [ctx, w, h] = fitCanvas(battle);
   ctx.save();
   if (B.shakeT && !reduceMotion) ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
-  const ground = h * 0.74;
-  ctx.fillStyle = PAPER; ctx.fillRect(-10, -10, w + 20, ground + 10);
+  const ground = h * 0.74, zc = ZONE_COL[S.field % ZONE_COL.length];
+  ctx.fillStyle = mix(zc[0], PAPER, 0.55); ctx.fillRect(-10, -10, w + 20, ground + 10);
   backdrop(ctx, w, h, ground, S.field, B.t);
-  ctx.fillStyle = INK; ctx.fillRect(-10, ground, w + 20, h - ground + 10);          // black ground slab
+  ctx.fillStyle = zc[1]; ctx.fillRect(-10, ground, w + 20, h - ground + 10);          // ground slab in the island's dark tone
+  ctx.fillStyle = INK; ctx.fillRect(-10, ground, w + 20, 2);
 
   // lunge speedlines behind the hero
   if (B.pose > 0.4) { ctx.save(); ctx.globalAlpha = (B.pose - 0.4) * 1.5; ctx.fillStyle = INK; for (let i = 0; i < 12; i++) { const yy = h * 0.22 + i * h * 0.04; ctx.fillRect(w * 0.02, yy, w * (0.18 + wob(i, 0.08)), 1.2); } ctx.restore(); }
@@ -423,7 +445,7 @@ function drawBattle() {
       else fxSpr(ctx, 'slash', w * 0.72, cy, k * 1.6, 0.2 + f.a * 0.6);
     }
     if (f.kind === 'num') numText(ctx, f.text, f.x * w, f.y * h - p * 26, f.crit ? 34 : 20, f.hurt ? PAPER : INK, f.hurt ? INK : PAPER, f.crit ? -0.08 : 0);
-    if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 22 + 30, 15, PAPER, INK, 0, UI);
+    if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 22 + 30, 15, GOLD, INK, 0, UI);
     if (f.kind === 'balloon') { ctx.globalAlpha = 1; const a = p > 0.8 ? (1 - p) / 0.2 : 1, hero = f.who === 'hero'; balloon(ctx, f.text, (hero ? 0.32 : 0.62) * w, h * 0.17, (hero ? 0.28 : 0.7) * w, h * 0.33, a); }
     ctx.globalAlpha = 1;
   }
@@ -432,8 +454,9 @@ function drawBattle() {
   if (B.invertT && !reduceMotion) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
 }
 function gauge(ctx, x, y, w, v, side, name, val) {
-  ctx.fillStyle = INK; ctx.fillRect(x, y, w, 1);
-  const fw = w * v; ctx.fillRect(side === 'right' ? x + w - fw : x, y - 3, fw, 6);
+  ctx.fillStyle = INK; ctx.fillRect(x, y - 4, w, 8);
+  const fw = (w - 2) * v; ctx.fillStyle = side === 'right' ? BLOOD : LEAF; ctx.fillRect(side === 'right' ? x + w - 1 - fw : x + 1, y - 3, fw, 6);
+  ctx.fillStyle = INK;
   ctx.font = `900 11.5px ${UI}`; ctx.textBaseline = 'top'; ctx.textAlign = side;
   ctx.fillText(`${name.toUpperCase()}  ${val}`, side === 'right' ? x + w : x, y + 8);
 }

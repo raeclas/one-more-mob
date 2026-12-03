@@ -4,9 +4,10 @@
 @font-face { font-family: "Zen Kaku Gothic New"; font-weight: 900; font-display: swap; src: url("assets/fonts/zen-kaku-gothic-new-900-latin.woff2") format("woff2"); }
 
 :root {
-  --ink: #0c0c0c;
-  --paper: #f3f3f0;
-  --accent: var(--ink);   /* single colour knob, undecided: ink for now */
+  --ink: #2a1d24;      /* plum outline of the island tiles */
+  --paper: #ece4d6;    /* bone */
+  --accent: #c8692c;   /* lantern ember: the gamble */
+  --gold: #b0780c;
   --gutter: 10px;
   --frame: 2px;
   --title: "Shippori Mincho B1", "Yu Mincho", serif;
@@ -41,7 +42,7 @@ button { font: inherit; color: inherit; }
 .titleline h1 { margin: 0; font: 800 22px/1.1 var(--title); letter-spacing: .01em; }
 .titleline h1 #chapter { font: 900 11.5px/1 var(--ui); letter-spacing: .14em; margin-left: 8px; vertical-align: 3px; }
 .goldline { text-align: right; white-space: nowrap; }
-.goldline b { font: 800 22px/1 var(--title); font-variant-numeric: tabular-nums; margin-left: 6px; }
+.goldline b { color: var(--gold); font: 800 22px/1 var(--title); font-variant-numeric: tabular-nums; margin-left: 6px; }
 
 /* Gear: selected panel inverts to black */
 .gear { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
@@ -78,7 +79,7 @@ button { font: inherit; color: inherit; }
 
 /* Actions */
 .actions { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--gutter); }
-.act { border: var(--frame) solid var(--ink); background: var(--ink); color: var(--paper); padding: 10px 12px; min-height: 66px; cursor: pointer; text-align: left; display: grid; align-content: center; gap: 3px; }
+.act { border: var(--frame) solid var(--ink); background: var(--accent); color: var(--paper); padding: 10px 12px; min-height: 66px; cursor: pointer; text-align: left; display: grid; align-content: center; gap: 3px; }
 .act b { font: 800 24px/1 var(--title); letter-spacing: .02em; }
 .act span { font: 500 12px/1.2 var(--ui); }
 .act.boss { background: var(--paper); color: var(--ink); border-width: 3px; }
