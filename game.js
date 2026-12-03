@@ -133,7 +133,7 @@ const tones = {};
 const wob = (i, a = 1) => Math.sin(i * 12.9898 + 4.1) * a;
 const UI = '"Zen Kaku Gothic New", sans-serif', TITLE = '"Shippori Mincho B1", serif';
 
-// A tapered stroke: thick in the middle, needle at both ends
+// Canvas numeral: Mincho with a counter-colour stroke
 function numText(ctx, text, x, y, size, fill, edge, rot = 0, font = TITLE) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   ctx.font = `800 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'miter';
@@ -212,7 +212,7 @@ function spr(ctx, [c, r], x, y, z, col = INK, flip = false) {   // x,y = bottom 
   ctx.drawImage(tint('sheet', col), c * 16, r * 16, 16, 16, -8 * z, -16 * z, 16 * z, 16 * z); ctx.restore();
 }
 const FX = { slash: 0, scratch: 1, star: 2, dirt: 3, ring: 4 };
-function fxSpr(ctx, n, cx, cy, size, rot = 0) {   // paper body, ink rim: reads on the paper sky and on a black mob
+function fxSpr(ctx, n, cx, cy, size, rot = 0) {   // paper body, ink rim: reads on any zone sky and on a dark mob
   if (!SPR.fx) return;
   const o = size / 32, sx = FX[n] * 32;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(cx, cy); ctx.rotate(rot);
@@ -250,7 +250,7 @@ function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
   ctx.restore();
 }
 
-// Gear art: a sprite per tier (20 blades; coats cycle through 6 armours). inv = drawn on the black selected panel.
+// Gear art: a sprite per tier (20 blades; coats cycle through 6 armours). inv = draw the numeral and tally in paper (for a dark card).
 const BLADES = [[32, 6], [33, 6], [34, 6], [35, 6], [36, 6], [32, 7], [33, 7], [34, 7], [35, 7], [36, 7],
                 [32, 8], [33, 8], [34, 8], [35, 8], [36, 8], [32, 9], [33, 9], [34, 9], [35, 9], [36, 9]];
 // One colour per gear tier: rust, iron, tempered blue, black steel, moonsteel, ash, storm, void, starfall, crowned gold... then cycles
@@ -442,7 +442,7 @@ function drawBattle() {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
-  // crit / jackpot: the whole panel inverts for a frame
+  // crit / jackpot: the whole panel washes gold for a frame
   if (B.invertT && !reduceMotion) { ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = GOLD; ctx.fillRect(0, 0, w, h); ctx.restore(); }
 }
 function gauge(ctx, x, y, w, v, side, name, val) {

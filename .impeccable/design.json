@@ -1,279 +1,335 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T21:45:00+00:00",
+  "generatedAt": "2026-12-03T14:00:39+00:00",
   "title": "Design System: One More Mob",
   "extensions": {
     "colorMeta": {
       "ink": {
         "role": "neutral",
-        "displayName": "Ink",
-        "canonical": "#0c0c0c",
+        "displayName": "Plum Ink",
+        "canonical": "#2a1d24",
         "tonalRamp": [
-          "#262625",
-          "#3f3f3f",
-          "#595958",
-          "#737371",
-          "#8c8c8b",
-          "#a6a6a4",
-          "#c0c0bd",
-          "#d9d9d7"
+          "#2a2227",
+          "#4c3b44",
+          "#705162",
+          "#94677f",
+          "#ab8b9c",
+          "#c2aeb9",
+          "#dad1d5",
+          "#f3f1f2"
         ]
       },
       "paper": {
         "role": "neutral",
-        "displayName": "Paper",
-        "canonical": "#f3f3f0",
+        "displayName": "Bone Paper",
+        "canonical": "#ece4d6",
         "tonalRamp": [
-          "#262625",
-          "#3f3f3f",
-          "#595958",
-          "#737371",
-          "#8c8c8b",
-          "#a6a6a4",
-          "#c0c0bd",
-          "#d9d9d7"
+          "#2e281e",
+          "#554832",
+          "#7f6942",
+          "#ab8a50",
+          "#bba47b",
+          "#cbbda5",
+          "#ded8cc",
+          "#f4f3f0"
         ]
       },
-      "accent": {
+      "ember": {
         "role": "primary",
-        "displayName": "Accent (reserved)",
-        "canonical": "#0c0c0c",
-        "aliasOf": "ink",
-        "note": "Single colour knob: CSS --accent, JS ACCENT. Currently ink; the user picks the hue later. Not yet consumed."
+        "displayName": "Lantern Ember",
+        "canonical": "#d47634",
+        "tonalRamp": [
+          "#352418",
+          "#633e24",
+          "#96572b",
+          "#cf6f2d",
+          "#d49162",
+          "#dab296",
+          "#e5d2c5",
+          "#f6f2ee"
+        ],
+        "note": "CSS --accent, JS ACCENT. Go and gamble only."
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Reward Gold",
+        "canonical": "#e0a020",
+        "tonalRamp": [
+          "#372c15",
+          "#68501f",
+          "#9f7522",
+          "#dc9d1f",
+          "#ddb159",
+          "#dfc591",
+          "#e8dbc2",
+          "#f7f4ee"
+        ]
+      },
+      "blood": {
+        "role": "tertiary",
+        "displayName": "Wound Red",
+        "canonical": "#e05040",
+        "tonalRamp": [
+          "#361916",
+          "#662821",
+          "#9c3125",
+          "#d73624",
+          "#da685c",
+          "#de9a92",
+          "#e7c7c3",
+          "#f6efee"
+        ]
+      },
+      "leaf": {
+        "role": "tertiary",
+        "displayName": "Field Green",
+        "canonical": "#80c030",
+        "tonalRamp": [
+          "#283419",
+          "#476026",
+          "#66922f",
+          "#86c833",
+          "#a1cf66",
+          "#bbd799",
+          "#d7e4c6",
+          "#f3f6ef"
+        ]
+      },
+      "hero-bone": {
+        "role": "neutral",
+        "displayName": "Hero Bone",
+        "canonical": "#f6f0e4",
+        "tonalRamp": [
+          "#312a1b",
+          "#5c4b2b",
+          "#8a6e37",
+          "#bc923f",
+          "#c6a96f",
+          "#d2c19e",
+          "#e2d9c9",
+          "#f5f3ef"
+        ]
       }
     },
     "typographyMeta": {
-      "splash-odds": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "display",
-        "purpose": "Held odds on the splash page."
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Result word on a gear card."
       },
-      "splash-word": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "display",
-        "purpose": "Verdict: +N, Not yet, Severed, Fallen."
+      "stamp-big": {
+        "displayName": "Stamp big",
+        "purpose": "Long shots, milestones, battle-panel results."
       },
       "odds": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "numeral",
-        "purpose": "Gear panel percentage."
+        "displayName": "Odds",
+        "purpose": "Percentage on each gear card."
       },
       "action": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "headline",
-        "purpose": "ATTEMPT and BOSS words."
+        "displayName": "Action",
+        "purpose": "Attempt and Boss words."
       },
       "title": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "headline",
-        "purpose": "Field name and gold numeral (tabular)."
+        "displayName": "Title",
+        "purpose": "Zone name, gold numeral, page headings."
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "Map card and item names."
       },
       "gear-name": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "title",
-        "purpose": "Gear panel name."
-      },
-      "verse": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "body",
-        "purpose": "Splash verse line, max 24ch."
-      },
-      "caption": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "body",
-        "purpose": "Splash corner caption, canvas balloons."
+        "displayName": "Gear name",
+        "purpose": "Gear card names, Go and Forge buttons."
       },
       "narration": {
-        "family": "Shippori Mincho B1, Yu Mincho, serif",
-        "role": "body",
-        "purpose": "Battle panel narration."
+        "displayName": "Narration",
+        "purpose": "Battle caption and Map reads."
       },
       "body": {
-        "family": "Zen Kaku Gothic New, Yu Gothic, sans-serif",
-        "role": "body",
-        "purpose": "Base UI text."
+        "displayName": "Body",
+        "purpose": "Default text."
       },
       "sub": {
-        "family": "Zen Kaku Gothic New, Yu Gothic, sans-serif",
-        "role": "label",
-        "purpose": "Action sub-lines, cost, splash sub-line."
+        "displayName": "Sub",
+        "purpose": "Action sub-lines, cost, odds lines."
       },
       "label": {
-        "family": "Zen Kaku Gothic New, Yu Gothic, sans-serif",
-        "role": "label",
-        "purpose": "Uppercase tracked labels: chapter, GOLD, stats, HP gauges, Wipe save."
+        "displayName": "Label",
+        "purpose": "Uppercase tracked labels, chips, nav."
       },
       "toggle": {
-        "family": "Zen Kaku Gothic New, Yu Gothic, sans-serif",
-        "role": "label",
-        "purpose": "x1 / x10 cells."
+        "displayName": "Toggle",
+        "purpose": "x1 / x10 cells and Map tabs."
       }
     },
-    "fonts": [
-      {
-        "family": "Shippori Mincho B1",
-        "weight": 500,
-        "src": "assets/fonts/shippori-mincho-b1-500-latin.woff2"
-      },
-      {
-        "family": "Shippori Mincho B1",
-        "weight": 800,
-        "src": "assets/fonts/shippori-mincho-b1-800-latin.woff2"
-      },
-      {
-        "family": "Zen Kaku Gothic New",
-        "weight": 500,
-        "src": "assets/fonts/zen-kaku-gothic-new-500-latin.woff2"
-      },
-      {
-        "family": "Zen Kaku Gothic New",
-        "weight": 900,
-        "src": "assets/fonts/zen-kaku-gothic-new-900-latin.woff2"
-      }
-    ],
     "shadows": [
       {
+        "name": "selected-ring",
+        "value": "inset 0 0 0 3px #2a1d24",
+        "purpose": "Selected gear card."
+      },
+      {
+        "name": "held-bar",
+        "value": "inset 0 -6px 0 #2a1d24",
+        "purpose": "Attempt while repeating on hold."
+      },
+      {
+        "name": "new-bar",
+        "value": "inset 0 -4px 0 #2a1d24",
+        "purpose": "Items button when something new landed."
+      },
+      {
         "name": "focus-halo",
-        "value": "0 0 0 6px #f3f3f0",
-        "purpose": "Paper halo behind the 3px ink focus outline so focus reads on ink surfaces. Not elevation."
+        "value": "0 0 0 6px #ece4d6",
+        "purpose": "Paper halo behind the 3px ink focus outline."
       }
     ],
     "motion": [
       {
-        "name": "splash-hold",
-        "value": "900ms (320ms at certain odds, 200ms reduced)",
-        "purpose": "Odds held in silence before the cut."
+        "name": "stamp-in",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Stamp scales 1.6x to 1x; 0.9s normal, 1.8s big, 2.8s battle panel."
       },
       {
-        "name": "verdict-cut",
-        "value": "420ms cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "Win word opens from a slit; lose word wipes in on a diagonal clip. Off under reduced motion."
+        "name": "shake",
+        "value": "0.3s ease-out",
+        "purpose": "Card shake on a failed stamp."
       },
       {
-        "name": "splash-fade",
-        "value": "100ms in, 140ms out, ease-out",
-        "purpose": "Splash enter and exit."
+        "name": "flash",
+        "value": "0.26s ease-out",
+        "purpose": "Gold page flash on a big win."
       },
       {
-        "name": "win-flash",
-        "value": "220ms ease-out filter invert",
-        "purpose": "Page inverts once on a win. Off under reduced motion."
-      },
-      {
-        "name": "panel-invert",
-        "value": "70ms crit, 120ms jackpot",
-        "purpose": "Battle canvas inverts. Off under reduced motion."
-      },
-      {
-        "name": "splash-close",
-        "value": "1700ms attempt, 2800ms boss/offline",
-        "purpose": "Auto-dismiss; tap dismisses sooner."
+        "name": "hold-repeat",
+        "value": "600ms delay, 420ms per attempt",
+        "purpose": "Hold Attempt to repeat."
       }
     ],
     "breakpoints": [
       {
-        "name": "page-max",
-        "value": "480px"
+        "name": "column",
+        "value": "480px",
+        "note": "Single column, max width; no other breakpoints."
       }
-    ],
-    "assets": {
-      "rasters": [],
-      "note": "All art is canvas-drawn at runtime."
-    }
+    ]
   },
   "components": [
     {
       "name": "Attempt Button",
       "kind": "button",
       "refersTo": "button-attempt",
-      "description": "Primary thumb-zone action: ink block, paper lettering, Mincho word with Zen sub-line.",
-      "html": "<button class=\"act\"><b>Attempt</b><span>Blade · 100% · 40 g</span></button>",
-      "css": ".act{border:2px solid #0c0c0c;background:#0c0c0c;color:#f3f3f0;padding:10px 12px;min-height:66px;display:grid;align-content:center;gap:3px;text-align:left}.act b{font:800 24px/1 'Shippori Mincho B1',serif;letter-spacing:.02em}.act span{font:500 12px/1.2 'Zen Kaku Gothic New',sans-serif}"
+      "description": "The gamble: ember block in the thumb zone.",
+      "html": "<button class=\"ds-act\"><b>Attempt</b><span>Blade · 1.5% · 40 g</span></button>",
+      "css": ".ds-act { display: grid; gap: 3px; text-align: left; min-height: 66px; min-width: 200px; padding: 10px 12px; border: 2px solid var(--ink, #2a1d24); border-radius: 0; background: var(--accent, #d47634); color: var(--ink, #2a1d24); cursor: pointer; } .ds-act b { font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 24px; line-height: 1; letter-spacing: .02em; } .ds-act span { font: 500 12px/1.2 'Zen Kaku Gothic New', sans-serif; } .ds-act:active { transform: translateY(2px); } .ds-act:focus-visible { outline: 3px solid var(--ink, #2a1d24); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper, #ece4d6); }"
     },
     {
       "name": "Boss Button",
       "kind": "button",
       "refersTo": "button-boss",
-      "description": "Secondary action: paper block, 3px ink frame.",
-      "html": "<button class=\"act boss\"><b>Boss</b><span>The Gravekeeper</span></button>",
-      "css": ".act.boss{background:#f3f3f0;color:#0c0c0c;border-width:3px}"
+      "description": "Second action: paper block, WIN chip when beatable.",
+      "html": "<button class=\"ds-act ds-boss\"><b>Boss</b><span><i class=\"ds-chip\">Win</i> The Gravekeeper · ~18s</span></button>",
+      "css": ".ds-act { display: grid; gap: 3px; text-align: left; min-height: 66px; min-width: 160px; padding: 10px 12px; border: 2px solid var(--ink, #2a1d24); border-radius: 0; background: var(--paper, #ece4d6); color: var(--ink, #2a1d24); cursor: pointer; } .ds-act b { font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 24px; line-height: 1; } .ds-act span { font: 500 12px/1.2 'Zen Kaku Gothic New', sans-serif; } .ds-chip { font: 900 10.5px/1 'Zen Kaku Gothic New', sans-serif; font-style: normal; letter-spacing: .14em; text-transform: uppercase; padding: 2px 5px 1px; border: 1px solid var(--ink, #2a1d24); background: var(--accent, #d47634); } .ds-act:active { transform: translateY(2px); } .ds-act:focus-visible { outline: 3px solid var(--ink, #2a1d24); outline-offset: 3px; }"
     },
     {
-      "name": "Gear Panel",
-      "kind": "toggle-button",
-      "refersTo": "gear-panel",
-      "description": "Whole panel is the button; selected inverts to ink.",
-      "html": "<button class=\"panel\" aria-pressed=\"true\"><h2>Rusted Blade</h2><div class=\"stat\">ATK 10</div><div class=\"odds\"><span class=\"pct\">100%</span><span class=\"cost\">40 g / try</span></div></button>",
-      "css": ".panel{border:2px solid #0c0c0c;background:#f3f3f0;padding:10px 10px 12px;display:grid;gap:2px;text-align:left}.panel[aria-pressed=true]{background:#0c0c0c;color:#f3f3f0}"
+      "name": "Go / Forge Button",
+      "kind": "button",
+      "refersTo": "button-go",
+      "description": "Ember when worth pressing; paper or dashed otherwise.",
+      "html": "<span class=\"ds-row\"><button class=\"ds-go ds-primary\">Forge</button><button class=\"ds-go\">Fight</button><button class=\"ds-go ds-worse\">Equip</button></span>",
+      "css": ".ds-row { display: flex; gap: 6px; } .ds-go { min-height: 44px; padding: 0 16px; border: 2px solid var(--ink, #2a1d24); border-radius: 0; background: var(--paper, #ece4d6); color: var(--ink, #2a1d24); font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 16px; cursor: pointer; } .ds-primary { background: var(--accent, #d47634); } .ds-worse { border-style: dashed; } .ds-go:focus-visible { outline: 3px solid var(--ink, #2a1d24); outline-offset: 3px; }"
     },
     {
-      "name": "Multiplier Toggle",
-      "kind": "toggle",
+      "name": "Nav Button",
+      "kind": "nav",
+      "refersTo": "button-nav",
+      "description": "Items and Map; Items gets a bottom bar when something new landed.",
+      "html": "<span class=\"ds-row\"><button class=\"ds-nav ds-new\">Items 2</button><button class=\"ds-nav\">Map</button></span>",
+      "css": ".ds-row { display: flex; gap: 6px; } .ds-nav { min-height: 44px; min-width: 72px; border: 2px solid var(--ink, #2a1d24); border-radius: 0; background: var(--paper, #ece4d6); color: var(--ink, #2a1d24); font: 900 12px/1 'Zen Kaku Gothic New', sans-serif; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; } .ds-new { box-shadow: inset 0 -4px 0 var(--ink, #2a1d24); } .ds-nav:focus-visible { outline: 3px solid var(--ink, #2a1d24); outline-offset: 3px; }"
+    },
+    {
+      "name": "Toggle",
+      "kind": "chip",
       "refersTo": "toggle",
-      "description": "Borderless Zen cells; on state is a 3px ink underline.",
-      "html": "<button aria-pressed=\"true\">×1</button>",
-      "css": "button{min-height:44px;min-width:60px;border:0;background:none;font:900 13px/1 'Zen Kaku Gothic New',sans-serif;letter-spacing:.1em;border-bottom:3px solid transparent}button[aria-pressed=true]{border-bottom-color:#0c0c0c}"
+      "description": "x1 / x10 attempts per tap; underline marks the on state.",
+      "html": "<span class=\"ds-row\"><button class=\"ds-tg\" aria-pressed=\"true\">×1</button><button class=\"ds-tg\" aria-pressed=\"false\">×10</button></span>",
+      "css": ".ds-row { display: flex; gap: 4px; } .ds-tg { min-height: 44px; min-width: 60px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink, #2a1d24); font: 900 13px/1 'Zen Kaku Gothic New', sans-serif; letter-spacing: .1em; cursor: pointer; } .ds-tg[aria-pressed=true] { border-bottom-color: var(--ink, #2a1d24); } .ds-tg:hover { border-bottom-color: color-mix(in srgb, var(--ink, #2a1d24) 35%, transparent); }"
     },
     {
-      "name": "Narration Box",
-      "kind": "caption",
-      "refersTo": "narration-box",
-      "description": "Paper box flush to battle panel bottom-left, frame top and right only.",
-      "html": "<p class=\"narration\">Chapter 1. Your blade works on its own.</p>",
-      "css": ".narration{background:#f3f3f0;border:solid #0c0c0c;border-width:2px 2px 0 0;padding:6px 10px 7px;font:500 13.5px/1.4 'Shippori Mincho B1',serif;max-width:82%}"
+      "name": "Gear Card",
+      "kind": "card",
+      "refersTo": "gear-panel",
+      "description": "Whole card is the button; selected = 3px inset ring; a miss streak warms it with ember.",
+      "html": "<button class=\"ds-gear\" aria-pressed=\"true\" style=\"--heat:.45\"><b>Rusted Blade</b><em>+16</em><small>ATK 86 · 4 MISSES</small><span>1.5%</span></button>",
+      "css": ".ds-gear { position: relative; display: grid; gap: 2px; width: 170px; padding: 10px 10px 12px; text-align: left; border: 2px solid var(--ink, #2a1d24); border-radius: 0; color: var(--ink, #2a1d24); background: linear-gradient(to top, color-mix(in srgb, var(--accent, #d47634) calc(var(--heat, 0) * 55%), var(--paper, #ece4d6)), var(--paper, #ece4d6) calc(var(--heat, 0) * 90%)); cursor: pointer; } .ds-gear[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--ink, #2a1d24); } .ds-gear b { font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 16px; } .ds-gear em { position: absolute; top: 8px; right: 10px; font-style: normal; font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 30px; } .ds-gear small { margin-top: 40px; font: 900 11.5px/1.2 'Zen Kaku Gothic New', sans-serif; letter-spacing: .12em; } .ds-gear span { font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 26px; }"
+    },
+    {
+      "name": "Result Stamp",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Signature: the result word pressed onto the card over a tier-colour ray burst (win) or an ember slash (fail).",
+      "html": "<span class=\"ds-row\"><span class=\"ds-card\"><span class=\"ds-stamp ds-hit\">+17</span></span><span class=\"ds-card\"><span class=\"ds-stamp ds-miss\">Failed</span></span></span>",
+      "css": ".ds-row { display: flex; gap: 10px; } .ds-card { position: relative; overflow: hidden; width: 150px; height: 110px; border: 2px solid var(--ink, #2a1d24); background: var(--paper, #ece4d6); } .ds-stamp { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink, #2a1d24); font-family: var(--title, 'Shippori Mincho B1', serif); font-weight: 800; font-size: 46px; letter-spacing: -.02em; background: color-mix(in srgb, var(--paper, #ece4d6) 78%, transparent); text-shadow: 2px 0 var(--paper, #ece4d6), -2px 0 var(--paper, #ece4d6), 0 2px var(--paper, #ece4d6), 0 -2px var(--paper, #ece4d6); z-index: 0; } .ds-stamp::before { content: ''; position: absolute; inset: -40%; z-index: -1; } .ds-hit::before { background: repeating-conic-gradient(#a05020 0 5deg, transparent 5deg 14deg); } .ds-miss { font-size: 30px; } .ds-miss::before { inset: 0; background: linear-gradient(-32deg, transparent 47%, var(--accent, #d47634) 47% 53%, transparent 53%); }"
     }
   ],
   "narrative": {
-    "northStar": "The Cinematic Serial",
-    "overview": "A stark black-and-white serial: 1-bit pixel sprites on paper, thin frames, wide gutters. Every enhancement attempt cuts to a full-bleed splash page that holds the odds before the verdict. State is mark, not hue.",
+    "northStar": "The Long Journey",
+    "overview": "One knight on one road that keeps going. The page is a serial told in warm ink: plum lines on bone paper, heavy square frames, wide gutters, and pixel art that carries the colour of each place the knight reaches. Every zone has its own sky and ground, sampled from its island; every gear tier has its own colour; the road changes hue as you travel it, and the frames around it stay the same. The look should feel lantern-lit, stark and readable, playful without turning cute.\n\nThe page is one phone column, at most 480px, on a plum desk. The battle panel takes the top, a title line names the zone and the gold, two gear cards sit at equal scale, and the two actions own the thumb zone. Map and Items open as full-height pages over the column. Results land where they happen: an attempt stamps its gear card, a boss fight or time away stamps the battle panel. There is no full-screen splash. Refuses the dark-fantasy HUD (gold trim, glow, bevels) and the cheerful kids-comic look.",
     "keyCharacteristics": [
-      "Two values only: ink and paper; one reserved accent knob, currently ink.",
-      "1-bit pixel sprites (Kenney 1-Bit Pack) tinted to ink; dot screentone for skies and backdrops.",
-      "Square panels, 2px frames, 10px gutter.",
-      "Shippori Mincho B1 speaks; Zen Kaku Gothic New labels.",
-      "All art canvas-drawn; no shipping rasters."
+      "Plum ink and bone paper for every frame and letter; ember means go or gamble; one gold means reward.",
+      "Colour lives in the art: per-zone skies and grounds, per-tier gear colours, the Map's isometric islands.",
+      "1-bit pixel sprites (Kenney 1-Bit Pack, CC0) tinted per use, with a 1px ink rim like the island tiles; whole-pixel zoom, smoothing off.",
+      "Square panels, 2px ink frames, a 10px gutter.",
+      "Shippori Mincho B1 speaks (titles, numbers, story); Zen Kaku Gothic New labels (small, heavy, tracked).",
+      "Results are stamps: a word pressed onto a card over a colour burst or an ember slash."
     ],
     "rules": [
       {
-        "name": "The Two Values Rule",
-        "body": "Only ink and paper are painted. Mid-tones come from screentone density, never a grey.",
+        "name": "The Ember Means Go Rule",
+        "body": "Ember marks only what you press to act or gamble, and the gamble's own feedback. Selection, state and navigation never use it.",
         "section": "colors"
       },
       {
-        "name": "The One Knob Rule",
-        "body": "A colour enters only through --accent / ACCENT, one hue, one job.",
+        "name": "The One Gold Rule",
+        "body": "Gold is reward and nothing else, always the same #e0a020, outlined in ink when it sits on bone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Lives In The Art Rule",
+        "body": "UI chrome stays plum and bone. New colour enters through sprites, skies, islands and tier colours, not through tinted panels or coloured text.",
         "section": "colors"
       },
       {
         "name": "The Two Voices Rule",
-        "body": "Mincho for titles, numbers and story; Zen 900 tracked uppercase for labels.",
+        "body": "Mincho speaks (titles, numbers, story); Zen labels (small, heavy, tracked). Never swap them.",
         "section": "typography"
       },
       {
         "name": "The One Gutter Rule",
-        "body": "Every gap between framed elements is --gutter (10px).",
+        "body": "Every gap between framed elements is `--gutter`.",
         "section": "layout"
       },
       {
-        "name": "The Inversion Rule",
-        "body": "Emphasis flips ink and paper: selection, hits, crits, jackpots, win flash.",
+        "name": "The Frame Weight Rule",
+        "body": "Emphasis is frame weight: 2px at rest, 3px inset when selected, dashed when disabled, locked or worse.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Paint with ink and paper only; use the accent knob for any future colour.",
-      "Shade with screentone; show emphasis by inversion.",
-      "Mincho for titles, numbers and story; Zen 900 tracked uppercase for labels.",
-      "Keep 2px frames, square corners, the 10px gutter, 44px minimum targets.",
-      "Draw art on canvas from the shared helpers.",
-      "Gate shake, flashes, inverts and cuts on prefers-reduced-motion."
+      "**Do** paint chrome in plum ink and bone paper; use ember only for go and gamble, gold only for reward.",
+      "**Do** let colour come from the art: zone skies, tier colours, islands.",
+      "**Do** rim sprites with 1px ink and keep zoom whole-pixel with smoothing off.",
+      "**Do** stamp results on the card or panel where they happened.",
+      "**Do** use Mincho for titles, numbers and story lines; Zen 900 tracked uppercase for labels.",
+      "**Do** keep 2px frames, square corners, the 10px gutter, 44px minimum targets.",
+      "**Do** gate shake, stamps, flashes and washes on `prefers-reduced-motion`."
     ],
     "donts": [
-      "No greys, gradients, glows, blur or drop shadows.",
-      "No rounded corners.",
-      "No second colour outside the accent knob.",
-      "No gold-trimmed dark-fantasy HUD or cheerful kids-comic look.",
-      "No borrowed characters, names or art."
+      "**Don't** add drop shadows, glows, blur or bevels.",
+      "**Don't** round corners.",
+      "**Don't** use ember for selection or state, or gold for anything but reward.",
+      "**Don't** tint panels or text to add colour; put it in the art.",
+      "**Don't** build gold-trimmed dark-fantasy HUD panels or a cheerful kids-comic look.",
+      "**Don't** borrow characters, names or art from any reference work; fields, mobs, bosses and tiers stay original. Licensed packs the user owns (Kenney, CC0; Isometric Fantasy Tiles, CC-BY with credit) are fine."
     ]
   }
 }

@@ -1,23 +1,27 @@
 ---
 name: One More Mob
-description: A stark black-and-white cinematic serial; 1-bit pixel sprites on paper, and every enhancement attempt cuts to a full-bleed splash page.
+description: A warm inked serial in plum and bone; 1-bit pixel art lit by ember for the gamble and gold for the reward, with results stamped where they happen.
 colors:
-  ink: "#0c0c0c"
-  paper: "#f3f3f0"
-  accent: "#0c0c0c"
+  ink: "#2a1d24"
+  paper: "#ece4d6"
+  ember: "#d47634"
+  gold: "#e0a020"
+  blood: "#e05040"
+  leaf: "#80c030"
+  hero-bone: "#f6f0e4"
 typography:
-  splash-odds:
+  stamp:
     fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
-    fontSize: "clamp(72px, 30vw, 132px)"
+    fontSize: "46px"
     fontWeight: 800
-    lineHeight: 0.9
+    lineHeight: 1
     letterSpacing: "-0.02em"
-  splash-word:
+  stamp-big:
     fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
-    fontSize: "clamp(52px, 19vw, 96px)"
+    fontSize: "58px"
     fontWeight: 800
-    lineHeight: 0.95
-    letterSpacing: "-0.01em"
+    lineHeight: 1
+    letterSpacing: "-0.02em"
   odds:
     fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
     fontSize: "26px"
@@ -35,21 +39,16 @@ typography:
     fontWeight: 800
     lineHeight: 1.1
     letterSpacing: "0.01em"
+  card-title:
+    fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
+    fontSize: "20px"
+    fontWeight: 800
+    lineHeight: 1.1
   gear-name:
     fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
     fontSize: "16px"
     fontWeight: 800
     lineHeight: 1.15
-  verse:
-    fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
-    fontSize: "16px"
-    fontWeight: 500
-    lineHeight: 1.5
-  caption:
-    fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
-    fontSize: "14px"
-    fontWeight: 500
-    lineHeight: 1.4
   narration:
     fontFamily: "Shippori Mincho B1, Yu Mincho, serif"
     fontSize: "13.5px"
@@ -86,8 +85,8 @@ spacing:
   panel-pad: "10px 10px 12px"
 components:
   button-attempt:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.ember}"
+    textColor: "{colors.ink}"
     typography: "{typography.action}"
     rounded: "{rounded.none}"
     padding: "10px 12px"
@@ -102,14 +101,30 @@ components:
   button-action-disabled:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
+  button-go:
+    backgroundColor: "{colors.ember}"
+    textColor: "{colors.ink}"
+    typography: "{typography.gear-name}"
+    rounded: "{rounded.none}"
+    padding: "0 16px"
+    height: "44px"
+  button-go-quiet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.gear-name}"
+    rounded: "{rounded.none}"
+    padding: "0 16px"
+    height: "44px"
+  button-nav:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    height: "44px"
+    width: "72px"
   gear-panel:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.panel-pad}"
-  gear-panel-selected:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
     rounded: "{rounded.none}"
     padding: "{spacing.panel-pad}"
   toggle:
@@ -119,138 +134,157 @@ components:
     padding: "0 8px"
     height: "44px"
     width: "60px"
+  verdict-chip:
+    backgroundColor: "{colors.ember}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    padding: "3px 6px 2px"
   narration-box:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.narration}"
     rounded: "{rounded.none}"
     padding: "6px 10px 7px"
-  splash-caption:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.none}"
-    padding: "5px 9px"
 ---
 
 # Design System: One More Mob
 
 ## Overview
 
-**Creative North Star: "The Cinematic Serial"**
+**Creative North Star: "The Long Journey"**
 
-A stark black-and-white serial: black 1-bit pixel sprites on off-white paper, thin frames, wide paper gutters. The page is one phone column, at most 480px, on an ink desk. The battle panel takes the top, a title line names the field and the gold, two gear panels sit at equal scale, and the two actions own the thumb zone.
+One knight on one road that keeps going. The page is a serial told in warm ink: plum lines on bone paper, heavy square frames, wide gutters, and pixel art that carries the colour of each place the knight reaches. Every zone has its own sky and ground, sampled from its island; every gear tier has its own colour; the road changes hue as you travel it, and the frames around it stay the same. The look should feel lantern-lit, stark and readable, playful without turning cute.
 
-Every enhancement attempt cuts to a full-bleed splash page above the action bar: the odds held big in silence with one line of verse, then a hard cut to the verdict. State is shown by mark, not hue: tally strokes for fails, inversion for selection, a whole-panel invert for crits and jackpots. Refuses the dark-fantasy HUD (gold trim, glow, gradients) and the cheerful kids-comic look.
+The page is one phone column, at most 480px, on a plum desk. The battle panel takes the top, a title line names the zone and the gold, two gear cards sit at equal scale, and the two actions own the thumb zone. Map and Items open as full-height pages over the column. Results land where they happen: an attempt stamps its gear card, a boss fight or time away stamps the battle panel. There is no full-screen splash. Refuses the dark-fantasy HUD (gold trim, glow, bevels) and the cheerful kids-comic look.
 
 **Key Characteristics:**
-- UI in two values only: ink and paper. One reserved accent knob, currently ink. Art may carry colour where it earns it (the Map's islands); the user relaxed strict black and white on 2026-12-03.
-- 1-bit pixel sprites (Kenney 1-Bit Pack, CC0) tinted to ink or paper, drawn at whole-pixel zoom; dot screentone for skies, moons and backdrops.
-- Square panels, 2px ink frames, 10px gutter.
-- Shippori Mincho B1 for titles, numbers, odds and narrated lines; Zen Kaku Gothic New for UI labels, uppercase and tracked.
-- All art is canvas-drawn at runtime. No shipping rasters.
+- Plum ink and bone paper for every frame and letter; ember means go or gamble; one gold means reward.
+- Colour lives in the art: per-zone skies and grounds, per-tier gear colours, the Map's isometric islands.
+- 1-bit pixel sprites (Kenney 1-Bit Pack, CC0) tinted per use, with a 1px ink rim like the island tiles; whole-pixel zoom, smoothing off.
+- Square panels, 2px ink frames, a 10px gutter.
+- Shippori Mincho B1 speaks (titles, numbers, story); Zen Kaku Gothic New labels (small, heavy, tracked).
+- Results are stamps: a word pressed onto a card over a colour burst or an ember slash.
 
 ## Colors
 
-### Neutral
-- **Ink** (`ink`, `#0c0c0c`): every frame, figure, solid and letter on paper; the desk behind the page; the ATTEMPT fill; the selected gear panel; the losing and holding splash ground; `theme-color`.
-- **Paper** (`paper`, `#f3f3f0`): the page ground, every panel, caption and balloon fill, sprite rims and effect bodies, the winning splash ground.
+A warm two-value page (plum ink on bone) with two working hues, ember and gold, and the art's own colours inside the frames.
 
-### Reserved
-- **Accent** (`accent`, CSS `--accent`, JS `ACCENT`): the single colour knob, currently aliased to ink. Undecided; the user picks it later. Nothing consumes it yet. When it is set it carries one job, not a second palette.
+### Primary
+- **Lantern Ember** (`ember`, CSS `--accent`, JS `ACCENT`): the go and gamble colour. The Attempt button, Go and Fight when worth pressing, Forge on the Items page, WIN chips, the slash on a failed stamp, the streak heat that warms a gear card from the bottom. Lettering on it is ink (4.96:1).
+
+### Secondary
+- **Reward Gold** (`gold`, CSS `--gold`, JS `GOLD`): reward only. The gold count (with an ink outline on bone, which carries its contrast), floating gold numbers, the boss crown, the rays behind a boss or away result, the page flash on a big win, the panel wash on a crit or jackpot.
+
+### Tertiary
+- **Wound Red** (`blood`, JS `BLOOD`): the enemy's HP fill on the ink gauge track, and the hero flashing when struck.
+- **Field Green** (`leaf`, JS `LEAF`): the hero's HP fill during a boss fight.
+
+### Neutral
+- **Plum Ink** (`ink`, CSS `--ink`, JS `INK`): every frame, letter, rule and sprite rim; the desk behind the page; the Map's backdrop; `theme-color`. Taken from the island tiles' outline colour.
+- **Bone Paper** (`paper`, CSS `--paper`, JS `PAPER`): the page, every panel and dialog, captions and balloons, effect bodies.
+- **Hero Bone** (`hero-bone`, JS `HERO_COL`): the knight's body, a touch lighter than paper so it reads on every zone's sky.
+
+Art palettes live in code, not in tokens: `ZONE_COL` (each zone's main and ground colour, sampled from its island; the sky is the main colour mixed 40% toward paper) and `TIER_COL` (one colour per gear tier, cycling after 20). Pale tiers are darkened toward ink before they're used for stamp rays on bone.
 
 ### Named Rules
-**The Two Values Rule.** Only ink and paper are painted. Mid-tones come from dot screentone density, never from a grey.
+**The Ember Means Go Rule.** Ember marks only what you press to act or gamble, and the gamble's own feedback. Selection, state and navigation never use it.
 
-**The One Knob Rule.** A colour enters only through `--accent` / `ACCENT`, one hue, one job.
+**The One Gold Rule.** Gold is reward and nothing else, always the same #e0a020, outlined in ink when it sits on bone.
+
+**The Colour Lives In The Art Rule.** UI chrome stays plum and bone. New colour enters through sprites, skies, islands and tier colours, not through tinted panels or coloured text.
 
 ## Typography
 
 **Title Font:** Shippori Mincho B1, 500 and 800 (fallback Yu Mincho, serif)
 **UI Font:** Zen Kaku Gothic New, 500 and 900 (fallback Yu Gothic, sans-serif)
 
-Both are self-hosted Latin subsets in `assets/fonts/`, `font-display: swap`. Words in sentence and title case; only Zen labels are uppercase.
+**Character:** a calligraphic serif for anything spoken or counted, against a heavy, tracked grotesque for labels. Both are self-hosted Latin subsets in `assets/fonts/`, `font-display: swap`. Words are in sentence and title case; only Zen labels are uppercase.
 
 ### Hierarchy
-- **Splash odds** (Mincho 800, clamp(72px, 30vw, 132px), 0.9, -0.02em): the held percentage.
-- **Splash word** (Mincho 800, clamp(52px, 19vw, 96px), 0.95): the verdict (`+N`, `Not yet`, `Severed`, `Fallen`).
-- **Odds** (Mincho 800, 26px): the percentage on each gear panel.
-- **Action** (Mincho 800, 24px, 0.02em): ATTEMPT and BOSS words.
-- **Title** (Mincho 800, 22px): field name and gold numeral (tabular).
-- **Gear name** (Mincho 800, 16px).
-- **Verse** (Mincho 500, 16px, 1.5, max 24ch): the splash line under the odds.
-- **Caption** (Mincho 500, 14px): splash corner caption and canvas speech balloons.
-- **Narration** (Mincho 500, 13.5px, 1.4): battle panel caption.
-- **Body** (Zen 500, 15px, 1.4); **Sub** (Zen 500, 12 to 13px): action sub-lines, cost, splash sub-line.
-- **Label** (Zen 900, 11.5px, 0.12 to 0.14em, uppercase): chapter, GOLD, stat lines, HP gauge names, Wipe save.
+- **Stamp** (Mincho 800, 46px, -0.02em): the result word on a gear card (`+N`, `Failed`, `0/10`); 30px for a miss; 20 to 30px on smaller cards.
+- **Stamp big** (Mincho 800, 58px): long-shot wins, +10/+15/+20 milestones, and every battle-panel result (`Drop`, `Beaten`, `Defeated`, away gold).
+- **Odds** (Mincho 800, 26px): the percentage on each gear card.
+- **Action** (Mincho 800, 24px, 0.02em): the Attempt and Boss words.
+- **Title** (Mincho 800, 22px): the zone name and the gold numeral (tabular); page headings on Map and Items at 24px.
+- **Card title** (Mincho 800, 20px): zone and boss names on Map cards; item names on the Items page at 17px.
+- **Gear name** (Mincho 800, 16px): gear card names, Go and Forge buttons.
+- **Narration** (Mincho 500, 13.5px, 1.4): the battle caption and Map reads.
+- **Body** (Zen 500, 15px, 1.4); **Sub** (Zen 500, 12px): action sub-lines, cost, odds lines.
+- **Label** (Zen 900, 11.5px, 0.12 to 0.14em, uppercase): chapter, GOLD, stat lines, HP gauge names, verdict chips, nav buttons, section heads.
 
-Canvas numerals (`+n`, damage, gold) are Mincho 800 with a 0.2-of-size counter-colour stroke.
+Canvas numerals (`+n`, damage, gold) are Mincho 800 with a counter-colour stroke of 0.2 of their size.
 
 ### Named Rules
 **The Two Voices Rule.** Mincho speaks (titles, numbers, story); Zen labels (small, heavy, tracked). Never swap them.
 
 ## Layout
 
-One column, `max-width: 480px`, `100dvh`, centered on the ink desk. CSS grid with the 10px gutter as both padding and gap, plus safe-area insets. Rows: `minmax(250px, 1fr) auto auto auto` for battle panel, title line, gear pair, actions. The title line is a 2px ink rule beneath field name and gold. Gear is two equal columns; actions are 1.6fr / 1fr. Below the actions: ×1 / ×10 at left, Wipe save at right.
+One column, `max-width: 480px`, `100dvh`, centred on the plum desk. CSS grid with the 10px gutter as both padding and gap, plus safe-area insets. Rows: `minmax(160px, 1fr) auto auto auto` for battle panel, title line, gear pair, actions; the battle panel gives way first on short phones. The title line sits on a 2px ink rule. Gear is two equal columns; actions are 1.6fr / 1fr. Below the actions: ×1 / ×10 at left, the Items and Map buttons at right.
 
-Touch targets are at least 44px; actions are 66px. The splash is sized at runtime from the page top to one gutter above the actions, so the thumb zone stays live.
+Map and Items are full-height dialogs in the same 480px column, with a sticky header (heading, close) on a 2px rule and a single list of framed cards with the gutter between them.
+
+Touch targets are at least 44px; actions are 66px.
 
 **The One Gutter Rule.** Every gap between framed elements is `--gutter`.
 
 ## Elevation & Depth
 
-Flat. No shadows, blur, glow or gradients. Depth is screentone (5px dot pitch for backdrops, 9px paper tone on the holding splash), speedlines and overlap. Selection is inversion, not lift. The only `box-shadow` is the 6px paper halo behind the 3px ink focus outline, so focus reads on ink surfaces.
+Flat. No drop shadows, blur, glow or bevels. Depth comes from the battle scene itself (sky, distant island landmark, ground slab with a lit top edge) and from overlap. Selection is a heavier frame, not lift. Box shadows appear only as inset frame weight: the 3px inset ring on the selected gear card, a 1px ring on worn items, a bottom bar on a held Attempt and on Items when something new landed. The focus ring is a 3px ink outline with a 6px paper halo so it reads on any surface. The one gradient is the streak heat: ember rising from a gear card's foot as a miss streak grows.
 
-**The Inversion Rule.** Emphasis flips ink and paper: selected gear, hit figures, crits and jackpots (whole panel inverts 70ms / 120ms), win flash (page `filter: invert` 220ms).
+**The Frame Weight Rule.** Emphasis is frame weight: 2px at rest, 3px inset when selected, dashed when disabled, locked or worse.
 
 ## Shapes
 
-Square corners everywhere. Frames 2px; BOSS takes 3px to read as the second action. Organic forms live only in the drawings: tapered strokes (thick middle, needle ends) for slashes and the losing cut, elliptical balloons with a tail, the canvas drawings; sprites and their effects are square pixels.
+Square corners everywhere. Frames 2px; locked zones and bosses, disabled actions and worse equips take a dashed frame. Organic forms live only in the art and effects: elliptical speech balloons with a tail, the ember slash across a failed stamp, the conic ray burst behind a win, the isometric islands. Sprites and their effects are square pixels.
 
 ## Components
 
 ### Action Buttons
-- **Attempt:** ink block, paper lettering, Mincho word plus Zen sub-line (item, odds, cost).
-- **Boss:** paper block, 3px ink frame; sub-line is the boss name.
+Confident blocks in the thumb zone.
+- **Attempt:** ember block, ink lettering, 2px ink frame, Mincho word plus a Zen sub-line (item, odds, cost; ×10 shows the full cost). Hold 600ms to repeat; an ink bar along the bottom shows while it repeats.
+- **Boss:** paper block, 2px ink frame; the sub-line names the target boss with a WIN chip and time when beatable, "too strong" otherwise. Reads Leave during a fight.
 - **Pressed:** down 2px. **Disabled:** paper fill, dashed frame.
 
-### Gear Panels
-Whole panel is the button (`aria-pressed`). Mincho name, 104px canvas art, Zen stat label, Mincho odds with Zen cost. `+n` Mincho numeral top right; fail tally bottom right. **Selected:** inverts to ink. Upgrade marks: a hairline fuller at +3, speedlines behind the item at +10 (44 lines, 55%) and +15 (70 lines, 90%). A bordered swap button appears under a panel when a boss drop is waiting.
+### Gear Cards
+The whole card is the button (`aria-pressed`). Mincho name, 104px canvas art (the tier's sprite in its tier colour, ink-rimmed), `+N` Mincho numeral top right, a labelled miss tally bottom right ("15 MISSES", marks cap at two groups of five), Zen stat label, Mincho odds with Zen cost. **Selected:** 3px inset ink ring. A miss streak warms the card with ember from the bottom.
 
-### Fail Tally
-1.6px square-capped strokes, four plus a diagonal per five, up to three groups; past 15 a Zen count sits beside them.
+### Result Stamps
+The signature moment. A word lands on the card where the result happened, over a paper veil:
+- **Win:** a conic ray burst in the item's tier colour (gold on the battle panel), the word scales in from 1.6×.
+- **Fail:** an ember diagonal slash, the card shakes.
+- **Big:** long-shot wins and milestones stamp at 58px for 1.8s and flash the page gold; battle-panel results hold 2.8s with a kicker line above and detail lines below.
+- Normal attempts last about 0.9s.
 
-### Toggle and Wipe Save
-×1 / ×10: borderless Zen 900 13px cells, 44 by 60px; on state is a 3px ink underline. Wipe save: underlined Zen label, no frame.
+### Buttons: Go, Fight, Forge
+Mincho 16px on a 2px frame, 44px tall. Ember when worth pressing (Go on an open zone, Fight on a winnable boss, Forge); paper otherwise; dashed when disabled or when an Equip would lower your stats.
 
-### Narration and Captions
-Paper box flush to the battle panel's bottom-left, frame on top and right only, max 82%, hidden when empty. On the splash a corner caption carries the actual event line (item and step), inverted on the white splash.
+### Navigation
+Items and Map: 44 by 72px paper buttons with a 2px frame and a Zen label. Items shows the bag count and gains an ink bottom bar when something new landed. Inside the Map, Zones / Bosses tabs share the ×1 / ×10 toggle style. Close and Wipe save are underlined Zen labels with no frame.
 
-### Splash Page
-- **Hold:** ink ground, paper tone band on the lower 38%, odds plus verse. 900ms (320ms at certain odds, 200ms reduced motion).
-- **Win:** cuts to paper, 120 ink speedlines, the verdict opens from a horizontal slit (420ms `cubic-bezier(.16, 1, .3, 1)`), page flashes inverted. Closes after 1.7s.
-- **Lose:** stays ink, one tapered paper diagonal cut; the verdict wipes in on a diagonal clip.
-- Boss results use the same page (`Severed` on paper, `Fallen` on ink), 2.8s. Tap anywhere dismisses. Fade 100ms in, 140ms out.
+### Toggle
+×1 / ×10: borderless Zen 900 13px cells, 44 by 60px; the on state is a 3px ink underline.
+
+### Map and Item Cards
+Framed list cards with the gutter between them. Map zone cards show the zone's island (locked: a 12% silhouette, dashed frame); boss cards show the crowned boss sprite and a WIN or LOSE chip with a fight read. The current zone inverts to ink. Item rows put a 56px sprite left of the name, stat and odds, with Forge, Equip and Throw away below; worn items carry a heavier frame.
 
 ### Battle Panel
-Paper sky with a per-field screentone motif cycling moon, pillars, ridgeline, tower; 0.5px rain on two fields; solid ink ground slab. Sprites come from `assets/1bit.png` (Kenney 1-Bit Pack, 16px tiles), tinted to ink, zoom `round(6 × scale)`. Hero is a knight with sword and shield; one mob sprite per zone (`MOBS`, same order as `FIELDS`), flipped to face the hero, with a paper rim so packs read where they overlap. Bosses reuse their slot's sprite at 1.5× under a crown sprite. Gear cards show one sword per Blade tier (`BLADES`, 20) and one of six armours for the Coat (`COATS`, cycling). Effects come from `assets/fx.png`: Kenney Particle Pack shapes crushed to 32px 1-bit, drawn paper with an ink rim. A hit shows a slash, a crit claw marks plus a star, a kill a ring and debris burst. The hero flashes paper when struck. HP gauges are a 1px ink hairline with a 6px fill and a Zen label. Shake 7px on crits, off under reduced motion.
-
-### Map Islands
-Each zone card on the Map shows its island: a hand-laid isometric block island from Isometric Fantasy Tiles (Raphael Hatencia, CC-BY 4.0), pre-rendered by `tools/islands.py` from `tools/islands.json` into `assets/islands/NN.png`, shown at 1× with pixelated scaling. A locked zone shows only the island's outline (ink at 12%). The credit line sits at the foot of the Map.
+Sky in the zone's main colour mixed toward paper, a half-scale island landmark top left (hidden on short panels), rain on two zones, a ground slab in the zone's dark tone with a lit top edge and ink rules. The bone knight's sword is redrawn in the Blade's tier colour; mobs use the zone colour darkened, packs overlap with ink rims; bosses are the zone's mob at 1.5× under a gold crown. Effects (`assets/fx.png`) are paper bodies with an ink rim. HP gauges are an 8px ink track with a red (enemy) or green (hero) fill and a bone label with an ink edge. Crits shake 7px and wash the panel gold for a frame; jackpots wash it longer. The narration caption is a paper box flush to the bottom left.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** paint UI with `ink` and `paper` only; reach for `--accent` / `ACCENT` for any future UI colour.
-- **Do** shade with dot screentone and show emphasis by inversion.
+- **Do** paint chrome in plum ink and bone paper; use ember only for go and gamble, gold only for reward.
+- **Do** let colour come from the art: zone skies, tier colours, islands.
+- **Do** rim sprites with 1px ink and keep zoom whole-pixel with smoothing off.
+- **Do** stamp results on the card or panel where they happened.
 - **Do** use Mincho for titles, numbers and story lines; Zen 900 tracked uppercase for labels.
 - **Do** keep 2px frames, square corners, the 10px gutter, 44px minimum targets.
-- **Do** draw art on canvas from the shared helpers (`spr`, `fxSpr`, `tone`, `speedlines`, `taper`, `balloon`, `tally`); keep sprite zoom whole-pixel and smoothing off.
-- **Do** gate shake, flashes, inverts and cut animations on `prefers-reduced-motion`.
+- **Do** gate shake, stamps, flashes and washes on `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** add greys, gradients, glows, blur or drop shadows; crush any soft asset to 1-bit first.
+- **Don't** add drop shadows, glows, blur or bevels.
 - **Don't** round corners.
-- **Don't** add UI colour outside the accent knob.
+- **Don't** use ember for selection or state, or gold for anything but reward.
+- **Don't** tint panels or text to add colour; put it in the art.
 - **Don't** build gold-trimmed dark-fantasy HUD panels or a cheerful kids-comic look.
-- **Don't** borrow characters, names or art from any reference work; fields, mobs, bosses and tiers stay original. Licensed asset packs the user owns (Kenney, CC0) are fine.
+- **Don't** borrow characters, names or art from any reference work; fields, mobs, bosses and tiers stay original. Licensed packs the user owns (Kenney, CC0; Isometric Fantasy Tiles, CC-BY with credit) are fine.

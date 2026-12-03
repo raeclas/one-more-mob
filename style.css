@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper); }
 .label { font: 900 11.5px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
 
-/* The page: white ground, black mass, thin frames, wide white gutters */
+/* The page: bone paper, plum ink frames, wide gutters */
 .page {
   position: relative; width: 100%; max-width: 480px; min-height: 100dvh; background: var(--paper);
   padding: calc(var(--gutter) + env(safe-area-inset-top)) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
@@ -44,7 +44,7 @@ button { font: inherit; color: inherit; }
 .goldline { text-align: right; white-space: nowrap; }
 .goldline b { color: var(--gold); text-shadow: 1px 0 var(--ink), -1px 0 var(--ink), 0 1px var(--ink), 0 -1px var(--ink), 1px 1px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1px var(--ink); font: 800 22px/1 var(--title); font-variant-numeric: tabular-nums; margin-left: 6px; }
 
-/* Gear: selected panel inverts to black */
+/* Gear: selected card takes a heavy inset ink frame */
 .gear { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
 .slot { display: grid; gap: 6px; align-content: start; }
 .gear .panel { width: 100%; display: grid; padding: 10px 10px 12px; cursor: pointer; text-align: left; gap: 2px; }

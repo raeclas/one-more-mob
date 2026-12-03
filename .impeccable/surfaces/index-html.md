@@ -9,20 +9,20 @@ related_targets: []
 
 Mode: Experience. Phone-first portrait, 30-second check-ins by the dev and friends.
 
-Job: watch the hero farm, decide when to spend gold on enhancement attempts, challenge the boss to move fields. Success = "one more attempt" pull, and the attempt moment is worth watching.
+Job: watch the hero farm, decide when to spend gold on enhancement attempts, farm or push bosses, manage gear on the Items page. Success = "one more attempt" pull, and the attempt moment is worth watching.
 
-Confirmed: failure costs gold only, no pity meter. No skills yet. Weapon (damage) and armor (HP) both kept: bosses hit back, so HP is tension. Balance unchanged from the manga build.
+Confirmed: failure costs gold only, no pity. Weapon (ATK) and armour (HP) both matter: bosses hit back, HP sets pack size. Map and Items are full-height pages over the column.
 
 ## Direction contract
 
-THESIS: A stark black-and-white cinematic serial: 1-bit pixel sprites on paper, and every enhancement attempt cuts to a full-bleed splash page that holds a beat before the verdict. It refuses the dark-fantasy HUD (gold trim, glow, gradients) and the cheerful kids-comic look of the previous build.
+THESIS: The Long Journey (DESIGN.md). A warm inked serial: plum ink on bone paper, square frames, colour carried by the art (per-zone skies, per-tier gear, isometric islands). Ember means go or gamble, gold means reward. Results stamp where they happen. Refuses the dark-fantasy HUD and the cheerful kids-comic look.
 
-OWN-WORLD: Ink #0c0c0c on paper #f3f3f0, nothing else; one `--accent` knob (currently ink) for a single colour to be decided later with the user. 1-bit pixel sprites (Kenney 1-Bit Pack, CC0) tinted to ink, effects crushed to 1-bit, dot screentone for skies and moons, per-field backdrop motifs, rain on some fields. Type: Shippori Mincho B1 for titles, numbers and odds (calligraphic serif weight); Zen Kaku Gothic New for UI labels, uppercase and tracked. Selected gear inverts to black. State is mark, not hue: tally strokes for fails, inversion for selection, a whole-canvas invert for crits and jackpots. No glows, no gradients, no rounded cards. Original names only (fields, mobs, bosses, tiers); no borrowed characters or art.
+OWN-WORLD: Tokens in DESIGN.md. 1-bit Kenney sprites tinted per use with a 1px ink rim; Particle Pack effects crushed to 1-bit; Isometric Fantasy Tiles islands (CC-BY, credit on the Map). Shippori Mincho B1 speaks, Zen Kaku Gothic New labels. Original names only.
 
-STORY: The player sees their pixel knight mid-fight against the zone's mob. Gold ticks up. They read the odds on the selected gear and tap ATTEMPT. The screen cuts to a black splash with the odds and a verse; it holds, then cuts white with "+N" and speedlines, or slashes diagonally to "Not yet". Bosses hit back; a loss ends on "Fallen", a win on "Severed".
+STORY: The player sees their knight fighting the zone's pack under that zone's sky. Gold ticks up. They read the odds on the selected gear and tap Attempt (or hold it). The result stamps the card: tier-colour rays and +N on a win, an ember slash and a shake on a fail; long shots and milestones stamp big with a gold flash. Boss fights loop until you leave or lose; drops and away time stamp the battle panel. New gear lands in the bag on the Items page.
 
-FIRST VIEWPORT: Battle panel top ~55% with HP hairlines and a caption bottom-left. Title line (field, chapter, gold) under it. Two gear panels at equal scale with +level, stat, odds and cost. ATTEMPT (solid black) and BOSS (bordered paper) in the thumb zone, ×1/×10 and Wipe save below.
+FIRST VIEWPORT: Battle panel on top with HP gauges and the caption bottom left. Title line (zone, chapter, gold). Two gear cards at equal scale with +N, miss tally, stat, odds and cost. Attempt (ember) and Boss (paper, WIN chip) in the thumb zone; ×1/×10 at left and Items, Map at right below.
 
-FORM: seed: none (pinned). The user pinned the direction in their own words: "Stark black & white", "Cinematic splash pages", "I was imagining more like bleach" (as mood only; nothing from that work is used).
+FORM: user-led. The user moved the game from strict black and white to full colour on 2026-12-03 and removed the full-screen splash the same day; the stamps replace it.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: documented 2026-12-03 (DESIGN.md "The Long Journey"). Critique snapshots in `.impeccable/critique/`.
