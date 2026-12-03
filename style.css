@@ -57,6 +57,20 @@ button { font: inherit; color: inherit; }
 .odds .cost { font-size: 12px; font-variant-numeric: tabular-nums; }
 .spare { display: flex; gap: 4px; }
 .spare[hidden] { display: none; }
+
+/* Stat points: one slider splits them between HP (left) and ATK (right) */
+.stats { margin-bottom: var(--gutter); border: var(--frame) solid var(--ink); padding: 8px 10px 4px; }
+.stats[hidden] { display: none; }
+.stat-ends { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.stat-ends .note { font-size: 12px; }
+.stats input { display: block; width: 100%; height: 32px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
+.stats input::-webkit-slider-runnable-track { height: var(--frame); background: var(--ink); }
+.stats input::-moz-range-track { height: var(--frame); background: var(--ink); }
+.stats input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 26px; margin-top: -12px; background: var(--ink); border: 0; border-radius: 0; }
+.stats input::-moz-range-thumb { width: 16px; height: 26px; background: var(--ink); border: 0; border-radius: 0; }
+.stats input:disabled { cursor: not-allowed; }
+.stats input:disabled::-webkit-slider-thumb { background: var(--paper); box-shadow: inset 0 0 0 var(--frame) var(--ink); }
+.stats input:disabled::-moz-range-thumb { background: var(--paper); box-shadow: inset 0 0 0 var(--frame) var(--ink); }
 .spare button { min-height: 44px; border: var(--frame) solid var(--ink); background: var(--paper); color: var(--ink); padding: 6px 10px; font: 900 12px/1.25 var(--ui); letter-spacing: .06em; cursor: pointer; text-align: left; }
 .spare .pick { flex: 1; min-width: 0; }
 .spare .pick[aria-pressed="true"] { background: var(--ink); color: var(--paper); }

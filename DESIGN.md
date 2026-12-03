@@ -1,6 +1,6 @@
 ---
 name: One More Mob
-description: A stark black-and-white cinematic serial; silhouettes on paper, and every enhancement attempt cuts to a full-bleed splash page.
+description: A stark black-and-white cinematic serial; 1-bit pixel sprites on paper, and every enhancement attempt cuts to a full-bleed splash page.
 colors:
   ink: "#0c0c0c"
   paper: "#f3f3f0"
@@ -139,13 +139,13 @@ components:
 
 **Creative North Star: "The Cinematic Serial"**
 
-A stark black-and-white serial: black silhouettes on off-white paper, thin frames, wide paper gutters. The page is one phone column, at most 480px, on an ink desk. The battle panel takes the top, a title line names the field and the gold, two gear panels sit at equal scale, and the two actions own the thumb zone.
+A stark black-and-white serial: black 1-bit pixel sprites on off-white paper, thin frames, wide paper gutters. The page is one phone column, at most 480px, on an ink desk. The battle panel takes the top, a title line names the field and the gold, two gear panels sit at equal scale, and the two actions own the thumb zone.
 
 Every enhancement attempt cuts to a full-bleed splash page above the action bar: the odds held big in silence with one line of verse, then a hard cut to the verdict. State is shown by mark, not hue: tally strokes for fails, inversion for selection, a whole-panel invert for crits and jackpots. Refuses the dark-fantasy HUD (gold trim, glow, gradients) and the cheerful kids-comic look.
 
 **Key Characteristics:**
 - Two values only: ink and paper. One reserved accent knob, currently ink.
-- Silhouettes with paper hairline highlights; dot screentone for skies, moons and backdrops.
+- 1-bit pixel sprites (Kenney 1-Bit Pack, CC0) tinted to ink or paper, drawn at whole-pixel zoom; dot screentone for skies, moons and backdrops.
 - Square panels, 2px ink frames, 10px gutter.
 - Shippori Mincho B1 for titles, numbers, odds and narrated lines; Zen Kaku Gothic New for UI labels, uppercase and tracked.
 - All art is canvas-drawn at runtime. No shipping rasters.
@@ -154,7 +154,7 @@ Every enhancement attempt cuts to a full-bleed splash page above the action bar:
 
 ### Neutral
 - **Ink** (`ink`, `#0c0c0c`): every frame, figure, solid and letter on paper; the desk behind the page; the ATTEMPT fill; the selected gear panel; the losing and holding splash ground; `theme-color`.
-- **Paper** (`paper`, `#f3f3f0`): the page ground, every panel, caption and balloon fill, hairline highlights on silhouettes, the winning splash ground.
+- **Paper** (`paper`, `#f3f3f0`): the page ground, every panel, caption and balloon fill, sprite rims and effect bodies, the winning splash ground.
 
 ### Reserved
 - **Accent** (`accent`, CSS `--accent`, JS `ACCENT`): the single colour knob, currently aliased to ink. Undecided; the user picks it later. Nothing consumes it yet. When it is set it carries one job, not a second palette.
@@ -205,7 +205,7 @@ Flat. No shadows, blur, glow or gradients. Depth is screentone (5px dot pitch fo
 
 ## Shapes
 
-Square corners everywhere. Frames 2px; BOSS takes 3px to read as the second action. Organic forms live only in the drawings: tapered strokes (thick middle, needle ends) for slashes and the losing cut, elliptical balloons with a tail, silhouette figures.
+Square corners everywhere. Frames 2px; BOSS takes 3px to read as the second action. Organic forms live only in the drawings: tapered strokes (thick middle, needle ends) for slashes and the losing cut, elliptical balloons with a tail, the canvas drawings; sprites and their effects are square pixels.
 
 ## Components
 
@@ -233,7 +233,7 @@ Paper box flush to the battle panel's bottom-left, frame on top and right only, 
 - Boss results use the same page (`Severed` on paper, `Fallen` on ink), 2.8s. Tap anywhere dismisses. Fade 100ms in, 140ms out.
 
 ### Battle Panel
-Paper sky with a per-field screentone motif cycling moon, pillars, ridgeline, tower; 0.5px rain on two fields; solid ink ground slab. Hero is a tall coated swordsman silhouette with paper hairlines; mobs are hooded shades, bosses larger with a paper scar line. Hits invert the figure and draw a paper slash arc. HP gauges are a 1px ink hairline with a 6px fill and a Zen label. Shake 7px on crits, off under reduced motion.
+Paper sky with a per-field screentone motif cycling moon, pillars, ridgeline, tower; 0.5px rain on two fields; solid ink ground slab. Sprites come from `assets/1bit.png` (Kenney 1-Bit Pack, 16px tiles), tinted to ink, zoom `round(6 × scale)`. Hero is a knight with sword and shield; one mob sprite per zone (`MOBS`, same order as `FIELDS`), flipped to face the hero, with a paper rim so packs read where they overlap. Bosses reuse their slot's sprite at 1.5× under a crown sprite. Gear cards show one sword per Blade tier (`BLADES`, 20) and one of six armours for the Coat (`COATS`, cycling). Effects come from `assets/fx.png`: Kenney Particle Pack shapes crushed to 32px 1-bit, drawn paper with an ink rim. A hit shows a slash, a crit claw marks plus a star, a kill a ring and debris burst. The hero flashes paper when struck. HP gauges are a 1px ink hairline with a 6px fill and a Zen label. Shake 7px on crits, off under reduced motion.
 
 ## Do's and Don'ts
 
@@ -242,12 +242,12 @@ Paper sky with a per-field screentone motif cycling moon, pillars, ridgeline, to
 - **Do** shade with dot screentone and show emphasis by inversion.
 - **Do** use Mincho for titles, numbers and story lines; Zen 900 tracked uppercase for labels.
 - **Do** keep 2px frames, square corners, the 10px gutter, 44px minimum targets.
-- **Do** draw art on canvas from the shared helpers (`tone`, `speedlines`, `taper`, `balloon`, `tally`).
+- **Do** draw art on canvas from the shared helpers (`spr`, `fxSpr`, `tone`, `speedlines`, `taper`, `balloon`, `tally`); keep sprite zoom whole-pixel and smoothing off.
 - **Do** gate shake, flashes, inverts and cut animations on `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** add greys, gradients, glows, blur or drop shadows.
+- **Don't** add greys, gradients, glows, blur or drop shadows; crush any soft asset to 1-bit first.
 - **Don't** round corners.
 - **Don't** add a second colour outside the accent knob.
 - **Don't** build gold-trimmed dark-fantasy HUD panels or a cheerful kids-comic look.
-- **Don't** borrow characters, names or art from any reference work; fields, mobs, bosses and tiers stay original.
+- **Don't** borrow characters, names or art from any reference work; fields, mobs, bosses and tiers stay original. Licensed asset packs the user owns (Kenney, CC0) are fine.

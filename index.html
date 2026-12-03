@@ -43,6 +43,10 @@
   </div>
 
   <div>
+    <div class="stats" id="stats" hidden>
+      <div class="stat-ends"><b id="stat-hp" class="label"></b><span id="stat-note" class="note"></span><b id="stat-atk" class="label"></b></div>
+      <input type="range" id="split" min="0" max="0" step="1" value="0" aria-label="Stat points to ATK; the rest go to HP">
+    </div>
     <div class="actions">
       <button class="act" id="attempt"><b>Attempt</b><span id="attempt-sub"></span></button>
       <button class="act boss" id="boss"><b>Boss</b><span id="boss-sub"></span></button>

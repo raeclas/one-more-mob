@@ -225,10 +225,10 @@
   ],
   "narrative": {
     "northStar": "The Cinematic Serial",
-    "overview": "A stark black-and-white serial: silhouettes on paper, thin frames, wide gutters. Every enhancement attempt cuts to a full-bleed splash page that holds the odds before the verdict. State is mark, not hue.",
+    "overview": "A stark black-and-white serial: 1-bit pixel sprites on paper, thin frames, wide gutters. Every enhancement attempt cuts to a full-bleed splash page that holds the odds before the verdict. State is mark, not hue.",
     "keyCharacteristics": [
       "Two values only: ink and paper; one reserved accent knob, currently ink.",
-      "Silhouettes with paper hairlines; dot screentone for skies and backdrops.",
+      "1-bit pixel sprites (Kenney 1-Bit Pack) tinted to ink; dot screentone for skies and backdrops.",
       "Square panels, 2px frames, 10px gutter.",
       "Shippori Mincho B1 speaks; Zen Kaku Gothic New labels.",
       "All art canvas-drawn; no shipping rasters."

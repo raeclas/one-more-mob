@@ -8,6 +8,8 @@ const BAL = {
   bossHp: 2000, bossDps: 20,            // boss b grows with tierGrowth: wants tier-b gear near +15
   bossDrop: [0.04, 0.03, 0.02],         // chance a kill drops gear, by boss (last value repeats). Reference map, solo: 4% / 3% / 2%
   bossGap: 0.5,                         // s between farmed boss fights
+  statChance: 0.03, statPts: 4,         // chance a boss kill drops stat points; boss b drops statPts * tierGrowth^b
+  ptHp: 10,                             // 1 point = 1 ATK or ptHp HP
   atk: 10, hp: 100, tierGrowth: 3,      // gear base per tier
   perLevel: 0.025, perLevelHigh: 0.2,   // triangular growth, second triangle after +10
   maxPlus: 20,
@@ -65,6 +67,7 @@ const avgGold = f => goldBase(f) * (1 + BAL.bonusChance + BAL.jackpotChance * BA
 const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b;
 const bossDps = b => BAL.bossDps * BAL.tierGrowth ** b;
 const dropChance = b => BAL.bossDrop[Math.min(b, BAL.bossDrop.length - 1)];
+const statPts = b => Math.round(BAL.statPts * BAL.tierGrowth ** b);
 
 const fmt = n => {
   if (n < 1000) return String(Math.floor(n));
@@ -79,13 +82,15 @@ const pct = c => c >= 1 ? '100%' : c >= 0.1 ? Math.round(c * 100) + '%' : (c * 1
 const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   weapon: { tier: 0, plus: 0, drop: null }, armor: { tier: 0, plus: 0, drop: null },   // drop = spare item { tier, plus, fails }
   fails: { weapon: 0, armor: 0 }, sel: 'weapon', spare: false, multi: 1, last: Date.now(), seen: false,
-  boss: 0, farm: false, dry: 0 });   // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
+  boss: 0, farm: false, dry: 0,      // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
+  stat: { pts: 0, atk: 0 } });       // stat points from bosses; atk of them go to ATK, the rest to HP
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
 if (S.down == null) { S.down = S.field; S.open = S.field; } // saves from before zones and bosses split
 for (const k of ['weapon', 'armor']) if (typeof S[k].drop === 'number') S[k].drop = { tier: S[k].drop, plus: 0, fails: 0 }; // saves from before spares
 if (S.boss == null) Object.assign(S, { boss: S.down, farm: false, dry: 0 });
+if (!S.stat) S.stat = { pts: 0, atk: 0 };   // saves from before stat points
 const cur = () => (S.spare && S[S.sel].drop) || S[S.sel];   // the item Attempt works on
 const save = () => { S.last = Date.now(); localStorage.setItem('omm2', JSON.stringify(S)); };
 
@@ -142,11 +147,6 @@ function taper(ctx, pts, width, color) {
   R.reverse().forEach(([x, y]) => ctx.lineTo(x, y));
   ctx.closePath(); ctx.fill();
 }
-// A slash arc: the cut that crosses the target on every hit
-function slashArc(ctx, x, y, r, a0, a1, width, color) {
-  const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55]); }
-  taper(ctx, pts, width, color);
-}
 function numText(ctx, text, x, y, size, fill, edge, rot = 0, font = TITLE) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   ctx.font = `800 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'miter';
@@ -191,170 +191,67 @@ function backdrop(ctx, w, h, ground, f, t) {
   if (k === 1 || k === 6) { ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; for (let i = 0; i < 40; i++) { const x = ((i * 53 + t * 260) % (w + 40)) - 20, y = ((i * 97 + t * 520) % ground); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); } ctx.restore(); }
 }
 
-// Hero: a stick figure with a sword
-function drawHero(ctx, x, y, s, pose, t, hurt) { // stick figure. pose 0..1 = lunge
-  const fg = hurt ? PAPER : INK, bob = Math.sin(t * 2.4) * 1.5 * (1 - pose);
-  ctx.save(); ctx.translate(x + pose * 34 * s, y); ctx.scale(s, s);
-  ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const lean = pose * 10, hip = [-lean * 0.3, -50 + bob + pose * 6], neck = [lean, -90 + bob + pose * 8];
-  const line = (...pts) => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const q of pts.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
-  // legs: knees bent, stance widens into the lunge
-  line(hip, [-10 - pose * 12, -26], [-16 - pose * 20, 0]);
-  line(hip, [10 + pose * 16, -28 + pose * 4], [12 + pose * 26, 0]);
-  line(hip, neck);
-  // head
-  ctx.beginPath(); ctx.arc(neck[0] + 2, neck[1] - 12, 10, 0, 7); ctx.fill();
-  // back arm swings opposite the blade
-  const sh = [neck[0], neck[1] + 6];
-  line(sh, [sh[0] - 12 + pose * 4, sh[1] + 16], [sh[0] - 18 + pose * 6, sh[1] + 30 - pose * 12]);
-  // sword arm: raised behind the head at rest, cut forward on the lunge
-  const ang = -2.2 + pose * 2.5, hand = [sh[0] + Math.cos(ang) * 30, sh[1] + Math.sin(ang) * 30];
-  line(sh, [sh[0] + Math.cos(ang + 0.5) * 16, sh[1] + Math.sin(ang + 0.5) * 16], hand);
-  // blade: a straight line past the hand, thinner, with a small guard
-  const bx = Math.cos(ang + 0.35), by = Math.sin(ang + 0.35);
-  ctx.lineWidth = 2.4; line([hand[0] - bx * 6, hand[1] - by * 6], [hand[0] + bx * 80, hand[1] + by * 80]);
-  ctx.lineWidth = 3; line([hand[0] - by * 6 + bx * 4, hand[1] + bx * 6 + by * 4], [hand[0] + by * 6 + bx * 4, hand[1] - bx * 6 + by * 4]);
-  ctx.restore();
-}
-
-// Mobs: stick creatures to match the hero, one build per zone (index = zone). Bosses reuse the build, bigger, crowned.
-const MOBS = [
-  { k: 'biped', hunch: .5, arms: 'reach' },                  // Ash Walker
-  { k: 'ghost', droop: 1 },                                  // Weeping Shade
-  { k: 'biped', head: 'square' },                            // Paper Face
-  { k: 'quad' },                                             // Thorn Hound
-  { k: 'biped', weapon: 'spear', shield: 1 },                // Gate Warden
-  { k: 'biped', tall: 1.3, arms: 'long', head: 'none' },     // Faceless
-  { k: 'biped', hat: 1, weapon: 'staff' },                   // Rain Monk
-  { k: 'biped', wings: 1, head: 'beak', weapon: 'spear' },   // Crow Knight
-  { k: 'eel' },                                              // Glass Eel
-  { k: 'ghost', head: 'crescent' },                          // Moon Shade
-  { k: 'biped', weapon: 'bell' },                            // Bell Ringer
-  { k: 'ghost', tall: 1.35 },                                // Salt Wraith
-  { k: 'quad', antlers: 1 },                                 // Rust Stag
-  { k: 'biped', weapon: 'sword' },                           // Mirrorborn
-  { k: 'biped', small: .7, horns: 1, hop: 1 },               // Cinder Imp
-  { k: 'blob', arms: 1 },                                    // Ink Spirit
-  { k: 'biped', arms: 'up', mouth: 1 },                      // Frost Cantor
-  { k: 'biped', hunch: .8, weapon: 'staff' },                // Stair Pilgrim
-  { k: 'biped', crown: 1, robe: 1 },                         // Drowned Courtier
-  { k: 'blob', eyes: 3 },                                    // Blot
-];
-function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
-  const m = MOBS[f % MOBS.length], sc = s * (boss ? 1.5 : 1) * (m.small || 1);
-  ctx.save(); ctx.translate(x + (hit ? 7 : 0), y); ctx.scale(-sc, sc);   // drawn facing right, flipped to face the hero
-  if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
-  ctx.strokeStyle = ctx.fillStyle = INK; ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.lineWidth = (boss ? 5.5 : 4.5) / (m.small || 1);
-  const line = (...p) => { ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
-  const dot = (cx, cy, r) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); };
-  const slit = (cx, cy) => { ctx.fillStyle = PAPER; ctx.fillRect(cx - 3, cy - 1, 6, 2); if (boss) ctx.fillRect(cx - 9, cy - 1, 4, 2); ctx.fillStyle = INK; };
-  const bob = Math.sin(t * 2.6 + f) * 1.5, T = m.tall || 1;
-  let top = [0, -100];   // where a boss crown sits
-
-  if (m.k === 'biped') {
-    const lift = m.hop ? -Math.abs(Math.sin(t * 5)) * 10 : 0;
-    const hip = [0, -50 * T + bob + lift], neck = [(m.hunch || 0) * 14, -90 * T + (m.hunch || 0) * 14 + bob + lift], sh = [neck[0], neck[1] + 6];
-    if (m.robe) { ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(hip[0] - 4, hip[1] - 14); ctx.lineTo(-18, 0); ctx.quadraticCurveTo(0, -6 + Math.sin(t * 3) * 3, 18, 0); ctx.lineTo(hip[0] + 4, hip[1] - 14); ctx.fill(); }
-    else { line(hip, [-8, -26 * T + lift], [-12, lift]); line(hip, [8, -26 * T + lift], [12, lift]); }
-    line(hip, neck);
-    const hd = [neck[0] + 2, neck[1] - 12];
-    if (m.head === 'square') { ctx.fillRect(hd[0] - 9, hd[1] - 11, 18, 22); ctx.fillStyle = PAPER; ctx.fillRect(hd[0] - 5, hd[1] - 7, 10, 14); ctx.fillStyle = INK; dot(hd[0] - 1, hd[1] - 2, 1.6); dot(hd[0] + 3, hd[1] - 2, 1.6); }
-    else if (m.head !== 'none') { dot(hd[0], hd[1], 10); slit(hd[0] + 3, hd[1] - 1); }
-    if (m.head === 'beak') { ctx.beginPath(); ctx.moveTo(hd[0] + 8, hd[1] - 4); ctx.lineTo(hd[0] + 24, hd[1] + 1); ctx.lineTo(hd[0] + 8, hd[1] + 4); ctx.fill(); }
-    if (m.mouth) dot(hd[0] + 4, hd[1] + 4, 0), (ctx.fillStyle = PAPER, dot(hd[0] + 4, hd[1] + 4, 3.2), ctx.fillStyle = INK);
-    if (m.hat) { ctx.beginPath(); ctx.moveTo(hd[0] - 22, hd[1] - 4); ctx.lineTo(hd[0], hd[1] - 22); ctx.lineTo(hd[0] + 22, hd[1] - 4); ctx.fill(); }
-    if (m.horns) { line([hd[0] - 4, hd[1] - 8], [hd[0] - 8, hd[1] - 20]); line([hd[0] + 5, hd[1] - 8], [hd[0] + 8, hd[1] - 20]); }
-    if (m.crown) { line([hd[0] - 8, hd[1] - 10], [hd[0] - 8, hd[1] - 18], [hd[0] - 3, hd[1] - 13], [hd[0] + 2, hd[1] - 20], [hd[0] + 6, hd[1] - 13], [hd[0] + 10, hd[1] - 18], [hd[0] + 9, hd[1] - 10]); }
-    if (m.wings) { const fl = Math.sin(t * 4) * 6; ctx.beginPath(); ctx.moveTo(...sh); ctx.lineTo(sh[0] - 44, sh[1] - 34 + fl); ctx.lineTo(sh[0] - 30, sh[1] - 10 + fl); ctx.lineTo(sh[0] - 40, sh[1] + 2 + fl); ctx.lineTo(sh[0] - 6, sh[1] + 20); ctx.fill(); }
-    top = [hd[0], hd[1] - (m.hat ? 24 : 12)];
-    // arms
-    const sway = Math.sin(t * 2.6 + f) * 3;
-    if (m.arms === 'reach') { line(sh, [sh[0] + 14, sh[1] + 4 + sway], [sh[0] + 30, sh[1] + 2 + sway]); line(sh, [sh[0] + 12, sh[1] + 10 - sway], [sh[0] + 28, sh[1] + 10 - sway]); }
-    else if (m.arms === 'long') { line(sh, [sh[0] - 14, sh[1] + 26], [sh[0] - 20 + sway, sh[1] + 60]); line(sh, [sh[0] + 16, sh[1] + 26], [sh[0] + 24 - sway, sh[1] + 60]); }
-    else if (m.arms === 'up') { line(sh, [sh[0] - 12, sh[1] - 14], [sh[0] - 16, sh[1] - 32 + sway]); line(sh, [sh[0] + 12, sh[1] - 14], [sh[0] + 16, sh[1] - 32 - sway]); }
-    else {
-      line(sh, [sh[0] - 8, sh[1] + 16], [sh[0] - 10, sh[1] + 32]);                 // back arm down
-      if (m.weapon === 'sword') {                                                   // mirror of the hero's guard
-        const a = -2.2 + Math.sin(t * 2) * .1, hand = [sh[0] + Math.cos(a) * 30, sh[1] + Math.sin(a) * 30];
-        line(sh, [sh[0] + Math.cos(a + .5) * 16, sh[1] + Math.sin(a + .5) * 16], hand);
-        ctx.lineWidth *= .55; line(hand, [hand[0] + Math.cos(a + .35) * 80, hand[1] + Math.sin(a + .35) * 80]); ctx.lineWidth /= .55;
-      } else {
-        const hand = [sh[0] + 18, sh[1] + 20]; line(sh, [sh[0] + 12, sh[1] + 12], hand);
-        if (m.weapon === 'spear') { ctx.lineWidth *= .6; line([hand[0], hand[1] + 30], [hand[0] + 4, hand[1] - 80]); ctx.lineWidth /= .6; ctx.beginPath(); ctx.moveTo(hand[0] + 4, hand[1] - 92); ctx.lineTo(hand[0] + 9, hand[1] - 76); ctx.lineTo(hand[0] - 1, hand[1] - 76); ctx.fill(); }
-        if (m.weapon === 'staff') { ctx.lineWidth *= .6; line([hand[0] + 2, 0], [hand[0] - 2, hand[1] - 50]); ctx.lineWidth /= .6; }
-        if (m.weapon === 'bell') { ctx.lineWidth *= .6; line(hand, [hand[0] + 6, hand[1] - 34]); ctx.lineWidth /= .6; const sw = Math.sin(t * 5) * .3; ctx.save(); ctx.translate(hand[0] + 6, hand[1] - 34); ctx.rotate(sw); ctx.beginPath(); ctx.moveTo(-10, 16); ctx.quadraticCurveTo(-8, 0, 0, 0); ctx.quadraticCurveTo(8, 0, 10, 16); ctx.closePath(); ctx.fill(); ctx.restore(); }
-        if (m.shield) { ctx.fillRect(hand[0] + 2, hand[1] - 20, 16, 34); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.strokeRect(hand[0] + 5, hand[1] - 17, 10, 28); ctx.strokeStyle = INK; ctx.lineWidth = boss ? 5.5 : 4.5; }
-      }
+// Sprites: Kenney 1-Bit Pack (CC0), 16px tiles in a 49x22 sheet, tinted to ink and to paper once loaded.
+// fx.png: Kenney Particle Pack shapes crushed to 32px 1-bit (slash, scratch, star, dirt, ring).
+const SPR = {};
+for (const [key, src] of [['sheet', 'assets/1bit.png'], ['fx', 'assets/fx.png']]) {
+  const im = new Image();
+  im.onload = () => {
+    SPR[key] = {};
+    for (const col of [INK, PAPER]) {
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height;
+      x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+      SPR[key][col] = c;
     }
-  } else if (m.k === 'ghost') {
-    const fl = -14 + Math.sin(t * 2) * 4, h = 92 * T;
-    ctx.beginPath(); ctx.moveTo(-12, fl - h + 20); ctx.quadraticCurveTo(0, fl - h - 4, 12, fl - h + 20);
-    ctx.lineTo(20, fl); for (let i = 4; i >= 0; i--) ctx.lineTo(-20 + i * 10, fl - (i % 2 ? 8 : 0) + Math.sin(t * 5 + i) * 2);
-    ctx.closePath(); ctx.fill();
-    const hy = fl - h + 22 + (m.droop ? 6 : 0);
-    if (m.head === 'crescent') { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(2, hy - 6, 9, 0, 7); ctx.fill(); ctx.fillStyle = INK; dot(-2, hy - 8, 8); }
-    slit(5, hy); if (m.droop) { ctx.fillStyle = PAPER; ctx.fillRect(4, hy + 3, 1.5, 10); ctx.fillStyle = INK; }
-    line([10, fl - h * 0.5], [24, fl - h * 0.35 + Math.sin(t * 3) * 4]);   // one reaching arm
-    top = [0, fl - h];
-  } else if (m.k === 'quad') {
-    const w = Math.sin(t * 6) * 6, back = [-22, -34 + bob], fr = [18, -36 + bob];
-    line(back, fr);
-    line(back, [-24 - w * .5, -16], [-26 + w, 0]); line(back, [-18 + w * .5, -16], [-16 - w, 0]);
-    line(fr, [18 + w * .5, -16], [20 - w, 0]); line(fr, [22 - w * .5, -16], [26 + w, 0]);
-    line(back, [-36, -48 + Math.sin(t * 7) * 4]);                                        // tail
-    const hd = [32, -50 + bob]; line(fr, hd); dot(hd[0], hd[1], 8); line(hd, [hd[0] + 14, hd[1] + 4]); slit(hd[0] + 2, hd[1] - 2);
-    if (m.antlers) { line([hd[0] - 2, hd[1] - 6], [hd[0] - 8, hd[1] - 26], [hd[0] - 16, hd[1] - 34]); line([hd[0] - 6, hd[1] - 18], [hd[0] + 2, hd[1] - 30]); line([hd[0] + 3, hd[1] - 6], [hd[0] + 8, hd[1] - 24], [hd[0] + 4, hd[1] - 36]); }
-    if (!m.antlers) for (let i = 0; i < 4; i++) line([-16 + i * 9, -34 + bob], [-18 + i * 9, -42 + bob]);   // thorns along the back
-    top = [hd[0], hd[1] - 10];
-  } else if (m.k === 'eel') {
-    const pts = []; for (let i = 0; i <= 14; i++) { const px = -44 + i * 5.5; pts.push([px, -50 + Math.sin(px * .12 + t * 4) * 9]); }
-    ctx.lineWidth *= 1.5; line(...pts); ctx.lineWidth /= 1.5;
-    const hd = pts[pts.length - 1]; dot(hd[0] + 4, hd[1], 9); slit(hd[0] + 7, hd[1] - 1);
-    for (let i = 2; i < 12; i += 3) line(pts[i], [pts[i][0] - 4, pts[i][1] - 10]);      // fins
-    top = [hd[0], hd[1] - 10];
-  } else if (m.k === 'blob') {
-    ctx.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2, r = 28 + Math.sin(a * 3 + t * 3) * 3 + Math.sin(a * 5 - t * 2) * 2; ctx.lineTo(Math.cos(a) * r, -30 + Math.sin(a) * r * .9); } ctx.fill();
-    for (let i = 0; i < (m.eyes || 2); i++) slit(-4 + i * 10, -36 + (i % 2) * 6);
-    if (m.arms) { line([20, -32], [34, -40 + Math.sin(t * 3) * 6], [42, -30]); line([-20, -30], [-34, -20], [-38, -8]); }
-    top = [0, -62];
-  }
-  if (boss && !m.crown) line([top[0] - 10, top[1] - 2], [top[0] - 10, top[1] - 12], [top[0] - 4, top[1] - 6], [top[0], top[1] - 14], [top[0] + 4, top[1] - 6], [top[0] + 10, top[1] - 12], [top[0] + 10, top[1] - 2]);
+    if (SPR.sheet && SPR.fx) render();   // gear cards only redraw on render
+  };
+  im.src = src;
+}
+const zoom = s => Math.max(2, Math.round(s * 6));   // whole-pixel zoom keeps the 1-bit edges sharp
+function spr(ctx, [c, r], x, y, z, col = INK, flip = false) {   // x,y = bottom centre
+  if (!SPR.sheet) return;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(SPR.sheet[col], c * 16, r * 16, 16, 16, -8 * z, -16 * z, 16 * z, 16 * z); ctx.restore();
+}
+const FX = { slash: 0, scratch: 1, star: 2, dirt: 3, ring: 4 };
+function fxSpr(ctx, n, cx, cy, size, rot = 0) {   // paper body, ink rim: reads on the paper sky and on a black mob
+  if (!SPR.fx) return;
+  const o = size / 32, sx = FX[n] * 32;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(cx, cy); ctx.rotate(rot);
+  for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [-o, -o], [o, o], [-o, o], [o, -o]]) ctx.drawImage(SPR.fx[INK], sx, 0, 32, 32, dx - size / 2, dy - size / 2, size, size);
+  ctx.drawImage(SPR.fx[PAPER], sx, 0, 32, 32, -size / 2, -size / 2, size, size); ctx.restore();
+}
+
+// Hero: a knight with sword and shield. pose 0..1 = lunge
+const HERO = [27, 0];
+function drawHero(ctx, x, y, s, pose, t, hurt) {
+  const z = zoom(s), hop = pose ? 0 : Math.sin(t * 2.4) > 0.6 ? z : 0;
+  spr(ctx, HERO, x + pose * 34 * s, y - hop, z, hurt ? PAPER : INK);
+}
+
+// Mobs: one sprite per zone (index = zone, same order as FIELDS), flipped to face the hero. Bosses: same sprite, 1.5x, crowned.
+const MOBS = [[29, 6], [27, 8], [24, 8], [31, 7], [24, 9], [26, 6], [24, 6], [26, 7], [28, 8], [28, 6],
+              [25, 9], [27, 6], [28, 7], [28, 0], [23, 9], [25, 8], [26, 3], [31, 9], [29, 3], [25, 5]];
+const CROWN = [43, 2];
+function drawMob(ctx, x, y, s, f, t, hit, dead, boss) {
+  const z = zoom(s * (boss ? 1.5 : 1)), zc = Math.max(2, Math.round(z / 2)), hop = Math.sin(t * 2.6 + f) > 0.7 ? z : 0, mx = x + (hit ? 7 : 0);
+  ctx.save();
+  if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
+  for (const [dx, dy] of [[-z, 0], [z, 0], [0, -z]]) spr(ctx, MOBS[f % MOBS.length], mx + dx, y - hop + dy, z, PAPER, true);   // paper rim keeps a pack readable where sprites overlap
+  spr(ctx, MOBS[f % MOBS.length], mx, y - hop, z, INK, true);
+  if (boss) spr(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc);
   ctx.restore();
 }
 
-// Gear art, one fixed scale. Marks accrue at +3, +7, +10, +15, +20. inv = drawn on the black selected panel.
+// Gear art: a sprite per tier (20 blades; coats cycle through 6 armours). inv = drawn on the black selected panel.
+const BLADES = [[32, 6], [33, 6], [34, 6], [35, 6], [36, 6], [32, 7], [33, 7], [34, 7], [35, 7], [36, 7],
+                [32, 8], [33, 8], [34, 8], [35, 8], [36, 8], [32, 9], [33, 9], [34, 9], [35, 9], [36, 9]];
+const COATS = [[33, 1], [34, 1], [35, 1], [36, 1], [37, 1], [38, 1]];
 function drawGear(ctx, w, h, key, it, fails, inv) {
-  const fg = inv ? PAPER : INK, bg = inv ? INK : PAPER;
+  const fg = inv ? PAPER : INK, n = it.plus, z = Math.max(2, Math.floor(Math.min(w, h) / 22));
   ctx.clearRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2 + 2, n = it.plus;
-  // Straight edges only: every shape is a polygon, joins are mitred, so the ink stays sharp.
-  const poly = (...p) => { ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.closePath(); };
-  const seg = (...p) => { ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.stroke(); };
-  ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.miterLimit = 10;
-  if (key === 'weapon') {
-    ctx.rotate(-0.62);
-    ctx.fillStyle = bg; ctx.strokeStyle = fg; ctx.lineWidth = 1.6;
-    poly([-6, -3.4], [54, -3.4], [70, 0.6], [-6, 3.6]); ctx.fill(); ctx.stroke();      // blade: flat spine, long cut point
-    ctx.fillStyle = fg; poly([-6, 0], [56, 0], [70, 0.6], [-6, 3.6]); ctx.fill();        // dark bevel down to the edge
-    if (n >= 3) { ctx.strokeStyle = bg; ctx.lineWidth = 0.8; seg([-2, 2.4], [58, 1.4]); }  // bright line along the edge
-    poly([-6, -10], [-2, 0], [-6, 10], [-10, 0]); ctx.fill();                            // diamond guard
-    ctx.fillRect(-34, -2.8, 25, 5.6);                                                    // grip
-    poly([-34, -4.5], [-42, 0], [-34, 4.5]); ctx.fill();                                 // pommel
-    if (n >= 7) { ctx.fillStyle = bg; for (let i = 0; i < 4; i++) { const x = -30 + i * 5.5; poly([x, -2.8], [x + 2.5, 0], [x, 2.8], [x - 2.5, 0]); ctx.fill(); } }  // wrap
-    if (n >= 15) { ctx.fillStyle = fg; poly([-42, 0], [-54, -7], [-50, 0], [-54, 7]); ctx.fill(); }   // tail spike
-  } else {
-    ctx.fillStyle = fg;
-    poly([-9, -38], [-24, -32], [-34, -4], [-26, -2], [-21, -18], [-22, 38], [-3, 38], [0, 2],
-         [3, 38], [22, 38], [21, -18], [26, -2], [34, -4], [24, -32], [9, -38], [0, -20]); ctx.fill();   // long coat, open front
-    ctx.strokeStyle = bg; ctx.lineWidth = 1.2;
-    seg([-9, -38], [-3, -6]); seg([9, -38], [3, -6]);                                    // lapels
-    seg([-21, -18], [-23, -30]); seg([21, -18], [23, -30]);                              // sleeve seams
-    if (n >= 3) { ctx.fillStyle = bg; ctx.fillRect(-21, 6, 19, 2); ctx.fillRect(2, 6, 19, 2); }   // belt
-    if (n >= 7) { seg([-14, 10], [-11, 36]); seg([14, 10], [11, 36]); }                  // pleats
-    if (n >= 15) { ctx.fillStyle = bg; poly([-24, -32], [-30, -16], [-20, -26]); ctx.fill(); poly([24, -32], [30, -16], [20, -26]); ctx.fill(); }   // shoulder plates
-  }
-  ctx.restore();
+  const set = key === 'weapon' ? BLADES : COATS;
+  spr(ctx, set[it.tier % set.length], w / 2, h / 2 + 8 * z, z, fg);
   // level numeral, large and set in the title face
   ctx.font = `800 30px ${TITLE}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = fg;
   ctx.fillText('+' + n, w - 10, 0);
@@ -365,8 +262,12 @@ function drawGear(ctx, w, h, key, it, fails, inv) {
 const battle = $('battle');
 const B = { pack: 1, mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, boss: null, heroHurt: 0, fx: [], shakeT: 0, t: 0, invertT: 0, slashSeed: 0 };
 function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx.length > 40) B.fx.shift(); }
-const heroAtk = () => gearPower('weapon', S.weapon);
-const heroHp = () => gearPower('armor', S.armor);
+const heroAtk = () => gearPower('weapon', S.weapon) + S.stat.atk;
+const heroHp = () => gearPower('armor', S.armor) + (S.stat.pts - S.stat.atk) * BAL.ptHp;
+function addPts(n) {   // new points follow the current split (half and half for the first ones)
+  const share = S.stat.pts ? S.stat.atk / S.stat.pts : 0.5;
+  S.stat.pts += n; S.stat.atk = Math.round(S.stat.pts * share);
+}
 const targetHp = () => B.boss ? bossHp(B.boss.b) : mobHp(S.field);
 const packSize = () => packAt(heroHp(), S.field);
 
@@ -410,6 +311,7 @@ function step(dt) {
 
 function killTarget() {
   B.deadT = 0.001;
+  addFx({ kind: 'burst', a: Math.random(), max: 0.35 });
   if (B.boss) return bossWon();
   const g = goldBase(S.field) * B.pack;
   let gold = g, jackpot = false;
@@ -447,30 +349,33 @@ function giveDrop(key, t) {
   if (t <= Math.max(it.tier, it.drop ? it.drop.tier : -1)) return true;
   it.drop = { tier: t, plus: 0, fails: 0 }; return false;
 }
-// Bosses pay no gold. Every kill rolls once for gear (no pity). The first kill only opens the next boss.
+// Bosses pay no gold. Every kill rolls once for gear and once for stat points (no pity). The first kill also opens the next boss.
 function bossKill(b) {
   const first = b === S.down; if (first) S.down++;
+  const pts = Math.random() < BAL.statChance ? statPts(b) : 0;
+  if (pts) addPts(pts);
   S.dry++;
-  if (Math.random() >= dropChance(b)) return { first };
+  if (Math.random() >= dropChance(b)) return { first, pts };
   const key = Math.random() < 0.5 ? 'weapon' : 'armor', dupe = giveDrop(key, b + 1), dry = S.dry;
   S.dry = 0;
-  return { first, key, dupe, dry };
+  return { first, pts, key, dupe, dry };
 }
 function bossWon() {   // the boss rises again after a short gap
   const b = B.boss.b, t = b + 1, r = bossKill(b);
   B.boss = { b, heroDmg: 0, swingT: -BAL.bossGap };
-  const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`;
+  const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`, pts = r.pts ? ` +${r.pts} stat points.` : '';
+  if (r.pts) addFx({ kind: 'gold', text: `+${r.pts} pts`, x: 0.72, y: 0.7, max: 1.4 });
   if (r.key && !r.dupe) {
     splashResult({ kick: `${bossName(b)} · kill ${r.dry}`, word: 'Drop', white: true,
-      line: piece, sub: `Added as spare.${r.first ? ` ${bossName(S.down)} unlocked.` : ''}` });
-    say(`${piece} dropped. Added as spare.`);
+      line: piece, sub: `Added as spare.${r.first ? ` ${bossName(S.down)} unlocked.` : ''}${pts}` });
+    say(`${piece} dropped. Added as spare.${pts}`);
   } else if (r.first) {
     splashResult({ kick: bossName(b), word: 'Beaten', white: true,
-      line: r.key ? `${piece} dropped, already held.` : '', sub: `${bossName(S.down)} unlocked.` });
-    say(`${bossName(S.down)} unlocked.`);
+      line: r.key ? `${piece} dropped, already held.` : '', sub: `${bossName(S.down)} unlocked.${pts}` });
+    say(`${bossName(S.down)} unlocked.${pts}`);
   } else if (r.key) {
-    say(`${piece} dropped, already held.`);
-  } else say(`No drop. ${S.dry} kill${S.dry > 1 ? 's' : ''} since the last.`);
+    say(`${piece} dropped, already held.${pts}`);
+  } else say(r.pts ? pts.trim() : `No drop. ${S.dry} kill${S.dry > 1 ? 's' : ''} since the last.`);
   save(); render();
 }
 function bossLost() {
@@ -499,7 +404,7 @@ function drawBattle() {
   drawHero(ctx, w * 0.26, ground, s, B.pose, B.t, B.heroHurt > 0);
   if (B.boss) drawMob(ctx, w * 0.72, ground, s, B.boss.b, B.t, B.hitT > 0, B.deadT || 0, true);
   else for (let i = B.pack - 1; i >= 0; i--) {   // back of the pack first; the front one stands where a lone mob would
-    const k = 1 - i * 0.07, gap = Math.min(0.09, 0.22 / Math.max(1, B.pack - 1));
+    const k = (B.pack > 1 ? 0.8 : 1) - i * 0.08, gap = Math.min(0.12, 0.26 / Math.max(1, B.pack - 1));
     drawMob(ctx, w * (0.72 + i * gap) + (i % 2 ? 0 : -6 * s), ground, s * k, S.field, B.t + i * 1.3, B.hitT > 0, B.deadT || 0, false);
   }
 
@@ -511,7 +416,12 @@ function drawBattle() {
   for (const f of B.fx) {
     const p = f.life / f.max;
     ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
-    if (f.kind === 'slash') { const a = -0.6 + f.a * 0.5; ctx.globalAlpha = 1 - p; slashArc(ctx, w * 0.72, ground - 52 * s, (f.crit ? 78 : 58) * s, Math.PI + a, a + 0.2, f.crit ? 7 : 4.5, PAPER); slashArc(ctx, w * 0.72, ground - 52 * s, (f.crit ? 78 : 58) * s, Math.PI + a, a + 0.2, f.crit ? 2.2 : 1.2, INK); }
+    if (f.kind === 'slash' || f.kind === 'burst') {
+      const z = zoom(s * (B.boss ? 1.5 : 1)), cy = ground - 8 * z, k = 16 * z;
+      if (f.kind === 'burst') { ctx.globalAlpha = 1; fxSpr(ctx, 'ring', w * 0.72, cy, k * (1.2 + p)); fxSpr(ctx, 'dirt', w * 0.72, cy, k * (1 + p * 0.6), f.a * 6); }
+      else if (f.crit) { fxSpr(ctx, 'scratch', w * 0.72, cy, k * 2); fxSpr(ctx, 'star', w * 0.72, cy, k * 1.5); }
+      else fxSpr(ctx, 'slash', w * 0.72, cy, k * 1.6, 0.2 + f.a * 0.6);
+    }
     if (f.kind === 'num') numText(ctx, f.text, f.x * w, f.y * h - p * 26, f.crit ? 34 : 20, f.hurt ? PAPER : INK, f.hurt ? INK : PAPER, f.crit ? -0.08 : 0);
     if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 22 + 30, 15, PAPER, INK, 0, UI);
     if (f.kind === 'balloon') { ctx.globalAlpha = 1; const a = p > 0.8 ? (1 - p) / 0.2 : 1, hero = f.who === 'hero'; balloon(ctx, f.text, (hero ? 0.32 : 0.62) * w, h * 0.17, (hero ? 0.28 : 0.7) * w, h * 0.33, a); }
@@ -632,7 +542,8 @@ function renderMap() {
     const st = b < S.down ? 'open' : b === S.down ? 'here' : 'locked';
     const li = card(st, `Boss ${b + 1}`, bossName(b), st === 'here' ? 'Next' : st === 'open' ? 'Beaten' : 'Locked',
       [['Hits', `${fmt(bossDps(b) * BAL.bossSwing)} per hit`, `${fmt(bossHp(b))} HP`],
-       ['Drop', `${pct(dropChance(b))} per kill`, `${tierName(b + 1)} Blade or Coat`]]);
+       ['Drop', `${pct(dropChance(b))} per kill`, `${tierName(b + 1)} Blade or Coat`],
+       ['Stats', `${pct(BAL.statChance)} per kill`, `${fmt(statPts(b))} stat points`]]);
     li.append(el('p', 'read', fightRead(b)));
     if (b <= S.down) {
       const on = !!B.boss && B.boss.b === b, go = el('button', 'go', on ? 'Fighting' : 'Fight');
@@ -684,10 +595,19 @@ function render() {
   const it = cur(), cost = costOf(it), maxed = it.plus >= BAL.maxPlus, noun = (it !== S[S.sel] ? 'Spare ' : '') + GEAR[S.sel].noun;
   $('attempt').disabled = maxed || S.gold < cost;
   $('attempt-sub').textContent = maxed ? `${noun} maxed` : S.gold < cost ? `Need ${fmt(cost - S.gold)} more gold` : `${noun} · ${pct(chanceAt(it.plus))} · ${fmt(cost)} g`;
+  $('stats').hidden = !S.stat.pts;
+  const split = $('split'), hpPts = S.stat.pts - S.stat.atk;
+  split.max = S.stat.pts; split.disabled = !!B.boss;
+  if (document.activeElement !== split) split.value = S.stat.atk;   // don't fight a drag in progress
+  $('stat-hp').textContent = `HP +${fmt(hpPts * BAL.ptHp)}`;
+  $('stat-atk').textContent = `ATK +${fmt(S.stat.atk)}`;
+  $('stat-note').textContent = B.boss ? `${fmt(S.stat.pts)} points · locked in a fight` : `${fmt(S.stat.pts)} points · drag to split`;
   $('boss').querySelector('b').textContent = B.boss ? 'Leave' : 'Boss';
   $('boss-sub').textContent = B.boss ? `${pct(dropChance(B.boss.b))} drop · ${S.dry} kills` : bossName(S.boss);
 }
 
+$('split').addEventListener('input', e => { if (B.boss) return; S.stat.atk = Math.max(0, Math.min(S.stat.pts, Number(e.target.value))); render(); });
+$('split').addEventListener('change', save);
 for (const key of ['weapon', 'armor']) {
   $(`gear-${key}`).addEventListener('click', () => { S.sel = key; S.spare = false; render(); });
   $(`pick-${key}`).addEventListener('click', () => { S.sel = key; S.spare = true; render(); });
@@ -739,11 +659,11 @@ function catchUp() {
   if (fighting) { B.boss = null; B.mobDmg = 0; }   // a fight in progress is replaced by the simulated ones
   if (S.farm && winTime(S.boss) <= lastTime(S.boss)) {   // farming a boss you can beat: keep farming it
     const b = S.boss, fights = Math.floor(away / (winTime(b) + BAL.bossGap)), got = [];
-    let dupes = 0;
-    for (let i = 0; i < fights; i++) { const r = bossKill(b); if (r.key) r.dupe ? dupes++ : got.push(`${tierName(b + 1)} ${GEAR[r.key].noun}`); }
+    let dupes = 0, pts = 0;
+    for (let i = 0; i < fights; i++) { const r = bossKill(b); pts += r.pts; if (r.key) r.dupe ? dupes++ : got.push(`${tierName(b + 1)} ${GEAR[r.key].noun}`); }
     const m = Math.round(away / 60);
-    if (show) requestAnimationFrame(() => splashResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: got.length ? 'Drop' : 'No drop', white: got.length > 0,
-      line: got.length ? [...new Set(got)].join(', ') : dupes ? `${dupes} drop${dupes > 1 ? 's' : ''}, already held.` : '', sub: `${fights} ${bossName(b)} kills.` }));
+    if (show) requestAnimationFrame(() => splashResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: got.length || pts ? 'Drop' : 'No drop', white: got.length + pts > 0,
+      line: [...new Set(got), pts && `+${fmt(pts)} stat points`].filter(Boolean).join(', ') || (dupes ? `${dupes} drop${dupes > 1 ? 's' : ''}, already held.` : ''), sub: `${fights} ${bossName(b)} kills.` }));
   } else {
   const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const pack = packSize(), kills = Math.floor(away / killTime) * pack, gold = kills * avgGold(S.field);
@@ -783,4 +703,5 @@ console.assert(chanceAt(0) === 1 && chanceAt(3) === 0.3 && chanceAt(19) === 0.01
 console.assert(Math.abs(plusMult(20) - 17.25) < 1e-9 && Math.abs(plusMult(10) - 2.375) < 1e-9, 'plus growth');
 console.assert(gearPower('weapon', { tier: 1, plus: 0 }) < gearPower('weapon', { tier: 0, plus: 20 }), 'new tier +0 weaker than old +20');
 console.assert(packAt(0, 0) === 1 && packAt(threat(3) * 2.5, 3) === 2 && packAt(1e30, 0) === BAL.packMax, 'pack size');
+{ const keep = S.stat; S.stat = { pts: 10, atk: 3 }; addPts(10); console.assert(S.stat.pts === 20 && S.stat.atk === 6, 'new points follow the split'); S.stat = keep; }
 console.assert(TIERS.length >= FIELDS.length + 1, 'every boss drop has a tier name');
