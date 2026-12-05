@@ -102,9 +102,9 @@ button { font: inherit; color: inherit; }
 #attempt.holding { box-shadow: inset 0 -6px 0 var(--ink); }   /* repeating while held */
 #attempt { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .act:disabled { background: var(--paper); color: var(--ink); cursor: default; border-style: dashed; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); margin-top: 6px; }
+.under { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); margin-top: 6px; flex-wrap: wrap; row-gap: 6px; }
 .multi { display: flex; gap: 4px; }
-.multi button { min-height: 44px; min-width: 60px; border: 0; background: none; font: 900 13px/1 var(--ui); letter-spacing: .1em; cursor: pointer; padding: 0 8px; border-bottom: 3px solid transparent; }
+.multi button { min-height: 44px; min-width: 48px; border: 0; background: none; font: 900 13px/1 var(--ui); letter-spacing: .1em; cursor: pointer; padding: 0 8px; border-bottom: 3px solid transparent; }
 .multi button[aria-pressed="true"] { border-bottom-color: var(--ink); }
 .wipe { background: none; border: 0; padding: 12px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font: 900 11.5px/1 var(--ui); letter-spacing: .12em; }
 
@@ -178,3 +178,38 @@ button { font: inherit; color: inherit; }
 /* Map fixes: locked bosses as silhouettes like locked islands, best-zone chip, Close in thumb reach */
 .zone.locked .boss-art { filter: brightness(0); opacity: .12; }
 .closefoot { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); display: block; margin: 0 10px 10px auto; background: var(--paper); }
+
+/* Bestiary: creatures then bosses; a page per entry whose facts fill in by tier */
+.book-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; margin: 12px 14px 0; }
+.book-sum[hidden] { display: none; }
+.book-sum b { font: 800 22px/1 var(--title); font-variant-numeric: tabular-nums; }
+.book-bonus { color: var(--gold); text-shadow: 1px 0 var(--ink), -1px 0 var(--ink), 0 1px var(--ink), 0 -1px var(--ink), 1px 1px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1px var(--ink); }
+.book-ms { grid-column: 1 / -1; display: grid; gap: 5px; }
+.book-track { display: block; height: 10px; border: var(--frame) solid var(--ink); background: var(--paper); }
+.book-track i { display: block; height: 100%; max-width: 100%; background: var(--ink); }
+.book-body { padding: 0 var(--gutter) 12px; display: grid; gap: var(--gutter); }
+.book-head { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 2px 0; padding-bottom: 6px; border-bottom: var(--frame) solid var(--ink); }
+.book-head h3 { margin: 0; font: 800 20px/1.1 var(--title); }
+.book-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gutter); }
+.book-cell { width: 100%; min-height: 44px; aspect-ratio: 3 / 4; border: var(--frame) solid var(--ink); background: var(--paper); padding: 4px 4px 5px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 3px; cursor: pointer; text-align: left; }
+.book-cell:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.book-cell.locked { border-style: dashed; cursor: default; grid-template-rows: 1fr; place-items: center; font: 800 26px/1 var(--title); }
+.book-cell canvas { justify-self: center; align-self: center; width: 48px; height: 48px; image-rendering: pixelated; }
+.book-tier { justify-self: end; font: 800 14px/1 var(--title); font-variant-numeric: tabular-nums; }
+.book-name { font: 900 9.5px/1.15 var(--ui); letter-spacing: .06em; text-transform: uppercase; min-height: 2.3em; display: flex; align-items: end; overflow-wrap: anywhere; }
+.book-cell .book-track { height: 6px; border-width: 1px; }
+.book-portrait { border: var(--frame) solid var(--ink); height: 168px; margin-top: 12px; }
+.book-portrait canvas { display: block; width: 100%; height: 100%; }
+.book-title { margin: 0; font: 800 26px/1.1 var(--title); }
+.book-count { display: grid; gap: 5px; }
+.book-count b { font: 800 20px/1 var(--title); font-variant-numeric: tabular-nums; }
+.book-notes { list-style: none; margin: 0; padding: 0; border-top: var(--frame) solid var(--ink); }
+.book-note { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: baseline; padding: 10px 0 9px; border-bottom: 1px solid var(--ink); }
+.book-n { font: 800 16px/1 var(--title); font-variant-numeric: tabular-nums; }
+.book-note p { margin: 0; font: 500 14.5px/1.45 var(--title); }
+.book-note.blank { border-bottom-style: dashed; }
+.book-note.blank p { font: 900 10.5px/1.6 var(--ui); letter-spacing: .12em; text-transform: uppercase; }
+.book-note.new p { animation: ink .9s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .book-note.new p { animation: none; } }
+.book-share { margin: 0; font: 500 13px/1.4 var(--title); }

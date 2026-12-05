@@ -21,6 +21,8 @@ const BAL = {
   holdDelay: 600, holdEvery: 420,       // ms: press this long to start repeating, then one attempt per tick
   offlineCapSec: 8 * 3600,
   bagSize: 8,                           // items waiting in the bag (boss drops, gear you took off)
+  bookStep: 1.02, bookMilestone: 1.1, bookEvery: 10,   // Bestiary: every tier x1.02 ATK and HP, every 10th tier a further x1.1
+  bookOpen: 2,                          // bosses beaten before the Bestiary opens (kills before then still count)
 };
 // Dev tools: open the game with ?dev in the URL
 const DEV = { on: new URLSearchParams(location.search).has('dev'), forge: '', drops: false, speed: 1 };
@@ -81,6 +83,9 @@ const fmt = n => {
   const v = n / 1000 ** e;
   return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + u[e - 1];
 };
+// Bestiary: a creature page tiers up at 10, 100, 1,000... kills; a boss page at 1, 10, 100... wins. Never resets.
+const BOOK_FIRST = { mob: 10, boss: 1 };
+const tierOf = (k, first) => { let n = 0; for (let th = first; k >= th; th *= 10) n++; return n; };
 const pct = c => c >= 1 ? '100%' : c >= 0.1 ? Math.round(c * 100) + '%' : (c * 100).toFixed(1) + '%';
 
 // ---------- State ----------
@@ -89,7 +94,8 @@ const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   bag: [], bagNew: false,            // bag items { key, tier, plus, fails }
   sel: 'weapon', multi: 1, last: Date.now(), seen: false,
   boss: 0, farm: false, dry: 0,      // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
-  stat: { pts: 0, atk: 0 } });       // stat points from bosses; atk of them go to ATK, the rest to HP
+  stat: { pts: 0, atk: 0 },          // stat points from bosses; atk of them go to ATK, the rest to HP
+  book: { mob: Array(20).fill(0), boss: Array(20).fill(0) }, bookNew: false });   // Bestiary kills per creature and wins per boss, by zone
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
@@ -97,6 +103,7 @@ if (S.down == null) { S.down = S.field; S.open = S.field; } // saves from before
 for (const k of ['weapon', 'armor']) if (typeof S[k].drop === 'number') S[k].drop = { tier: S[k].drop, plus: 0, fails: 0 }; // saves from before spares
 if (S.boss == null) Object.assign(S, { boss: S.down, farm: false, dry: 0 });
 if (!S.stat) S.stat = { pts: 0, atk: 0 };   // saves from before stat points
+if (!S.book) S.book = { mob: Array(20).fill(0), boss: Array(20).fill(0) };   // saves from before the Bestiary
 if (!S.bag) {   // saves from before the bag: spares move into it, miss streaks onto the items
   S.bag = [];
   for (const k of ['weapon', 'armor']) {
@@ -274,8 +281,11 @@ function drawGear(ctx, w, h, key, it, fails, inv) {
 const battle = $('battle');
 const B = { pack: 1, mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, boss: null, heroHurt: 0, fx: [], shakeT: 0, t: 0, invertT: 0, slashSeed: 0 };
 function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx.length > 40) B.fx.shift(); }
-const heroAtk = () => gearPower('weapon', S.weapon) + S.stat.atk;
-const heroHp = () => gearPower('armor', S.armor) + (S.stat.pts - S.stat.atk) * BAL.ptHp;
+const bookTiers = () => ['mob', 'boss'].reduce((a, kind) => a + S.book[kind].reduce((t, k) => t + tierOf(k, BOOK_FIRST[kind]), 0), 0);
+const bookMult = (T = bookTiers()) => BAL.bookStep ** T * BAL.bookMilestone ** Math.floor(T / BAL.bookEvery);
+const bookOpen = () => S.down >= BAL.bookOpen;
+const heroAtk = () => (gearPower('weapon', S.weapon) + S.stat.atk) * bookMult();
+const heroHp = () => (gearPower('armor', S.armor) + (S.stat.pts - S.stat.atk) * BAL.ptHp) * bookMult();
 function addPts(n) {   // new points follow the current split (half and half for the first ones)
   const share = S.stat.pts ? S.stat.atk / S.stat.pts : 0.5;
   S.stat.pts += n; S.stat.atk = Math.round(S.stat.pts * share);
@@ -330,6 +340,7 @@ function killTarget() {
   if (Math.random() < BAL.bonusChance) gold += g;
   if (Math.random() < BAL.jackpotChance) { gold += g * BAL.jackpotMult; jackpot = true; }
   S.gold += gold; S.kills += B.pack;
+  bookAdd('mob', S.field, B.pack, true);
   openNext();
   addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.7, max: 1 });
   if (jackpot) { B.invertT = 0.12; say(`Jackpot: +${fmt(gold)} gold.`); }
@@ -363,8 +374,9 @@ function giveDrop(key, t) {
   S.bag.push({ key, tier: t, plus: 0, fails: 0 }); S.bagNew = true; return 'new';
 }
 // Bosses pay no gold. Every kill rolls once for gear and once for stat points (no pity). The first kill also opens the next boss.
-function bossKill(b) {
+function bossKill(b, live = false) {
   const first = b === S.down; if (first) S.down++;
+  bookAdd('boss', b, 1, live);
   const pts = DEV.drops || Math.random() < BAL.statChance ? statPts(b) : 0;
   if (pts) addPts(pts);
   S.dry++;
@@ -374,19 +386,21 @@ function bossKill(b) {
   return { first, pts, key, got, dry };
 }
 function bossWon() {   // the boss rises again after a short gap
-  const b = B.boss.b, t = b + 1, r = bossKill(b);
+  const b = B.boss.b, t = b + 1, r = bossKill(b, true);
+  const opened = r.first && S.down === BAL.bookOpen ? ' The Bestiary opens.' : '';
+  if (opened) S.bookNew = true;
   B.boss = { b, heroDmg: 0, swingT: -BAL.bossGap };
   const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`, pts = r.pts ? ` +${r.pts} stat points.` : '';
   if (r.pts) addFx({ kind: 'gold', text: `+${r.pts} pts`, x: 0.72, y: 0.7, max: 1.4 });
   const lost = r.got === 'full' ? 'bag full' : 'already held';
   if (r.key && r.got === 'new') {
     panelResult({ kick: `${bossName(b)} · kill ${r.dry}`, word: 'Drop', white: true,
-      line: piece, sub: `Added to Items.${r.first ? ` ${bossName(S.down)} unlocked.` : ''}${pts}` });
-    say(`${piece} dropped. Added to Items.${pts}`);
+      line: piece, sub: `Added to Items.${r.first ? ` ${bossName(S.down)} unlocked.` : ''}${pts}${opened}` });
+    say(`${piece} dropped. Added to Items.${pts}${opened}`);
   } else if (r.first) {
     panelResult({ kick: bossName(b), word: 'Beaten', white: true,
-      line: r.key ? `${piece} dropped, ${lost}.` : '', sub: `${bossName(S.down)} unlocked.${pts}` });
-    say(`${bossName(S.down)} unlocked.${pts}`);
+      line: r.key ? `${piece} dropped, ${lost}.` : '', sub: `${bossName(S.down)} unlocked.${pts}${opened}` });
+    say(`${bossName(S.down)} unlocked.${pts}${opened}`);
   } else if (r.key) {
     say(`${piece} dropped, ${lost}.${pts}`);
   } else say(r.pts ? pts.trim() : `No drop. ${S.dry} kill${S.dry > 1 ? 's' : ''} since the last.`);
@@ -615,6 +629,8 @@ function render() {
   if (ready) sub.prepend(el('span', 'verdict', 'Win'), ' ');
   const ib = $('items-open');   // guarded: a cached old index.html may not have it yet
   if (ib) { ib.textContent = S.bag.length ? `Items ${S.bag.length}` : 'Items'; ib.classList.toggle('new', !!S.bagNew); }
+  const bb = $('book-open');
+  if (bb) { bb.hidden = !bookOpen(); bb.classList.toggle('new', !!S.bookNew); }
 }
 
 $('split').addEventListener('input', e => { if (B.boss) return; S.stat.atk = Math.max(0, Math.min(S.stat.pts, Number(e.target.value))); render(); });
@@ -675,7 +691,112 @@ const itemsDlg = $('items');
 $('items-open')?.addEventListener('click', () => { S.bagNew = false; renderItems(); itemsDlg.showModal(); render(); });
 $('items-close')?.addEventListener('click', () => itemsDlg.close());
 // A second Close at the foot of each page, in thumb reach
-for (const d of [mapDlg, itemsDlg]) if (d) { const b = el('button', 'mapbtn closefoot', 'Close'); b.onclick = () => d.close(); d.append(b); }
+for (const d of [mapDlg, itemsDlg, $('book')]) if (d) { const b = el('button', 'mapbtn closefoot', 'Close'); b.onclick = () => d.close(); d.append(b); }
+
+// ---------- Bestiary ----------
+// A page per creature and per boss. Kills fill it; each tier writes one more fact and raises ATK and HP for good.
+const LORE = {
+  mob: ['It walks the road it burned, looking for the house it left.', 'Its tears climb the steps instead of falling.',
+    'Each one wears the face of someone who lit a lantern and forgot why.', 'It buries what it kills under the orchard, and the trees grow teeth.',
+    'It still checks papers. No one has carried any for a hundred years.', 'It trades its face for whatever you were about to say.',
+    'It prays for the rain to stop, and has never once been answered.', 'It swore an oath to the tower. The crows kept the rest of it.',
+    'You only ever see it where it has already been.', 'It is the shadow the moon leaves behind when it sets.',
+    'It rings for a funeral that has not happened yet.', 'It was a sailor once. The sea kept everything but the salt.',
+    'Its antlers are old swords. Some still have names on them.', 'It moves a moment before you do.',
+    'It eats the last warmth of anything that falls asleep.', 'It spilled from a story that was never finished.',
+    'It sings one note, and the note freezes in the air.', 'It has climbed so long it forgot what waits at the top.',
+    'It bows to a queen no one else can see.', 'A mistake on the page that learned to move.'],
+  boss: ['He buries the road behind every traveller, so no one can turn back.', 'She waits on the steps for a ship that sank with her name on it.',
+    'He lights every lantern but his own.', 'His crown is grafted to his head. It still flowers in spring.',
+    'Nine gates, nine keys, and a guardian folded into each.', 'Everything has a price. He already knows yours.',
+    'He made the rain a vow. It cannot leave until he does.', 'The crows answer to him, and he answers to no one.',
+    'The sea turned to glass the day it surfaced.', 'When it goes out, the night forgets there was ever a day.',
+    'They sang the bell to sleep, then could not stop singing.', 'He measures the flats each morning. They are always a little larger.',
+    'Every blade in the forest was his. He wants them back.', 'It knows every choice you made, and the ones you did not.',
+    'Every fire in the world began as one of her children.', 'He writes down every knight who passes. Most entries are short.',
+    'His sermon has lasted a hundred winters. No one may leave.', 'At the top of the stairs, he weighs what you carried up.',
+    'Her court drowned with her and still keeps her rules.', 'Past here, nothing has been written. Not even you.'],
+};
+const bookName = (kind, k) => field(k)[kind === 'mob' ? 1 : 2];
+function bookFacts(kind, k) {   // one fact per tier, in order
+  return kind === 'mob'
+    ? [`First met on ${field(k)[0]}.`, `${fmt(mobHp(k))} HP. ${fmt(goldBase(k))} gold a kill.`,
+       `Runs in packs of up to ${BAL.packMax}; your HP decides how many come at once.`, LORE.mob[k]]
+    : [`Beaten in ${field(k)[0]}.`, `${fmt(bossHp(k))} HP. Drops ${tierName(k + 1)} gear, a Blade or a Coat.`,
+       `Hits for ${fmt(bossDps(k) * BAL.bossSwing)} every ${BAL.bossSwing} seconds.`, LORE.boss[k]];
+}
+// Count kills. live = happening on screen: a new tier stamps the battle panel, a milestone stamps big.
+function bookAdd(kind, i, n, live = false) {
+  const a = S.book[kind], k = i % FIELDS.length, first = BOOK_FIRST[kind];
+  const t0 = tierOf(a[k], first), T0 = bookTiers();
+  a[k] += n;
+  const t1 = tierOf(a[k], first);
+  if (t1 === t0 || !bookOpen()) return;
+  S.bookNew = true;
+  if (!live) return;
+  const T1 = T0 + t1 - t0, name = bookName(kind, k);
+  if (Math.floor(T1 / BAL.bookEvery) > Math.floor(T0 / BAL.bookEvery))
+    cardResult(battle.parentElement, true, 'Milestone', GOLD, [`${name} · tier ${t1}`, `ATK and HP ×${bookMult(T1).toFixed(2)}`], { kick: 'Bestiary', ms: 2800, big: true });
+  else cardResult(battle.parentElement, true, `Tier ${t1}`, ZONE_COL[k][0], [name], { kick: 'Bestiary', ms: 1400 });
+  say(`Bestiary: ${name} reached tier ${t1}.`);
+}
+const bookDlg = $('book');
+let bookPage = null;   // [kind, k] while a page is open, else the index
+function drawPortrait(cv, kind, k) {
+  const [ctx, w, h] = fitCanvas(cv), ground = Math.round(h * 0.82), zc = ZONE_COL[k];
+  ctx.fillStyle = mix(zc[0], PAPER, 0.4); ctx.fillRect(0, 0, w, ground);
+  ctx.fillStyle = zc[1]; ctx.fillRect(0, ground, w, h - ground);
+  ctx.fillStyle = zc[0]; ctx.fillRect(0, ground, w, 4);
+  ctx.fillStyle = INK; ctx.fillRect(0, ground, w, 2);
+  drawMob(ctx, w / 2, ground, 0.7, k, 0, false, 0, kind === 'boss');
+}
+function renderBook() {
+  const T = bookTiers(), top = $('book-back');
+  top.textContent = bookPage ? 'Back' : 'Close';
+  $('book-sum').hidden = !!bookPage;
+  const body = $('book-body'); body.innerHTML = '';
+  if (bookPage) return renderBookPage(body, ...bookPage);
+  $('book-tiers').textContent = T;
+  $('book-bonus').textContent = `×${bookMult(T).toFixed(2)}`;
+  $('book-ms').textContent = `${T % BAL.bookEvery} / ${BAL.bookEvery} to the next milestone`;
+  $('book-ms-bar').style.width = `${100 * (T % BAL.bookEvery) / BAL.bookEvery}%`;
+  for (const [title, kind] of [['Creatures', 'mob'], ['Bosses', 'boss']]) {
+    const counts = S.book[kind], first = BOOK_FIRST[kind];
+    const head = el('div', 'book-head'); head.append(el('h3', '', title), el('span', 'label', `${counts.filter(c => c >= first).length} / ${counts.length} met`));
+    const grid = el('ul', 'book-grid');
+    counts.forEach((kills, k) => {
+      const li = el('li', ''), t = tierOf(kills, first);
+      if (!t) { const b = el('span', 'book-cell locked', '?'); b.setAttribute('aria-label', 'Not met yet'); li.append(b); grid.append(li); return; }
+      const b = el('button', 'book-cell'), name = bookName(kind, k);
+      b.setAttribute('aria-label', `${name}, tier ${t}, ${fmt(kills)} ${kind === 'mob' ? 'kills' : 'wins'}`);
+      const art = el('canvas', ''); art.width = art.height = 96; art.setAttribute('aria-hidden', 'true');
+      const c = art.getContext('2d'); c.scale(2, 2); drawMob(c, 24, 46, 0.33, k, 0, false, 0, kind === 'boss');
+      const bar = el('span', 'book-track'); bar.append(el('i', '')); bar.firstChild.style.width = `${100 * kills / (first * 10 ** t)}%`;
+      b.append(el('span', 'book-tier', t), art, el('span', 'book-name', name.replace(/^The /, '')), bar);
+      b.onclick = () => { bookPage = [kind, k]; renderBook(); bookDlg.scrollTop = 0; };
+      li.append(b); grid.append(li);
+    });
+    body.append(head, grid);
+  }
+}
+function renderBookPage(body, kind, k) {
+  const kills = S.book[kind][k], first = BOOK_FIRST[kind], t = tierOf(kills, first), next = first * 10 ** t, facts = bookFacts(kind, k), word = kind === 'mob' ? 'kills' : 'wins';
+  const pic = el('div', 'book-portrait'), cv = el('canvas', ''); cv.setAttribute('aria-hidden', 'true'); pic.append(cv);
+  const who = el('div', ''); who.append(el('h3', 'book-title', bookName(kind, k)), el('span', 'label', `${kind === 'boss' ? 'Boss of ' : ''}${field(k)[0]}`));
+  const count = el('div', 'book-count'), bar = el('span', 'book-track'); bar.append(el('i', '')); bar.firstChild.style.width = `${100 * kills / next}%`;
+  const num = el('b', '', fmt(kills)); num.append(' ', el('span', 'label', `/ ${fmt(next)}`));
+  count.append(el('span', 'label', `${word} · tier ${t}`), num, bar);
+  const notes = el('ol', 'book-notes');
+  for (let n = 1; n <= Math.max(facts.length, t + 1); n++) {
+    const known = n <= Math.min(t, facts.length), li = el('li', `book-note${known ? (n === t ? ' new' : '') : ' blank'}`);
+    li.append(el('span', 'book-n', n), el('p', '', known ? facts[n - 1] : `${fmt(first * 10 ** (n - 1))} ${word}${n > facts.length ? ' · the page keeps counting' : ''}`));
+    notes.append(li);
+  }
+  body.append(pic, who, count, notes, el('p', 'book-share', `This page gives ATK and HP ×${(BAL.bookStep ** t).toFixed(2)}, and its tiers count towards every milestone.`));
+  requestAnimationFrame(() => drawPortrait(cv, kind, k));
+}
+$('book-open')?.addEventListener('click', () => { S.bookNew = false; bookPage = null; renderBook(); bookDlg.showModal(); render(); });
+$('book-back')?.addEventListener('click', () => { if (bookPage) { bookPage = null; renderBook(); } else bookDlg.close(); });
 
 // Tap = one attempt. Hold = keep attempting until released, out of gold, or maxed.
 let holdT = 0;
@@ -709,7 +830,8 @@ function catchUp() {
   const away = Math.min((Date.now() - S.last) / 1000, BAL.offlineCapSec);
   S.last = Date.now();
   if (away < 2) return;
-  const show = away > 60, fighting = !!B.boss;
+  const show = away > 60, fighting = !!B.boss, tiers0 = bookTiers();
+  const bookLine = () => { const n = bookTiers() - tiers0; return bookOpen() && n ? ` +${n} Bestiary tier${n > 1 ? 's' : ''}.` : ''; };
   if (fighting) { B.boss = null; B.mobDmg = 0; }   // a fight in progress is replaced by the simulated ones
   if (S.farm && winTime(S.boss) <= lastTime(S.boss)) {   // farming a boss you can beat: keep farming it
     const b = S.boss, fights = Math.floor(away / (winTime(b) + BAL.bossGap)), got = [];
@@ -717,14 +839,14 @@ function catchUp() {
     for (let i = 0; i < fights; i++) { const r = bossKill(b); pts += r.pts; if (r.key) r.got !== 'new' ? dupes++ : got.push(`${tierName(b + 1)} ${GEAR[r.key].noun}`); }
     const m = Math.round(away / 60);
     if (show) requestAnimationFrame(() => panelResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: got.length || pts ? 'Drop' : 'No drop', white: got.length + pts > 0,
-      line: [...new Set(got), pts && `+${fmt(pts)} stat points`].filter(Boolean).join(', ') || (dupes ? `${dupes} drop${dupes > 1 ? 's' : ''} lost: already held or bag full.` : ''), sub: `${fights} ${bossName(b)} kills.` }));
+      line: [...new Set(got), pts && `+${fmt(pts)} stat points`].filter(Boolean).join(', ') || (dupes ? `${dupes} drop${dupes > 1 ? 's' : ''} lost: already held or bag full.` : ''), sub: `${fights} ${bossName(b)} kills.${bookLine()}` }));
   } else {
   const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const pack = packSize(), kills = Math.floor(away / killTime) * pack, gold = kills * avgGold(S.field);
-  S.gold += gold; S.kills += kills; openNext();
+  S.gold += gold; S.kills += kills; bookAdd('mob', S.field, kills); openNext();
   const m = Math.round(away / 60);
   if (show) requestAnimationFrame(() => panelResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: '+' + fmt(gold), white: true,
-    line: '', sub: `${kills} kills.` }));
+    line: '', sub: `${kills} kills.${bookLine()}` }));
   }
   if (S.farm && (fighting || !B.boss)) requestAnimationFrame(() => startBoss(S.boss));   // pick the hunt back up
   save(); render();
@@ -800,3 +922,5 @@ console.assert(TIERS.length >= FIELDS.length + 1, 'every boss drop has a tier na
   console.assert(giveDrop('weapon', 2) === 'held' && giveDrop('weapon', 3) === 'new' && giveDrop('weapon', 3) === 'held', 'bag drop rules');
   S.bag = Array(BAL.bagSize).fill({ key: 'armor', tier: 0, plus: 0, fails: 0 });
   console.assert(giveDrop('weapon', 9) === 'full', 'bag full'); S.bag = keep; S.weapon = kw; S.bagNew = kn; }
+console.assert(tierOf(9, 10) === 0 && tierOf(10, 10) === 1 && tierOf(999, 10) === 2 && tierOf(1, 1) === 1 && tierOf(10, 1) === 2, 'Bestiary tiers');
+console.assert(Math.abs(bookMult(10) - 1.02 ** 10 * 1.1) < 1e-9 && bookMult(0) === 1, 'Bestiary bonus');

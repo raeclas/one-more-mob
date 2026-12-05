@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1d24">
 <title>One More Mob</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main class="page" id="page">
@@ -55,6 +55,7 @@
         <button data-n="10" aria-pressed="false">×10</button>
       </div>
       <div class="navs">
+        <button class="mapbtn" id="book-open" aria-haspopup="dialog" hidden>Bestiary</button>
         <button class="mapbtn" id="items-open" aria-haspopup="dialog">Items</button>
         <button class="mapbtn" id="map-open" aria-haspopup="dialog">Map</button>
       </div>
@@ -85,8 +86,21 @@
     </header>
     <div class="zones" id="item-list"></div>
   </dialog>
+
+  <dialog class="map" id="book" aria-labelledby="book-h">
+    <header class="map-top">
+      <h2 id="book-h" tabindex="-1" autofocus>Bestiary</h2>
+      <button class="mapbtn" id="book-back">Close</button>
+    </header>
+    <div class="book-sum" id="book-sum">
+      <span class="label">Tiers</span><b id="book-tiers"></b>
+      <span class="label">ATK and HP</span><b class="book-bonus" id="book-bonus"></b>
+      <div class="book-ms"><span class="label" id="book-ms"></span><span class="book-track"><i id="book-ms-bar"></i></span></div>
+    </div>
+    <div class="book-body" id="book-body"></div>
+  </dialog>
 </main>
 
-<script src="game.js?v=5"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>
