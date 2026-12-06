@@ -310,7 +310,7 @@ const B = { pack: 1, mobDmg: 0, swingT: 0, pose: 0, hitT: 0, deadT: 0, boss: nul
 function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx.length > 40) B.fx.shift(); }
 const bookTiers = () => ['mob', 'boss'].reduce((a, kind) => a + S.book[kind].reduce((t, k) => t + tierOf(k, BOOK_FIRST[kind]), 0), 0);
 const bookMult = (T = bookTiers()) => BAL.bookStep ** T * BAL.bookMilestone ** Math.floor(T / BAL.bookEvery);
-const bookOpen = () => S.down >= BAL.bookOpen;
+const bookOpen = () => S.down >= BAL.bookOpen || S.legacy.retires > 0;   // once opened it stays open through Retires
 const autoOpen = () => S.legacy.retires > 0 || !!S.legacy.old;
 const autoEvery = () => Math.round(BAL.autoEvery * BAL.rhythm ** S.legacy.up.rhythm * 10) / 10;
 const heroAtk = () => (gearPower('weapon', S.weapon) + S.stat.atk) * bookMult() * lgMult();
@@ -376,6 +376,7 @@ function killTarget() {
   S.gold += gold; S.kills += B.pack;
   bookAdd('mob', S.field, B.pack, true);
   openNext();
+  if (mapDlg.open) renderMap();   // the Map stays live: kill counts and unlocks show while it is open
   addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.62, max: 1 });
   if (jackpot) { B.invertT = 0.12; addFx({ kind: 'burst', a: Math.random(), max: 0.5, big: true }); say(`Jackpot: +${fmt(gold)} gold.`); }
 }
@@ -620,7 +621,7 @@ function renderMap() {
     const isle = el('img', 'isle'); isle.alt = ''; isle.src = `assets/islands/${String(f % FIELDS.length).padStart(2, '0')}.png`;   // drawn by tools/islands.py
     li.insertBefore(isle, li.children[1]);
     const swings = Math.ceil(mobHp(f) / avgHit());
-    li.append(el('p', 'read', f === S.open + 1 ? `Unlocks at ${BAL.unlockKills} kills in Zone ${S.open + 1}.` : `${swings} swing${swings > 1 ? 's' : ''} per kill. ${packRead(f)} ~${fmt(goldPerSec(f))} gold/s.`));
+    li.append(el('p', 'read', f === S.open + 1 ? `Unlocks at ${BAL.unlockKills} kills in Zone ${S.open + 1}${S.field === S.open ? ` · ${Math.min(S.kills, BAL.unlockKills)}/${BAL.unlockKills}` : ''}.` : `${swings} swing${swings > 1 ? 's' : ''} per kill. ${packRead(f)} ~${fmt(goldPerSec(f))} gold/s.`));
     if (f === best) li.lastChild.prepend(el('span', 'verdict', 'Best gold/s'), ' ');
     if (st === 'open') { const go = el('button', 'go primary', 'Go'); go.disabled = !!B.boss; go.onclick = () => travel(f); li.append(go); }
     $('zones').append(li);
