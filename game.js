@@ -896,37 +896,14 @@ for (const d of [mapDlg, itemsDlg, $('book'), autoDlg, legacyDlg, journalDlg]) i
 }
 
 // ---------- Bestiary ----------
-// A page per creature and per boss. Kills fill it; each tier writes one more fact and raises ATK and HP for good.
-const LORE = {
-  mob: ['It walks the road it burned, looking for the house it left.', 'Its tears climb the steps instead of falling.',
-    'Each one wears the face of someone who lit a lantern and forgot why.', 'It buries what it kills under the orchard, and the trees grow teeth.',
-    'It still checks papers. No one has carried any for a hundred years.', 'It trades its face for whatever you were about to say.',
-    'It prays for the rain to stop, and has never once been answered.', 'It swore an oath to the tower. The crows kept the rest of it.',
-    'You only ever see it where it has already been.', 'It is the shadow the moon leaves behind when it sets.',
-    'It rings for a funeral that has not happened yet.', 'It was a sailor once. The sea kept everything but the salt.',
-    'Its antlers are old swords. Some still have names on them.', 'It moves a moment before you do.',
-    'It eats the last warmth of anything that falls asleep.', 'It spilled from a story that was never finished.',
-    'It sings one note, and the note freezes in the air.', 'It has climbed so long it forgot what waits at the top.',
-    'It bows to a queen no one else can see.', 'A mistake on the page that learned to move.'],
-  boss: ['He buries the road behind every traveller, so no one can turn back.', 'She waits on the steps for a ship that sank with her name on it.',
-    'He lights every lantern but his own.', 'His crown is grafted to his head. It still flowers in spring.',
-    'Nine gates, nine keys, and a guardian folded into each.', 'Everything has a price. He already knows yours.',
-    'He made the rain a vow. It cannot leave until he does.', 'The crows answer to him, and he answers to no one.',
-    'The sea turned to glass the day it surfaced.', 'When it goes out, the night forgets there was ever a day.',
-    'They sang the bell to sleep, then could not stop singing.', 'He measures the flats each morning. They are always a little larger.',
-    'Every blade in the forest was his. He wants them back.', 'It knows every choice you made, and the ones you did not.',
-    'Every fire in the world began as one of her children.', 'He writes down every knight who passes. Most entries are short.',
-    'His sermon has lasted a hundred winters. No one may leave.', 'At the top of the stairs, he weighs what you carried up.',
-    'Her court drowned with her and still keeps her rules.', 'Past here, nothing has been written. Not even you.'],
-};
+// A page per creature and per boss. Kills fill it; each tier raises ATK and HP for good.
+// Lore: one line per creature/boss, in FIELDS order. Empty = placeholder until written.
+const LORE = { mob: [], boss: [] };
+const LORE_TBD = 'Nothing is written here yet.';
 const bookName = (kind, k) => field(k)[kind === 'mob' ? 1 : 2];
-function bookFacts(kind, k) {   // one fact per tier, in order
-  return kind === 'mob'
-    ? [`First met on ${field(k)[0]}.`, `${fmt(mobHp(k))} HP. ${fmt(goldBase(k))} gold a kill.`,
-       `Runs in packs of up to ${BAL.packMax}; your HP decides how many come at once.`, LORE.mob[k]]
-    : [`Beaten in ${field(k)[0]}.`, `${fmt(bossHp(k))} HP. Drops ${tierName(k + 1)} gear, a Blade or a Coat.`,
-       `Hits for ${fmt(bossDps(k) * BAL.bossSwing)} every ${BAL.bossSwing} seconds.`, LORE.boss[k]];
-}
+const bookFacts = (kind, k) => kind === 'mob'
+  ? `First met on ${field(k)[0]} · ${fmt(mobHp(k))} HP · ${fmt(goldBase(k))} gold a kill`
+  : `Beaten in ${field(k)[0]} · ${fmt(bossHp(k))} HP · Drops ${tierName(k + 1)} gear`;
 // Count kills. live = happening on screen: a new tier stamps the battle panel, a milestone stamps big.
 function bookAdd(kind, i, n, live = false) {
   const a = S.book[kind], k = i % FIELDS.length, first = BOOK_FIRST[kind];
@@ -983,16 +960,17 @@ function renderBook() {
   }
 }
 function renderBookPage(body, kind, k) {
-  const kills = S.book[kind][k], first = BOOK_FIRST[kind], t = tierOf(kills, first), next = first * 10 ** t, facts = bookFacts(kind, k), word = kind === 'mob' ? 'kills' : 'wins';
+  const kills = S.book[kind][k], first = BOOK_FIRST[kind], t = tierOf(kills, first), next = first * 10 ** t, word = kind === 'mob' ? 'kills' : 'wins';
   const pic = el('div', 'book-portrait'), cv = el('canvas', ''); cv.setAttribute('aria-hidden', 'true'); pic.append(cv);
-  const who = el('div', ''); who.append(el('h3', 'book-title', bookName(kind, k)), el('span', 'label', `${kind === 'boss' ? 'Boss of ' : ''}${field(k)[0]}`));
+  const who = el('div', ''); who.append(el('h3', 'book-title', bookName(kind, k)), el('span', 'label', `${kind === 'boss' ? 'Boss of ' : ''}${field(k)[0]}`),
+    el('p', 'book-facts', bookFacts(kind, k)), el('p', 'book-lore' + (LORE[kind][k] ? '' : ' tbd'), LORE[kind][k] || LORE_TBD));
   const count = el('div', 'book-count'), bar = el('span', 'book-track'); bar.append(el('i', '')); bar.firstChild.style.width = `${100 * kills / next}%`;
   const num = el('b', '', fmt(kills)); num.append(' ', el('span', 'label', `/ ${fmt(next)}`));
   count.append(el('span', 'label', `${word} · tier ${t}`), num, bar);
   const notes = el('ol', 'book-notes');
-  for (let n = 1; n <= Math.max(facts.length, t + 1); n++) {
-    const known = n <= Math.min(t, facts.length), li = el('li', `book-note${known ? (n === t ? ' new' : '') : ' blank'}`);
-    li.append(el('span', 'book-n', n), el('p', '', known ? facts[n - 1] : `${fmt(first * 10 ** (n - 1))} ${word}${n > facts.length ? ' · the page keeps counting' : ''}`));
+  for (let n = 1; n <= Math.max(4, t + 1); n++) {   // milestones only: tier n at first × 10^(n−1)
+    const li = el('li', `book-note${n <= t ? (n === t ? ' new' : '') : ' blank'}`);
+    li.append(el('span', 'book-n', n), el('p', '', `${fmt(first * 10 ** (n - 1))} ${first * 10 ** (n - 1) === 1 ? word.slice(0, -1) : word}`));
     notes.append(li);
   }
   body.append(pic, who, count, notes, el('p', 'book-share', `This page gives ATK and HP ×${(BAL.bookStep ** t).toFixed(2)}, and its tiers count towards every milestone.`));
