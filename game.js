@@ -23,6 +23,7 @@ const BAL = {
   bagSize: 8,                           // items waiting in the bag (boss drops, gear you took off)
   bookStep: 1.02, bookMilestone: 1.1, bookEvery: 10,   // Bestiary: every tier x1.02 ATK and HP, every 10th tier a further x1.1
   bookOpen: 2,                          // bosses beaten before the Bestiary opens (kills before then still count)
+  autoOpen: 3, autoEvery: 10,           // Auto-forge: opens after this many bosses (moves to the first Retire once that exists); one attempt every autoEvery s
 };
 // Dev tools: open the game with ?dev in the URL
 const DEV = { on: new URLSearchParams(location.search).has('dev'), forge: '', drops: false, speed: 1 };
@@ -95,7 +96,8 @@ const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   sel: 'weapon', multi: 1, last: Date.now(), seen: false,
   boss: 0, farm: false, dry: 0,      // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
   stat: { pts: 0, atk: 0 },          // stat points from bosses; atk of them go to ATK, the rest to HP
-  book: { mob: Array(20).fill(0), boss: Array(20).fill(0) }, bookNew: false });   // Bestiary kills per creature and wins per boss, by zone
+  book: { mob: Array(20).fill(0), boss: Array(20).fill(0) }, bookNew: false,
+  auto: { on: false, t: 0, tries: 0, wins: 0, spent: 0, key: 'weapon', stop: 20, keep: 0 }, autoNew: false });   // Auto-forge: t = seconds towards the next try; key = the gear it works on; stops at +stop; never spends below keep gold   // Bestiary kills per creature and wins per boss, by zone
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
@@ -103,6 +105,7 @@ if (S.down == null) { S.down = S.field; S.open = S.field; } // saves from before
 for (const k of ['weapon', 'armor']) if (typeof S[k].drop === 'number') S[k].drop = { tier: S[k].drop, plus: 0, fails: 0 }; // saves from before spares
 if (S.boss == null) Object.assign(S, { boss: S.down, farm: false, dry: 0 });
 if (!S.stat) S.stat = { pts: 0, atk: 0 };   // saves from before stat points
+S.auto = { on: false, t: 0, tries: 0, wins: 0, spent: 0, key: S.sel, stop: BAL.maxPlus, keep: 0, ...S.auto };   // saves from before Auto-forge, or before its target, stop and keep
 if (!S.book) S.book = { mob: Array(20).fill(0), boss: Array(20).fill(0) };   // saves from before the Bestiary
 if (!S.bag) {   // saves from before the bag: spares move into it, miss streaks onto the items
   S.bag = [];
@@ -284,6 +287,7 @@ function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx
 const bookTiers = () => ['mob', 'boss'].reduce((a, kind) => a + S.book[kind].reduce((t, k) => t + tierOf(k, BOOK_FIRST[kind]), 0), 0);
 const bookMult = (T = bookTiers()) => BAL.bookStep ** T * BAL.bookMilestone ** Math.floor(T / BAL.bookEvery);
 const bookOpen = () => S.down >= BAL.bookOpen;
+const autoOpen = () => S.down >= BAL.autoOpen;
 const heroAtk = () => (gearPower('weapon', S.weapon) + S.stat.atk) * bookMult();
 const heroHp = () => (gearPower('armor', S.armor) + (S.stat.pts - S.stat.atk) * BAL.ptHp) * bookMult();
 function addPts(n) {   // new points follow the current split (half and half for the first ones)
@@ -302,6 +306,7 @@ function step(dt) {
   B.invertT = Math.max(0, B.invertT - dt);
   for (const f of B.fx) f.life += dt;
   B.fx = B.fx.filter(f => f.life < f.max);
+  if (S.auto.on && autoOpen() && (S.auto.t += dt) >= BAL.autoEvery && !autoBusy()) { S.auto.t = 0; autoTry(); }
   if (B.deadT) { B.deadT += dt; if (B.deadT > 0.5) { B.deadT = 0; B.mobDmg = 0; } return; }
   if (!B.mobDmg && !B.boss && packSize() !== B.pack) {   // a fresh group steps up
     if (packSize() > B.pack && B.t > 1) addFx({ kind: 'balloon', who: 'mob', text: `×${packSize()}`, max: 1.6 });
@@ -333,7 +338,7 @@ function step(dt) {
 
 function killTarget() {
   B.deadT = 0.001;
-  addFx({ kind: 'burst', a: Math.random(), max: 0.35 });
+  addFx({ kind: 'burst', a: Math.random(), max: 0.35, big: !!B.boss });   // a small ring per kill; the big one is kept for bosses and jackpots
   if (B.boss) return bossWon();
   const g = goldBase(S.field) * B.pack;
   let gold = g, jackpot = false;
@@ -343,7 +348,7 @@ function killTarget() {
   bookAdd('mob', S.field, B.pack, true);
   openNext();
   addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.7, max: 1 });
-  if (jackpot) { B.invertT = 0.12; say(`Jackpot: +${fmt(gold)} gold.`); }
+  if (jackpot) { B.invertT = 0.12; addFx({ kind: 'burst', a: Math.random(), max: 0.5, big: true }); say(`Jackpot: +${fmt(gold)} gold.`); }
 }
 
 function openNext() {
@@ -387,8 +392,9 @@ function bossKill(b, live = false) {
 }
 function bossWon() {   // the boss rises again after a short gap
   const b = B.boss.b, t = b + 1, r = bossKill(b, true);
-  const opened = r.first && S.down === BAL.bookOpen ? ' The Bestiary opens.' : '';
-  if (opened) S.bookNew = true;
+  const opened = (r.first && S.down === BAL.bookOpen ? ' The Bestiary opens.' : '') + (r.first && S.down === BAL.autoOpen ? ' The forge can now work on its own: open Auto.' : '');
+  if (r.first && S.down === BAL.bookOpen) S.bookNew = true;
+  if (r.first && S.down === BAL.autoOpen) S.autoNew = true;
   B.boss = { b, heroDmg: 0, swingT: -BAL.bossGap };
   const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`, pts = r.pts ? ` +${r.pts} stat points.` : '';
   if (r.pts) addFx({ kind: 'gold', text: `+${r.pts} pts`, x: 0.72, y: 0.7, max: 1.4 });
@@ -411,7 +417,7 @@ function bossLost() {
   S.farm = false; B.boss = null; B.mobDmg = 0;
   panelResult({ kick: name, word: 'Defeated', white: false,
     line: '', sub: needRead(b) });
-  say(`Lost to ${name}.`);
+  say(`Lost to ${name}. ${needRead(b)}`);   // the lesson stays after the stamp fades
   save(); render();
 }
 
@@ -448,7 +454,7 @@ function drawBattle() {
     ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
     if (f.kind === 'slash' || f.kind === 'burst') {
       const z = zoom(s * (B.boss ? 1.5 : 1)), cy = ground - 8 * z, k = 16 * z;
-      if (f.kind === 'burst') { ctx.globalAlpha = 1; fxSpr(ctx, 'ring', w * 0.72, cy, k * (1.2 + p)); fxSpr(ctx, 'dirt', w * 0.72, cy, k * (1 + p * 0.6), f.a * 6); }
+      if (f.kind === 'burst') { ctx.globalAlpha = f.big ? 1 : 1 - p; const r = f.big ? 1.2 + p : 0.7 + p * 0.4; fxSpr(ctx, 'ring', w * 0.72, cy, k * r); fxSpr(ctx, 'dirt', w * 0.72, cy, k * r * 0.8, f.a * 6); }
       else if (f.crit) { fxSpr(ctx, 'scratch', w * 0.72, cy, k * 2); fxSpr(ctx, 'star', w * 0.72, cy, k * 1.5); }
       else fxSpr(ctx, 'slash', w * 0.72, cy, k * 1.6, 0.2 + f.a * 0.6);
     }
@@ -473,33 +479,65 @@ function gauge(ctx, x, y, w, v, side, name, val) {
 // ---------- Enhancement ----------
 const forgeRoll = () => DEV.forge === 'hit' ? -1 : DEV.forge === 'miss' ? 2 : Math.random();
 // Attempts on any item, worn or in the bag. card = where the result stamps: an element id, or a function returning the element after render.
-function attemptOn(key, it, card) {
+function attemptOn(key, it, card, want = Number(S.multi), auto = false) {
   const cost = costOf(it);
   if (it.plus >= BAL.maxPlus || S.gold < cost) return false;
-  const before = it.plus, want = Number(S.multi);
-  let tries = 0, wins = 0;
+  const before = it.plus, hero = it === S[key] && typeof card === 'string', power = () => hero ?   // main screen: the hero's total; Items page: what the item gives
+    (key === 'weapon' ? heroAtk() : heroHp()) : gearPower(key, it), p0 = power();
+  let tries = 0, wins = 0, streak = 0;   // streak = misses in a row before the first hit
   while (tries < want && S.gold >= cost && it.plus < BAL.maxPlus) {
     S.gold -= cost; tries++;
-    if (forgeRoll() < chanceAt(it.plus)) { it.plus++; wins++; it.fails = 0; } else it.fails++;
+    if (forgeRoll() < chanceAt(it.plus)) { if (!wins) streak = it.fails; it.plus++; wins++; it.fails = 0; } else it.fails++;
   }
   const label = `${it === S[key] ? '' : 'Bag '}${tierName(it.tier)} ${GEAR[key].noun}`, col = TIER_COL[it.tier % TIER_COL.length];
   // a long-shot win or a milestone +10/+15/+20 stamps bigger and longer
   const big = wins > 0 && (chanceAt(before) < 0.1 || [10, 15, 20].some(m => before < m && it.plus >= m));
-  say(wins ? `${label} +${it.plus}.` : `${label} failed at +${it.plus}.`);
+  if (auto) { S.auto.tries += tries; S.auto.wins += wins; S.auto.spent += cost * tries; if (!wins) { render(); return true; } }   // Auto-forge misses stay quiet
+  say(`${auto ? 'Auto-forge: ' : ''}${wins ? `${label} +${it.plus}.` : `${label} failed at +${it.plus}.`}`);
   save(); render();
+  // every win says what it gained; the less likely the hit, the bigger and longer the stamp; a broken streak is named
+  const odds = 1 - chanceAt(before), kick = [auto && 'Auto-forge', wins && streak >= 3 && `after ${streak} misses`, !wins && tries > 1 && it.fails >= 3 && `${it.fails} in a row`].filter(Boolean).join(' · ');
   cardResult(typeof card === 'function' ? card() : card, wins > 0, wins ? `+${it.plus}` : tries === 1 ? 'Failed' : `0/${tries}`, col,
-    [tries > 1 && `${wins}/${tries} hit · −${fmt(cost * tries)} g`, big && `${GEAR[key].stat} ${fmt(gearPower(key, it))}`], { big, ms: big ? 1800 : 900 });
+    [wins && `${hero ? '' : 'Gives '}${GEAR[key].stat} ${fmt(p0)} → ${fmt(power())}`, tries > 1 && `${wins}/${tries} hit · −${fmt(cost * tries)} g`,
+     tries === 1 && !wins && `−${fmt(cost)} g${it.fails >= 2 ? ` · ${it.fails} in a row` : ''}`],   // a miss shows its cost and the streak it feeds
+    { big, kick, odds, ms: big ? 1800 : wins ? 900 + odds * 700 : 900 });
   return true;
 }
 const attempt = () => attemptOn(S.sel, S[S.sel], `gear-${S.sel}`);
+// Auto-forge: one try per tick on the gear you pinned on its page, the same as a ×1 tap.
+// It stops at the + level you set and never spends below the gold you keep. Returns why it is waiting, or '' when it can try.
+function autoWait() {
+  const a = S.auto, it = S[a.key], cost = costOf(it);
+  if (it.plus >= Math.min(a.stop, BAL.maxPlus)) return `Stopped at +${it.plus}`;
+  if (S.gold - cost < a.keep) return S.gold < cost ? 'Waiting for gold' : `Waiting: keeping ${fmt(a.keep)} g`;
+  return '';
+}
+// It holds its tick while you are holding Attempt or a stamp is still on its card, so it never steps on your own result
+const autoBusy = () => !!holdT || !!$(`gear-${S.auto.key}`)?.querySelector('.stamp');
+const autoTry = () => !autoWait() && attemptOn(S.auto.key, S[S.auto.key], `gear-${S.auto.key}`, 1, true);
+// Time away: the ticks you missed, paid from the gold you have after the away earnings
+function autoAway(away) {
+  const a = S.auto;
+  if (!a.on || !autoOpen()) return '';
+  const it = S[a.key], cost = costOf(it), before = it.plus;
+  let n = Math.floor((away + a.t) / BAL.autoEvery), tries = 0, wins = 0;
+  a.t = 0;
+  while (n-- > 0 && !autoWait()) {
+    S.gold -= cost; tries++;
+    if (forgeRoll() < chanceAt(it.plus)) { it.plus++; wins++; it.fails = 0; } else it.fails++;
+  }
+  a.tries += tries; a.wins += wins; a.spent += cost * tries;
+  return tries ? ` Auto-forge: ${tierName(it.tier)} ${GEAR[a.key].noun} +${before} to +${it.plus}, ${tries} tries, −${fmt(cost * tries)} g.` : '';
+}
 
 // Result stamp: the word lands on a card (attempts) or on the battle panel (bosses, time away),
 // over a colour burst on a win or an ember slash on a loss. Big moments stamp larger and stay longer.
-function cardResult(id, win, word, col, lines = [], { kick = '', ms = 900, big = false } = {}) {
+function cardResult(id, win, word, col, lines = [], { kick = '', ms = 900, big = false, odds = 0 } = {}) {
   const card = typeof id === 'string' ? $(id) : id;
   card.querySelector('.stamp')?.remove();
   const st = el('span', `stamp ${win ? 'hit' : 'miss'}${big ? ' big' : ''}`); st.setAttribute('aria-hidden', 'true');
   st.style.setProperty('--ms', ms + 'ms');
+  st.style.setProperty('--odds', odds);   // 0 to 1: how unlikely the result was; a gear card sizes its win stamp by it
   if (kick) st.append(el('small', 'kick', kick));
   st.append(el('b', '', word));
   for (const t of [].concat(lines)) if (t) st.append(el('small', '', t));
@@ -565,7 +603,7 @@ function renderMap() {
     const art = el('canvas', 'boss-art'); art.setAttribute('aria-hidden', 'true'); li.insertBefore(art, li.children[1]);
     art.width = art.height = 192; const c = art.getContext('2d'); c.scale(2, 2); drawMob(c, 48, 92, 0.35, b, 0, false, 0, true, st === 'here' ? PAPER : INK);   // fixed size: the list may be hidden when drawn
     const win = canWin(b), read = el('p', `read ${win ? 'win' : 'lose'}`);
-    read.append(el('span', 'verdict', win ? 'Win' : 'Lose'), ' ', fightRead(b).replace(/^(Win|Lose):? ?/, ''));
+    read.append(el('span', 'verdict', win ? 'Win' : 'Lose'), ' ', fightRead(b).replace(/^(Win|Lose):? ?/, '').replace(/^./, c => c.toUpperCase()));
     li.append(read);
     if (b <= S.down) {
       const on = !!B.boss && B.boss.b === b, go = el('button', `go${win && !on ? ' primary' : ''}`, on ? 'Fighting' : 'Fight');
@@ -602,7 +640,7 @@ function render() {
   for (const key of ['weapon', 'armor']) {
     const it = S[key], cost = costOf(it), sel = S.sel === key;
     $(`${key}-name`).textContent = `${tierName(it.tier)} ${GEAR[key].noun}`;
-    $(`${key}-stat`).textContent = `${GEAR[key].stat} ${fmt(gearPower(key, it))}`;
+    $(`${key}-stat`).textContent = `${GEAR[key].stat} ${fmt(key === 'weapon' ? heroAtk() : heroHp())}`;   // the hero's total, the number bosses check
     $(`${key}-pct`).textContent = it.plus >= BAL.maxPlus ? 'Max' : pct(chanceAt(it.plus));
     $(`${key}-cost`).textContent = it.plus >= BAL.maxPlus ? '' : `${fmt(cost)} g / try`;
     const f = it.fails;
@@ -612,6 +650,9 @@ function render() {
     drawGear(ctx, w, h, key, it, f, false);
     // a cold streak warms the card: the chance you'd have hit by now
     $(`gear-${key}`).style.setProperty('--heat', it.plus >= BAL.maxPlus ? 0 : (1 - (1 - chanceAt(it.plus)) ** f).toFixed(2));
+    // Auto-forge's mark on the card it works on: a countdown, or why it waits
+    const tag = $(`${key}-auto`), wait = autoWait();
+    if (tag) { tag.hidden = !(S.auto.on && autoOpen() && S.auto.key === key); tag.textContent = `Auto · ${wait ? (wait[0] === 'S' ? 'done' : 'waits') : `${Math.max(0, Math.ceil(BAL.autoEvery - S.auto.t))}s`}`; }
   }
   const it = S[S.sel], cost = costOf(it), maxed = it.plus >= BAL.maxPlus, noun = GEAR[S.sel].noun;
   $('attempt').disabled = maxed || S.gold < cost;
@@ -631,6 +672,9 @@ function render() {
   if (ib) { ib.textContent = S.bag.length ? `Items ${S.bag.length}` : 'Items'; ib.classList.toggle('new', !!S.bagNew); }
   const bb = $('book-open');
   if (bb) { bb.hidden = !bookOpen(); bb.classList.toggle('new', !!S.bookNew); }
+  const ab = $('auto-open');
+  if (ab) { ab.hidden = !autoOpen(); ab.textContent = 'Auto'; ab.classList.toggle('new', !!S.autoNew); }   // whether it is on shows on the card it works on
+  if ($('auto')?.open) updateAuto();
 }
 
 $('split').addEventListener('input', e => { if (B.boss) return; S.stat.atk = Math.max(0, Math.min(S.stat.pts, Number(e.target.value))); render(); });
@@ -660,7 +704,7 @@ function itemRow(key, it, id, i) {
   const info = el('div', 'item-info'), maxed = it.plus >= BAL.maxPlus, cost = costOf(it);
   const d = gearPower(key, it) - gearPower(key, S[key]);
   info.append(el('b', '', `${tierName(it.tier)} ${GEAR[key].noun} +${it.plus}`),
-    el('span', 'label', `${GEAR[key].stat} ${fmt(gearPower(key, it))}${worn ? ' · worn' : ` · ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`}`),
+    el('span', 'label', `Gives ${GEAR[key].stat} ${fmt(gearPower(key, it))}${worn ? ' · worn' : ` · ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`}`),
     el('span', 'item-odds', maxed ? 'Max' : `${pct(chanceAt(it.plus))} · ${fmt(cost)} g${it.fails ? ` · ${it.fails} misses` : ''}`));
   const btns = el('div', 'item-btns'), n = Number(S.multi);
   const forge = el('button', 'go primary', n > 1 ? `Forge ×${n}` : 'Forge');
@@ -685,13 +729,68 @@ function renderItems() {
   S.bag.map((it, i) => [it, i]).sort(([a], [b]) => a.key.localeCompare(b.key) * -1 || gearPower(b.key, b) - gearPower(a.key, a))
     .forEach(([it, i]) => box.append(itemRow(it.key, it, `item-bag-${i}`, i)));
   if (!S.bag.length) box.append(el('p', 'read', 'Empty. Boss drops land here, and gear you take off.'));
-  $('items-gold').textContent = `Gold ${fmt(S.gold)}`;
+  $('items-gold').textContent = fmt(S.gold);
 }
 const itemsDlg = $('items');
 $('items-open')?.addEventListener('click', () => { S.bagNew = false; renderItems(); itemsDlg.showModal(); render(); });
 $('items-close')?.addEventListener('click', () => itemsDlg.close());
+// ---------- Automation ----------
+// Opens after boss 3 for now (later: the first Retire). One switch so far: Auto-forge. Faster ticks and bulk come with Legacy.
+const autoDlg = $('auto');
+let autoUi = null;   // the page's live parts: built once when it opens, then only their text changes, so taps and focus survive the redraw
+function autoPair(label, opts, get, set) {   // a ×1/×10-style choice: the chosen one is underlined
+  const g = el('div', 'multi'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label);
+  const bs = opts.map(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { set(v); save(); render(); }; g.append(b); return [v, b]; });
+  return { g, sync: () => bs.forEach(([v, b]) => b.setAttribute('aria-pressed', String(get() === v))) };
+}
+function autoSet(name, control, hint) {   // a settings row: label (and a live hint) left, control right
+  const r = el('label', 'auto-set'), left = el('span', 'auto-set-l');
+  left.append(el('span', 'label', name)); if (hint) left.append(hint);
+  r.append(left, control); return r;
+}
+function buildAuto() {
+  const onOff = autoPair('Auto-forge', [[false, 'Off'], [true, 'On']], () => S.auto.on, v => { S.auto.on = v; S.auto.t = 0; say(v ? 'Auto-forge is on.' : 'Auto-forge is off.'); });
+  const target = autoPair('Works on', ['weapon', 'armor'].map(k => [k, GEAR[k].noun]), () => S.auto.key, v => { S.auto.key = v; S.auto.t = 0; });
+  const stop = el('select', 'auto-in');
+  for (let n = 1; n <= BAL.maxPlus; n++) stop.append(new Option(`+${n}`, n));
+  stop.onchange = () => { S.auto.stop = Number(stop.value); save(); render(); };
+  const keep = el('input', 'auto-in'), keepHint = el('span', 'item-odds');
+  Object.assign(keep, { type: 'number', min: 0, step: 1, inputMode: 'numeric' });
+  const keepVal = () => Math.max(0, Math.floor(Number(keep.value) || 0));
+  keep.oninput = () => { keepHint.textContent = keepRead(keepVal()); };   // echo as you type: 250000 reads 250K
+  keep.onchange = () => { S.auto.keep = keepVal(); keep.value = S.auto.keep; save(); render(); };
+  const head = el('div', 'auto-head'), top = el('div', 'auto-top'), status = el('p', 'auto-status'), bar = el('div', 'auto-bar'), fill = el('span');
+  const gear = el('span', 'item-odds'), tally = el('span', 'item-odds');
+  bar.setAttribute('aria-hidden', 'true'); bar.append(fill);
+  top.append(el('b', 'auto-name', 'Auto-forge'), onOff.g);
+  head.append(top, status, bar, gear, tally);
+  const box = el('div', 'item auto-box');
+  const works = el('div', 'auto-set'); works.append(el('span', 'label', 'Works on'), target.g);   // a group of buttons, so not a <label>
+  box.append(head, works, autoSet('Stop at', stop), autoSet('Keep gold', keep, keepHint));
+  $('auto-list').replaceChildren(box, el('p', 'read', 'It keeps going while you are away. Misses are quiet; hits stamp the card. It waits while you hold Attempt.'));
+  autoUi = { box, onOff, target, stop, keep, keepHint, status, fill, gear, tally };
+}
+const keepRead = n => n ? `Keeps ${fmt(n)} g` : 'Spends down to 0 g';
+function updateAuto() {
+  if (!autoUi) return;
+  const a = S.auto, u = autoUi, it = S[a.key], wait = autoWait(), left = Math.max(0, Math.ceil(BAL.autoEvery - a.t));
+  u.onOff.sync(); u.target.sync();
+  u.box.classList.toggle('on', a.on);
+  if (document.activeElement !== u.stop) u.stop.value = a.stop;
+  if (document.activeElement !== u.keep) { u.keep.value = a.keep; u.keepHint.textContent = keepRead(a.keep); }
+  u.status.textContent = !a.on ? 'Off' : wait || (autoBusy() ? 'Waiting for your stamp' : `Next try in ${left} s`);
+  u.fill.style.width = a.on && !wait ? `${Math.min(100, a.t / BAL.autoEvery * 100)}%` : '0%';
+  u.gear.textContent = `${tierName(it.tier)} ${GEAR[a.key].noun} +${it.plus} · ${it.plus >= BAL.maxPlus ? 'Max' : `${pct(chanceAt(it.plus))} · ${fmt(costOf(it))} g`} · one try every ${BAL.autoEvery} s`;
+  u.tally.textContent = a.tries ? `${fmt(a.tries)} ${a.tries === 1 ? 'try' : 'tries'} · ${fmt(a.wins)} ${a.wins === 1 ? 'hit' : 'hits'} · −${fmt(a.spent)} g so far` : 'No tries yet.';
+}
+$('auto-open')?.addEventListener('click', () => { S.autoNew = false; buildAuto(); updateAuto(); autoDlg.showModal(); render(); });
+$('auto-close')?.addEventListener('click', () => autoDlg.close());
 // A second Close at the foot of each page, in thumb reach
-for (const d of [mapDlg, itemsDlg, $('book')]) if (d) { const b = el('button', 'mapbtn closefoot', 'Close'); b.onclick = () => d.close(); d.append(b); }
+for (const d of [mapDlg, itemsDlg, $('book'), autoDlg]) if (d) {   // a footer bar: content scrolls under its rule instead of under a floating button
+  const f = el('div', 'closefoot'), b = el('button', 'mapbtn', 'Close');
+  b.onclick = () => d.id === 'book' ? $('book-back').click() : d.close();   // the Bestiary's foot mirrors its top: Back on a page
+  f.append(b); d.append(f);
+}
 
 // ---------- Bestiary ----------
 // A page per creature and per boss. Kills fill it; each tier writes one more fact and raises ATK and HP for good.
@@ -753,6 +852,7 @@ function drawPortrait(cv, kind, k) {
 function renderBook() {
   const T = bookTiers(), top = $('book-back');
   top.textContent = bookPage ? 'Back' : 'Close';
+  const foot = $('book')?.querySelector('.closefoot button'); if (foot) foot.textContent = top.textContent;
   $('book-sum').hidden = !!bookPage;
   const body = $('book-body'); body.innerHTML = '';
   if (bookPage) return renderBookPage(body, ...bookPage);
@@ -837,16 +937,16 @@ function catchUp() {
     const b = S.boss, fights = Math.floor(away / (winTime(b) + BAL.bossGap)), got = [];
     let dupes = 0, pts = 0;
     for (let i = 0; i < fights; i++) { const r = bossKill(b); pts += r.pts; if (r.key) r.got !== 'new' ? dupes++ : got.push(`${tierName(b + 1)} ${GEAR[r.key].noun}`); }
-    const m = Math.round(away / 60);
+    const m = Math.round(away / 60), forged = autoAway(away);
     if (show) requestAnimationFrame(() => panelResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: got.length || pts ? 'Drop' : 'No drop', white: got.length + pts > 0,
-      line: [...new Set(got), pts && `+${fmt(pts)} stat points`].filter(Boolean).join(', ') || (dupes ? `${dupes} drop${dupes > 1 ? 's' : ''} lost: already held or bag full.` : ''), sub: `${fights} ${bossName(b)} kills.${bookLine()}` }));
+      line: [...new Set(got), pts && `+${fmt(pts)} stat points`].filter(Boolean).join(', ') || (dupes ? `${dupes} drop${dupes > 1 ? 's' : ''} lost: already held or bag full.` : ''), sub: `${fights} ${bossName(b)} kills.${bookLine()}${forged}` }));
   } else {
   const killTime = Math.max(BAL.swing, Math.ceil(mobHp(S.field) / heroAtk()) * BAL.swing) + 0.5;
   const pack = packSize(), kills = Math.floor(away / killTime) * pack, gold = kills * avgGold(S.field);
   S.gold += gold; S.kills += kills; bookAdd('mob', S.field, kills); openNext();
-  const m = Math.round(away / 60);
+  const m = Math.round(away / 60), forged = autoAway(away);
   if (show) requestAnimationFrame(() => panelResult({ kick: `Away ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`, word: '+' + fmt(gold), white: true,
-    line: '', sub: `${kills} kills.${bookLine()}` }));
+    line: '', sub: `${kills} kills.${bookLine()}${forged}` }));
   }
   if (S.farm && (fighting || !B.boss)) requestAnimationFrame(() => startBoss(S.boss));   // pick the hunt back up
   save(); render();
@@ -904,6 +1004,7 @@ if (DEV.on) {
   row('Forge luck', [['Normal', () => { DEV.forge = ''; }, 'forge='], ['Always hit', () => { DEV.forge = 'hit'; }, 'forge=hit'], ['Always miss', () => { DEV.forge = 'miss'; }, 'forge=miss']]);
   row('Boss drops', [['Normal', () => { DEV.drops = false; }, 'drops=false'], ['Every kill', () => { DEV.drops = true; }, 'drops=true']]);
   row('Speed', [1, 5, 20].map(n => [`×${n}`, () => { DEV.speed = n; }, `speed=${n}`]));
+  row('Auto-forge', [['Every 1 s', () => { BAL.autoEvery = 1; }], ['Every 10 s', () => { BAL.autoEvery = 10; }]]);
   row('Time away', [['10m', () => skip(10)], ['1h', () => skip(60)], ['8h', () => skip(480)]]);
   row('Save', [['Wipe', () => $('reset').click()]]);
   const open = el('button', 'mapbtn', 'Dev'); open.onclick = () => { refresh(); dlg.showModal(); };

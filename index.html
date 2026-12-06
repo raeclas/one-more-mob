@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1d24">
 <title>One More Mob</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <main class="page" id="page">
@@ -23,7 +23,7 @@
     <div class="slot">
       <button class="panel" id="gear-weapon" aria-pressed="true">
         <h2 id="weapon-name"></h2>
-        <div class="art"><canvas id="weapon-art" aria-hidden="true"></canvas></div>
+        <div class="art"><canvas id="weapon-art" aria-hidden="true"></canvas><span class="auto-tag" id="weapon-auto" aria-hidden="true" hidden></span></div>
         <div class="stat" id="weapon-stat"></div>
         <div class="odds"><span class="pct" id="weapon-pct"></span><span class="cost" id="weapon-cost"></span></div>
         <span class="sr" id="weapon-tally"></span>
@@ -32,7 +32,7 @@
     <div class="slot">
       <button class="panel" id="gear-armor" aria-pressed="false">
         <h2 id="armor-name"></h2>
-        <div class="art"><canvas id="armor-art" aria-hidden="true"></canvas></div>
+        <div class="art"><canvas id="armor-art" aria-hidden="true"></canvas><span class="auto-tag" id="armor-auto" aria-hidden="true" hidden></span></div>
         <div class="stat" id="armor-stat"></div>
         <div class="odds"><span class="pct" id="armor-pct"></span><span class="cost" id="armor-cost"></span></div>
         <span class="sr" id="armor-tally"></span>
@@ -56,6 +56,7 @@
       </div>
       <div class="navs">
         <button class="mapbtn" id="book-open" aria-haspopup="dialog" hidden>Bestiary</button>
+        <button class="mapbtn" id="auto-open" aria-haspopup="dialog" hidden>Auto</button>
         <button class="mapbtn" id="items-open" aria-haspopup="dialog">Items</button>
         <button class="mapbtn" id="map-open" aria-haspopup="dialog">Map</button>
       </div>
@@ -81,10 +82,18 @@
   <dialog class="map" id="items" aria-labelledby="items-head">
     <header class="map-top">
       <h2 id="items-head" tabindex="-1" autofocus>Items</h2>
-      <span class="label" id="items-gold"></span>
+      <div class="goldline"><span class="label">Gold</span><b id="items-gold"></b></div>
       <button class="mapbtn" id="items-close">Close</button>
     </header>
     <div class="zones" id="item-list"></div>
+  </dialog>
+
+  <dialog class="map" id="auto" aria-labelledby="auto-h">
+    <header class="map-top">
+      <h2 id="auto-h" tabindex="-1" autofocus>Auto</h2>
+      <button class="mapbtn" id="auto-close">Close</button>
+    </header>
+    <div class="zones" id="auto-list"></div>
   </dialog>
 
   <dialog class="map" id="book" aria-labelledby="book-h">
@@ -101,6 +110,6 @@
   </dialog>
 </main>
 
-<script src="game.js?v=6"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>

@@ -67,9 +67,10 @@ button { font: inherit; color: inherit; }
 .stamp.hit::before { background: repeating-conic-gradient(var(--stamp-col) 0 5deg, transparent 5deg 14deg); animation: burst var(--ms, .9s) ease-out both; }
 .stamp.miss { font-size: 30px; }
 .stamp { grid-auto-flow: row; align-content: center; gap: 6px; }
-.stamp small { font: 900 12px/1 var(--ui); letter-spacing: .08em; }
+.stamp small { font: 900 12px/1 var(--ui); letter-spacing: .08em; padding: 3px 6px 2px; background: var(--paper); }   /* a paper plate: rays and the slash never cross the detail */
 .stamp.miss::before { inset: 0; background: linear-gradient(-32deg, transparent 47%, var(--accent) 47% 53%, transparent 53%); animation: cutin var(--ms, .9s) ease-out both; }
-.stamp.big { font-size: 58px; }
+.gear .stamp.hit { font-size: calc(40px + var(--odds, .4) * 16px); }   /* a free +1 at 40px, a 12% hit near 54px */
+.stamp.big, .gear .stamp.big { font-size: 58px; }
 .stamp .kick { font: 500 13px/1.3 var(--title); letter-spacing: 0; }
 .battle .stamp { text-align: center; padding: 0 16px; }
 @keyframes stamp { 0% { transform: scale(1.6); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -102,13 +103,14 @@ button { font: inherit; color: inherit; }
 #attempt.holding { box-shadow: inset 0 -6px 0 var(--ink); }   /* repeating while held */
 #attempt { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .act:disabled { background: var(--paper); color: var(--ink); cursor: default; border-style: dashed; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); margin-top: 6px; flex-wrap: wrap; row-gap: 6px; }
-.multi { display: flex; gap: 4px; }
-.multi button { min-height: 44px; min-width: 48px; border: 0; background: none; font: 900 13px/1 var(--ui); letter-spacing: .1em; cursor: pointer; padding: 0 8px; border-bottom: 3px solid transparent; }
+.under { display: flex; align-items: center; gap: 6px; margin-top: 6px; }   /* one row: unlocks must not eat the battle panel */
+.multi { display: flex; gap: 2px; }
+.multi button { min-height: 44px; min-width: 44px; border: 0; background: none; font: 900 13px/1 var(--ui); letter-spacing: .1em; cursor: pointer; padding: 0 8px; border-bottom: 3px solid transparent; }
 .multi button[aria-pressed="true"] { border-bottom-color: var(--ink); }
 .wipe { background: none; border: 0; padding: 12px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font: 900 11.5px/1 var(--ui); letter-spacing: .12em; }
 
-.navs { display: flex; gap: 6px; }
+.navs { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.navs .mapbtn { flex: 1 1 auto; min-width: 44px; max-width: 96px; padding: 0 5px; letter-spacing: .06em; font-size: 11.5px; }
 .mapbtn { min-height: 44px; min-width: 72px; border: var(--frame) solid var(--ink); background: var(--paper); cursor: pointer; font: 900 12px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
 
 /* Map: every zone on the road, readable before it is reachable */
@@ -151,12 +153,27 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .stamp, .stamp::before, .shake { animation: none; }
   .flash::after { display: none; }
+  .auto-bar span { transition: none; }
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Items: worn gear, then the bag */
 .mapbtn.new { box-shadow: inset 0 -4px 0 var(--ink); }   /* something new in the bag */
 .item-head { margin: 6px 2px -2px; }
+/* Automation: one framed box, the switch on top, settings below on 1px rules */
+.item.auto-box { grid-template-columns: 1fr; gap: 0; padding: 0; }
+.auto-head { display: grid; gap: 4px; padding: 8px 10px 12px; }
+.auto-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.auto-name { font: 800 17px/1.15 var(--title); }
+.auto-status { margin: 4px 0 0; font: 800 22px/1.15 var(--title); font-variant-numeric: tabular-nums; }
+.auto-bar { height: 6px; margin: 2px 0 4px; border: 1px solid currentColor; }
+.auto-bar span { display: block; height: 100%; width: 0; background: currentColor; transition: width .25s linear; }
+.auto-box.on .auto-head { background: var(--ink); color: var(--paper); }   /* on: the head inverts, like the zone you are in on the Map */
+.auto-box.on .auto-head .multi button[aria-pressed="true"] { border-bottom-color: var(--paper); }
+.auto-set-l { display: grid; gap: 3px; }
+.auto-set { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 56px; padding: 0 10px; border-top: 1px solid var(--ink); }
+.auto-in { min-height: 44px; width: 8.5em; padding: 0 10px; border: var(--frame) solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 800 17px/1 var(--title); font-variant-numeric: tabular-nums; }
+.auto-tag { position: absolute; top: 2px; left: 10px; z-index: 1; padding: 3px 5px 2px; border: 1px solid var(--ink); background: var(--paper); font: 900 10.5px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .item { position: relative; overflow: hidden; border: var(--frame) solid var(--ink); padding: 8px 10px; display: grid; grid-template-columns: 56px 1fr; gap: 4px 10px; align-items: center; }
 .item.worn { box-shadow: inset 0 0 0 1px var(--ink); }
 .item-art { width: 56px; height: 56px; grid-row: span 2; }
@@ -177,7 +194,9 @@ button { font: inherit; color: inherit; }
 
 /* Map fixes: locked bosses as silhouettes like locked islands, best-zone chip, Close in thumb reach */
 .zone.locked .boss-art { filter: brightness(0); opacity: .12; }
-.closefoot { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); display: block; margin: 0 10px 10px auto; background: var(--paper); }
+.map[open] { display: flex; flex-direction: column; }   /* so the footer bar sits at the bottom of a short page */
+.map > * { flex-shrink: 0; }
+.closefoot { margin-top: auto; position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--paper); border-top: var(--frame) solid var(--ink); }
 
 /* Bestiary: creatures then bosses; a page per entry whose facts fill in by tier */
 .book-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; margin: 12px 14px 0; }

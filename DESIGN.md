@@ -121,7 +121,7 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     height: "44px"
-    width: "72px"
+    width: "44px to 96px"
   gear-panel:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -219,7 +219,7 @@ Canvas numerals (`+n`, damage, gold) are Mincho 800 with a counter-colour stroke
 
 ## Layout
 
-One column, `max-width: 480px`, `100dvh`, centred on the plum desk. CSS grid with the 10px gutter as both padding and gap, plus safe-area insets. Rows: `minmax(160px, 1fr) auto auto auto` for battle panel, title line, gear pair, actions; the battle panel gives way first on short phones. The title line sits on a 2px ink rule. Gear is two equal columns; actions are 1.6fr / 1fr. Below the actions: ×1 / ×10 at left, the Items and Map buttons at right.
+One column, `max-width: 480px`, `100dvh`, centred on the plum desk. CSS grid with the 10px gutter as both padding and gap, plus safe-area insets. Rows: `minmax(160px, 1fr) auto auto auto` for battle panel, title line, gear pair, actions; the battle panel gives way first on short phones. The title line sits on a 2px ink rule. Gear is two equal columns; actions are 1.6fr / 1fr. Below the actions, one row that never wraps for players: ×1 / ×10 at left, then the page buttons (Bestiary, Auto, Items, Map as they unlock) sharing the rest. Unlocks must not take height from the battle panel.
 
 Map and Items are full-height dialogs in the same 480px column, with a sticky header (heading, close) on a 2px rule and a single list of framed cards with the gutter between them.
 
@@ -246,29 +246,34 @@ Confident blocks in the thumb zone.
 - **Pressed:** down 2px. **Disabled:** paper fill, dashed frame.
 
 ### Gear Cards
-The whole card is the button (`aria-pressed`). Mincho name, 104px canvas art (the tier's sprite in its tier colour, ink-rimmed), `+N` Mincho numeral top right, a labelled miss tally bottom right ("15 MISSES", marks cap at two groups of five), Zen stat label, Mincho odds with Zen cost. **Selected:** 3px inset ink ring. A miss streak warms the card with ember from the bottom.
+The whole card is the button (`aria-pressed`). Mincho name, 104px canvas art (the tier's sprite in its tier colour, ink-rimmed), `+N` Mincho numeral top right, a labelled miss tally bottom right ("15 MISSES", marks cap at two groups of five), Zen stat label showing the hero's total (the number bosses check), Mincho odds with Zen cost. While Auto-forge works on a card, a small framed Zen tag sits top left of its art: `AUTO · 7S` counting down, `AUTO · WAITS` or `AUTO · DONE`. **Selected:** 3px inset ink ring. A miss streak warms the card with ember from the bottom.
 
 ### Result Stamps
 The signature moment. A word lands on the card where the result happened, over a paper veil:
 - **Win:** a conic ray burst in the item's tier colour (gold on the battle panel), the word scales in from 1.6×.
-- **Fail:** an ember diagonal slash, the card shakes.
+- **Fail:** an ember diagonal slash, the card shakes. The line below gives the cost and the streak it feeds (`−40 g · 9 in a row`).
+- Detail and kicker lines sit on a small paper plate, so neither the rays nor the slash cross them.
+- **Every win** says what it gained below the word (`ATK 16 → 18`; `Gives ATK …` for a bag item). On a gear card the word grows with the odds against it, from 40px for a sure +1 to about 54px, and holds from 0.9s up to 1.6s. A hit after 3 or more misses names the streak in a kicker above (`after 9 misses`); an Auto-forge hit is kicked `Auto-forge`.
 - **Big:** long-shot wins and milestones stamp at 58px for 1.8s and flash the page gold; battle-panel results hold 2.8s with a kicker line above and detail lines below.
-- Normal attempts last about 0.9s.
+- Fails last about 0.9s.
 
 ### Buttons: Go, Fight, Forge
 Mincho 16px on a 2px frame, 44px tall. Ember when worth pressing (Go on an open zone, Fight on a winnable boss, Forge); paper otherwise; dashed when disabled or when an Equip would lower your stats.
 
 ### Navigation
-Items and Map: 44 by 72px paper buttons with a 2px frame and a Zen label. Items shows the bag count and gains an ink bottom bar when something new landed. Inside the Map, Zones / Bosses tabs share the ×1 / ×10 toggle style. Close and Wipe save are underlined Zen labels with no frame.
+Bestiary, Auto, Items and Map: 44px-tall paper buttons with a 2px frame and a Zen label (11.5px, 0.06em), sharing the row beside the toggle, 44 to 96px wide. Items shows the bag count and gains an ink bottom bar when something new landed. Inside the Map, Zones / Bosses tabs share the ×1 / ×10 toggle style. Wipe save is an underlined Zen label with no frame. Each full-height page ends in a footer bar (paper, 2px ink top rule) holding a framed Close at right; content scrolls under the rule, and on the Bestiary it reads Back while an entry is open.
 
 ### Toggle
-×1 / ×10: borderless Zen 900 13px cells, 44 by 60px; the on state is a 3px ink underline.
+×1 / ×10: borderless Zen 900 13px cells, at least 44 by 44px; the on state is a 3px ink underline. Every on/off or pick-one choice uses this style (Map tabs, Auto-forge Off / On, Works on Blade / Coat), never ember.
 
 ### Map and Item Cards
 Framed list cards with the gutter between them. Map zone cards show the zone's island (locked: a 12% silhouette, dashed frame); boss cards show the crowned boss sprite and a WIN or LOSE chip with a fight read. The current zone inverts to ink. Item rows put a 56px sprite left of the name, stat and odds, with Forge, Equip and Throw away below; worn items carry a heavier frame.
 
+### Auto Page
+One framed box: Auto-forge's name, tick and live status (item, odds, cost, next try or why it waits, tries · hits · gold spent) with the Off / On toggle top right; below it, rows on 1px rules with a Zen label left and the control right: Works on (Blade / Coat toggle), Stop at (a framed select, +1 to +20), Keep gold (a framed number field). Controls are 44px tall, Mincho numerals, square. The head's status is Mincho 22px (`Next try in 7 s`, `Waiting for gold`, `Stopped at +20`) over a 6px framed tick bar that fills towards the next try. **On:** the head inverts to ink, as the Map's current zone does. Keep gold echoes what you type (`Keeps 250K g`, or `Spends down to 0 g`). Auto-forge holds its tick while you hold Attempt or a stamp is still on its card. The page is built once on open and only its text updates each tick.
+
 ### Battle Panel
-Sky in the zone's main colour mixed toward paper, a half-scale island landmark top left (hidden on short panels), rain on two zones, a ground slab in the zone's dark tone with a lit top edge and ink rules. The bone knight's sword is redrawn in the Blade's tier colour; mobs use the zone colour darkened, packs overlap with ink rims; bosses are the zone's mob at 1.5× under a gold crown. Effects (`assets/fx.png`) are paper bodies with an ink rim. HP gauges are an 8px ink track with a red (enemy) or green (hero) fill and a bone label with an ink edge. Crits shake 7px and wash the panel gold for a frame; jackpots wash it longer. The narration caption is a paper box flush to the bottom left.
+Sky in the zone's main colour mixed toward paper, a half-scale island landmark top left (hidden on short panels), rain on two zones, a ground slab in the zone's dark tone with a lit top edge and ink rules. The bone knight's sword is redrawn in the Blade's tier colour; mobs use the zone colour darkened, packs overlap with ink rims; bosses are the zone's mob at 1.5× under a gold crown. Effects (`assets/fx.png`) are paper bodies with an ink rim. HP gauges are an 8px ink track with a red (enemy) or green (hero) fill and a bone label with an ink edge. A kill leaves a small ring the size of the mob that fades as it grows; the big ring is kept for boss kills and jackpots. Crits shake 7px and wash the panel gold for a frame; jackpots wash it longer. The narration caption is a paper box flush to the bottom left.
 
 ## Do's and Don'ts
 
