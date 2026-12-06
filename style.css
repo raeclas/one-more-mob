@@ -242,3 +242,25 @@ button { font: inherit; color: inherit; }
 .card.new::after, .mapbtn.new::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: var(--accent); border: 1px solid var(--ink); }   /* something new inside */
 .mapbtn.new { position: relative; box-shadow: none; }
 
+
+/* Legacy page: payout first, then Retire, then upgrades. Sizes from the scale 12 · 15 · 18 · 24 · 40 */
+.lg { padding: 12px 14px; display: grid; gap: 12px; align-content: start; }
+.payout { border: var(--frame) solid var(--ink); padding: 12px; display: grid; gap: 8px; }
+.payout .k { font: 900 12px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+.payout .big { font: 800 40px/1 var(--title); font-variant-numeric: tabular-nums; }
+.payout .big small { font: 800 18px/1 var(--title); margin-left: 6px; }
+.payout .from { font-size: 12px; font-variant-numeric: tabular-nums; }
+.retire { min-height: 52px; border: var(--frame) solid var(--ink); background: var(--accent); color: var(--ink); font: 800 24px/1 var(--title); cursor: pointer; }
+.retire.confirm { background: var(--ink); color: var(--paper); }   /* armed: the second tap retires */
+.resets { margin: 0; font-size: 12px; line-height: 1.4; }
+.lg-head { display: flex; justify-content: space-between; align-items: baseline; }
+.wallet { font: 900 12px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.uplist { display: grid; border-top: 1px solid var(--ink); }
+.up { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ink); }
+.up b { font: 800 18px/1.15 var(--title); }
+.up .lv { font: 900 12px/1 var(--ui); letter-spacing: .12em; margin-left: 6px; }
+.up .nx { font-size: 12px; font-variant-numeric: tabular-nums; }
+.up .buy { grid-row: 1 / span 2; grid-column: 2; min-height: 44px; min-width: 76px; padding: 0 12px; border: var(--frame) solid var(--ink); background: var(--paper); color: var(--ink); font: 800 15px/1 var(--title); font-variant-numeric: tabular-nums; cursor: pointer; }
+.up .buy:disabled { border-style: dashed; cursor: default; }
+.up.locked b { font-weight: 500; font-style: italic; }   /* locked: lighter name and a dashed button, no fading */
+.retire:disabled { background: var(--paper); border-style: dashed; cursor: default; }

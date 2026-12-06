@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1d24">
 <title>One More Mob</title>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <main class="page" id="page">
@@ -69,6 +69,7 @@
     <div class="cards">
       <button class="card" id="items-open" aria-haspopup="dialog"><canvas data-ico="45,4" aria-hidden="true"></canvas><b>Items</b><span class="st" id="items-st"></span></button>
       <button class="card" id="book-open" aria-haspopup="dialog" hidden><canvas data-ico="34,12" aria-hidden="true"></canvas><b>Bestiary</b><span class="st" id="book-st"></span></button>
+      <button class="card" id="legacy-open" aria-haspopup="dialog" hidden><canvas data-ico="43,2" aria-hidden="true"></canvas><b>Legacy</b><span class="st" id="legacy-st"></span></button>
       <button class="card" id="auto-open" aria-haspopup="dialog" hidden><canvas data-ico="40,12" aria-hidden="true"></canvas><b>Auto</b><span class="st" id="auto-st"></span></button>
     </div>
   </dialog>
@@ -106,6 +107,14 @@
     <div class="zones" id="auto-list"></div>
   </dialog>
 
+  <dialog class="map" id="legacy" aria-labelledby="legacy-h">
+    <header class="map-top">
+      <h2 id="legacy-h" tabindex="-1" autofocus>Legacy</h2>
+      <button class="mapbtn" id="legacy-close">Close</button>
+    </header>
+    <div class="lg" id="legacy-body"></div>
+  </dialog>
+
   <dialog class="map" id="book" aria-labelledby="book-h">
     <header class="map-top">
       <h2 id="book-h" tabindex="-1" autofocus>Bestiary</h2>
@@ -120,6 +129,6 @@
   </dialog>
 </main>
 
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 </body>
 </html>

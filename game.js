@@ -6,6 +6,7 @@ const BAL = {
   threat: 60, packMax: 5,               // pack size = HP / threat, threat grows with zoneGrowth; the Blade cleaves the whole pack
   bonusChance: 0.2, jackpotChance: 0.05, jackpotMult: 20,
   bossHp: 2000, bossDps: 20,            // boss b grows with tierGrowth: wants tier-b gear near +15
+  bossCurve: 1.25,                      // curve B: each boss is bossCurve^b harder than the last, relative to gear, so runs hit a wall and Retire pays off
   wallJump: 2.2, wallStep: 1.1,         // the wall: bosses 8-12 each take x2.2 longer than the last, then x1.1 (shape of the reference map's kill times)
   bossDrop: [0.04, 0.03, 0.02],         // chance a kill drops gear, by boss (last value repeats). Reference map, solo: 4% / 3% / 2%
   bossGap: 0.5,                         // s between farmed boss fights
@@ -23,7 +24,11 @@ const BAL = {
   bagSize: 8,                           // items waiting in the bag (boss drops, gear you took off)
   bookStep: 1.02, bookMilestone: 1.1, bookEvery: 10,   // Bestiary: every tier x1.02 ATK and HP, every 10th tier a further x1.1
   bookOpen: 2,                          // bosses beaten before the Bestiary opens (kills before then still count)
-  autoOpen: 3, autoEvery: 10,           // Auto-forge: opens after this many bosses (moves to the first Retire once that exists); one attempt every autoEvery s
+  autoOpen: 3, autoEvery: 10,           // Auto-forge: opens at the first Retire (saves that had it from boss autoOpen keep it); one attempt every autoEvery s
+  retireOpen: 3,                        // bosses beaten before Legacy (Retire) opens
+  legacyBoost: 0.1,                     // each Legacy point ever earned: +10% ATK, HP and gold (linear, never shown)
+  rhythm: 0.8,                          // Forge rhythm: each level x0.8 Auto-forge interval
+  upCost: { rhythm: 2, hands: 3 }, upMax: { rhythm: 10, hands: 9 },   // Legacy upgrades: cost doubles per level (placeholders)
 };
 // Dev tools: open the game with ?dev in the URL
 const DEV = { on: new URLSearchParams(location.search).has('dev'), forge: '', drops: false, speed: 1 };
@@ -67,12 +72,19 @@ const gearPower = (key, it) => (key === 'weapon' ? BAL.atk : BAL.hp) * BAL.tierG
 const chanceAt = n => n >= BAL.maxPlus ? 0 : BAL.chance.find(([below]) => n < below)[1];
 const costOf = it => Math.round(BAL.cost * BAL.tierGrowth ** it.tier);
 const mobHp = f => BAL.mobHp * BAL.zoneGrowth ** f;
-const goldBase = f => BAL.gold * BAL.zoneGrowth ** f;
+// ---------- Legacy ----------
+// Every point ever earned adds +10% ATK, HP and gold; spending it on upgrades never lowers that.
+function lgMult() { return 1 + BAL.legacyBoost * S.legacy.earned; }
+const legacyOpen = () => S.down >= BAL.retireOpen || S.legacy.retires > 0;
+const itemLevel = it => 20 * it.tier + 20 * Math.log(plusMult(it.plus)) / Math.log(3);   // power-based: x3 power = +20
+const legacyParts = () => [S.down >= 2 ? 2 ** (S.down - 2) : 0, Math.floor((itemLevel(S.weapon) + itemLevel(S.armor)) / 10), Math.floor(Math.log2(1 + S.stat.pts))];
+const legacyGain = () => legacyOpen() ? legacyParts().reduce((a, b) => a + b, 0) : 0;
+const goldBase = f => BAL.gold * BAL.zoneGrowth ** f * lgMult();
 const threat = f => BAL.threat * BAL.zoneGrowth ** f;
 const packAt = (hp, f) => Math.max(1, Math.min(BAL.packMax, Math.floor(hp / threat(f))));
 const avgGold = f => goldBase(f) * (1 + BAL.bonusChance + BAL.jackpotChance * BAL.jackpotMult);
 const wallAt = b => BAL.wallJump ** Math.min(Math.max(b - 6, 0), 5) * BAL.wallStep ** Math.max(b - 11, 0);
-const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b * wallAt(b);
+const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b * BAL.bossCurve ** tri(b - 1) * wallAt(b);
 const bossDps = b => BAL.bossDps * BAL.tierGrowth ** b / wallAt(b); // longer fights, same total damage taken
 const dropChance = b => BAL.bossDrop[Math.min(b, BAL.bossDrop.length - 1)];
 const statPts = b => Math.round(BAL.statPts * BAL.tierGrowth ** b);
@@ -97,7 +109,8 @@ const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   boss: 0, farm: false, dry: 0,      // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
   stat: { pts: 0, atk: 0 },          // stat points from bosses; atk of them go to ATK, the rest to HP
   book: { mob: Array(20).fill(0), boss: Array(20).fill(0) }, bookNew: false,
-  auto: { on: false, t: 0, tries: 0, wins: 0, spent: 0, key: 'weapon', stop: 20, keep: 0 }, autoNew: false });   // Auto-forge: t = seconds towards the next try; key = the gear it works on; stops at +stop; never spends below keep gold   // Bestiary kills per creature and wins per boss, by zone
+  auto: { on: false, t: 0, tries: 0, wins: 0, spent: 0, key: 'weapon', stop: 20, keep: 0 }, autoNew: false,
+  legacy: { earned: 0, held: 0, retires: 0, up: { rhythm: 0, hands: 0 } }, legacyNew: false });   // Auto-forge: t = seconds towards the next try; key = the gear it works on; stops at +stop; never spends below keep gold   // Bestiary kills per creature and wins per boss, by zone
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
@@ -106,6 +119,7 @@ for (const k of ['weapon', 'armor']) if (typeof S[k].drop === 'number') S[k].dro
 if (S.boss == null) Object.assign(S, { boss: S.down, farm: false, dry: 0 });
 if (!S.stat) S.stat = { pts: 0, atk: 0 };   // saves from before stat points
 S.auto = { on: false, t: 0, tries: 0, wins: 0, spent: 0, key: S.sel, stop: BAL.maxPlus, keep: 0, ...S.auto };   // saves from before Auto-forge, or before its target, stop and keep
+if (!S.legacy) S.legacy = { earned: 0, held: 0, retires: 0, up: { rhythm: 0, hands: 0 }, old: S.down >= BAL.autoOpen };   // saves from before Legacy: Auto-forge stays open if they had it
 if (!S.book) S.book = { mob: Array(20).fill(0), boss: Array(20).fill(0) };   // saves from before the Bestiary
 if (!S.bag) {   // saves from before the bag: spares move into it, miss streaks onto the items
   S.bag = [];
@@ -288,9 +302,10 @@ function addFx(o) { B.fx.push(Object.assign({ life: 0, max: 0.9 }, o)); if (B.fx
 const bookTiers = () => ['mob', 'boss'].reduce((a, kind) => a + S.book[kind].reduce((t, k) => t + tierOf(k, BOOK_FIRST[kind]), 0), 0);
 const bookMult = (T = bookTiers()) => BAL.bookStep ** T * BAL.bookMilestone ** Math.floor(T / BAL.bookEvery);
 const bookOpen = () => S.down >= BAL.bookOpen;
-const autoOpen = () => S.down >= BAL.autoOpen;
-const heroAtk = () => (gearPower('weapon', S.weapon) + S.stat.atk) * bookMult();
-const heroHp = () => (gearPower('armor', S.armor) + (S.stat.pts - S.stat.atk) * BAL.ptHp) * bookMult();
+const autoOpen = () => S.legacy.retires > 0 || !!S.legacy.old;
+const autoEvery = () => Math.round(BAL.autoEvery * BAL.rhythm ** S.legacy.up.rhythm * 10) / 10;
+const heroAtk = () => (gearPower('weapon', S.weapon) + S.stat.atk) * bookMult() * lgMult();
+const heroHp = () => (gearPower('armor', S.armor) + (S.stat.pts - S.stat.atk) * BAL.ptHp) * bookMult() * lgMult();
 function addPts(n) {   // new points follow the current split (half and half for the first ones)
   const share = S.stat.pts ? S.stat.atk / S.stat.pts : 0.5;
   S.stat.pts += n; S.stat.atk = Math.round(S.stat.pts * share);
@@ -309,7 +324,7 @@ function step(dt) {
   B.invertT = Math.max(0, B.invertT - dt);
   for (const f of B.fx) f.life += v;
   B.fx = B.fx.filter(f => f.life < f.max);
-  if (S.auto.on && autoOpen() && (S.auto.t += dt) >= BAL.autoEvery && !autoBusy()) { S.auto.t = 0; autoTry(); }
+  if (S.auto.on && autoOpen() && (S.auto.t += dt) >= autoEvery() && !autoBusy()) { S.auto.t = 0; autoTry(); }
   if (B.deadT) { B.deadT += dt; if (B.deadT > 0.5) { B.deadT = 0; B.mobDmg = 0; } return; }
   if (!B.mobDmg && !B.boss && packSize() !== B.pack) {   // a fresh group steps up
     if (packSize() > B.pack && B.t > 1) addFx({ kind: 'balloon', who: 'mob', text: `×${packSize()}`, max: 1.6 });
@@ -398,9 +413,9 @@ function bossKill(b, live = false) {
 function bossWon() {   // the boss rises again after a short gap
   const b = B.boss.b, t = b + 1, r = bossKill(b, true);
   B.shakeT = 0.2; B.invertT = 0.1;   // shake and gold wash are kept for boss kills and jackpots
-  const opened = (r.first && S.down === BAL.bookOpen ? ' The Bestiary opens.' : '') + (r.first && S.down === BAL.autoOpen ? ' The forge can now work on its own: open Auto.' : '');
+  const opened = (r.first && S.down === BAL.bookOpen ? ' The Bestiary opens.' : '') + (r.first && S.down === BAL.retireOpen && !S.legacy.retires ? ' Legacy opens in the Journal.' : '');
   if (r.first && S.down === BAL.bookOpen) S.bookNew = true;
-  if (r.first && S.down === BAL.autoOpen) S.autoNew = true;
+  if (r.first && S.down === BAL.retireOpen && !S.legacy.retires) S.legacyNew = true;
   B.boss = { b, heroDmg: 0, swingT: -BAL.bossGap };
   const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`, pts = r.pts ? ` +${r.pts} stat points.` : '';
   if (r.pts) addFx({ kind: 'gold', text: `+${r.pts} pts`, x: 0.72, y: 0.7, max: 1.4 });
@@ -494,7 +509,7 @@ function attemptOn(key, it, card, want = Number(S.multi), auto = false) {
   const before = it.plus, hero = it === S[key] && typeof card === 'string', power = () => hero ?   // main screen: the hero's total; Items page: what the item gives
     (key === 'weapon' ? heroAtk() : heroHp()) : gearPower(key, it), p0 = power();
   let tries = 0, wins = 0, streak = 0;   // streak = misses in a row before the first hit
-  while (tries < want && S.gold >= cost && it.plus < BAL.maxPlus) {
+  while (tries < want && S.gold >= cost && it.plus < (auto ? Math.min(S.auto.stop, BAL.maxPlus) : BAL.maxPlus)) {
     S.gold -= cost; tries++;
     if (forgeRoll() < chanceAt(it.plus)) { if (!wins) streak = it.fails; it.plus++; wins++; it.fails = 0; } else it.fails++;
   }
@@ -523,13 +538,15 @@ function autoWait() {
 }
 // It holds its tick while you are holding Attempt or a stamp is still on its card, so it never steps on your own result
 const autoBusy = () => !!holdT || !!$(`gear-${S.auto.key}`)?.querySelector('.stamp');
-const autoTry = () => !autoWait() && attemptOn(S.auto.key, S[S.auto.key], `gear-${S.auto.key}`, 1, true);
+const autoHands = () => 1 + S.legacy.up.hands;   // Many hands: tries per tick
+const autoTry = () => !autoWait() && attemptOn(S.auto.key, S[S.auto.key], `gear-${S.auto.key}`,
+  Math.min(autoHands(), Math.floor((S.gold - S.auto.keep) / costOf(S[S.auto.key]))), true);
 // Time away: the ticks you missed, paid from the gold you have after the away earnings
 function autoAway(away) {
   const a = S.auto;
   if (!a.on || !autoOpen()) return '';
   const it = S[a.key], cost = costOf(it), before = it.plus;
-  let n = Math.floor((away + a.t) / BAL.autoEvery), tries = 0, wins = 0;
+  let n = Math.floor((away + a.t) / autoEvery()) * autoHands(), tries = 0, wins = 0;
   a.t = 0;
   while (n-- > 0 && !autoWait()) {
     S.gold -= cost; tries++;
@@ -656,7 +673,7 @@ function render() {
     $(`gear-${key}`).style.setProperty('--heat', it.plus >= BAL.maxPlus ? 0 : (1 - (1 - chanceAt(it.plus)) ** f).toFixed(2));
     // Auto-forge's mark on the card it works on: a countdown, or why it waits
     const tag = $(`${key}-auto`), wait = autoWait();
-    if (tag) { tag.hidden = !(S.auto.on && autoOpen() && S.auto.key === key); tag.textContent = `Auto · ${wait ? (wait[0] === 'S' ? 'done' : 'waits') : `${Math.max(0, Math.ceil(BAL.autoEvery - S.auto.t))}s`}`; }
+    if (tag) { tag.hidden = !(S.auto.on && autoOpen() && S.auto.key === key); tag.textContent = `Auto · ${wait ? (wait[0] === 'S' ? 'done' : 'waits') : `${Math.max(0, Math.ceil(autoEvery() - S.auto.t))}s`}`; }
   }
   const it = S[S.sel], cost = costOf(it), maxed = it.plus >= BAL.maxPlus, noun = GEAR[S.sel].noun;
   $('attempt').disabled = maxed || S.gold < cost;
@@ -679,8 +696,10 @@ function render() {
   $('book-open').hidden = !bookOpen(); $('book-open').classList.toggle('new', !!S.bookNew);
   $('book-st').textContent = `×${bookMult(bookTiers()).toFixed(2)}`;
   $('auto-open').hidden = !autoOpen(); $('auto-open').classList.toggle('new', !!S.autoNew); $('auto-open').classList.toggle('on', aOn);
-  $('auto-st').textContent = !aOn ? 'Off' : aw ? (aw[0] === 'S' ? 'Done' : 'Waits') : `${Math.max(0, Math.ceil(BAL.autoEvery - S.auto.t))}s`;
-  $('journal-open').classList.toggle('new', !!(S.bagNew || S.bookNew || S.autoNew));
+  $('auto-st').textContent = !aOn ? 'Off' : aw ? (aw[0] === 'S' ? 'Done' : 'Waits') : `${Math.max(0, Math.ceil(autoEvery() - S.auto.t))}s`;
+  $('legacy-open').hidden = !legacyOpen(); $('legacy-open').classList.toggle('new', !!S.legacyNew);
+  $('legacy-st').textContent = `+${fmt(legacyGain())}`;
+  $('journal-open').classList.toggle('new', !!(S.bagNew || S.bookNew || S.autoNew || S.legacyNew));
   if (SPR.sheet) for (const cv of document.querySelectorAll('canvas[data-ico]')) {
     const [c, r] = cv.dataset.ico.split(',').map(Number), on = cv.parentElement.classList.contains('on');
     if (cv.dataset.on === String(on)) continue;   // redraw only when the card flips
@@ -688,6 +707,7 @@ function render() {
     x.drawImage(tint('sheet', on ? PAPER : INK), c * 16, r * 16, 16, 16, 0, 0, 32, 32);
   }
   if ($('auto')?.open) updateAuto();
+  if ($('legacy')?.open) updateLegacy();
 }
 
 $('split').addEventListener('input', e => { if (B.boss) return; S.stat.atk = Math.max(0, Math.min(S.stat.pts, Number(e.target.value))); render(); });
@@ -748,7 +768,7 @@ const itemsDlg = $('items');
 $('items-open')?.addEventListener('click', () => { S.bagNew = false; renderItems(); itemsDlg.showModal(); render(); });
 $('items-close')?.addEventListener('click', () => itemsDlg.close());
 // ---------- Automation ----------
-// Opens after boss 3 for now (later: the first Retire). One switch so far: Auto-forge. Faster ticks and bulk come with Legacy.
+// Opens at the first Retire. One switch so far: Auto-forge. Legacy upgrades make its ticks faster (Forge rhythm) and fuller (Many hands).
 const autoDlg = $('auto');
 let autoUi = null;   // the page's live parts: built once when it opens, then only their text changes, so taps and focus survive the redraw
 function autoPair(label, opts, get, set) {   // a ×1/×10-style choice: the chosen one is underlined
@@ -786,23 +806,90 @@ function buildAuto() {
 const keepRead = n => n ? `Keeps ${fmt(n)} g` : 'Spends down to 0 g';
 function updateAuto() {
   if (!autoUi) return;
-  const a = S.auto, u = autoUi, it = S[a.key], wait = autoWait(), left = Math.max(0, Math.ceil(BAL.autoEvery - a.t));
+  const a = S.auto, u = autoUi, it = S[a.key], wait = autoWait(), left = Math.max(0, Math.ceil(autoEvery() - a.t));
   u.onOff.sync(); u.target.sync();
   u.box.classList.toggle('on', a.on);
   if (document.activeElement !== u.stop) u.stop.value = a.stop;
   if (document.activeElement !== u.keep) { u.keep.value = a.keep; u.keepHint.textContent = keepRead(a.keep); }
   u.status.textContent = !a.on ? 'Off' : wait || (autoBusy() ? 'Waiting for your stamp' : `Next try in ${left} s`);
-  u.fill.style.width = a.on && !wait ? `${Math.min(100, a.t / BAL.autoEvery * 100)}%` : '0%';
-  u.gear.textContent = `${tierName(it.tier)} ${GEAR[a.key].noun} +${it.plus} · ${it.plus >= BAL.maxPlus ? 'Max' : `${pct(chanceAt(it.plus))} · ${fmt(costOf(it))} g`} · one try every ${BAL.autoEvery} s`;
+  u.fill.style.width = a.on && !wait ? `${Math.min(100, a.t / autoEvery() * 100)}%` : '0%';
+  u.gear.textContent = `${tierName(it.tier)} ${GEAR[a.key].noun} +${it.plus} · ${it.plus >= BAL.maxPlus ? 'Max' : `${pct(chanceAt(it.plus))} · ${fmt(costOf(it))} g`} · ${autoHands() > 1 ? `${autoHands()} tries` : 'one try'} every ${autoEvery()} s`;
   u.tally.textContent = a.tries ? `${fmt(a.tries)} ${a.tries === 1 ? 'try' : 'tries'} · ${fmt(a.wins)} ${a.wins === 1 ? 'hit' : 'hits'} · −${fmt(a.spent)} g so far` : 'No tries yet.';
 }
 $('auto-open')?.addEventListener('click', () => { S.autoNew = false; buildAuto(); updateAuto(); autoDlg.showModal(); render(); });
 $('auto-close')?.addEventListener('click', () => autoDlg.close());
+// ---------- Legacy page ----------
+// The payout leads, then Retire (two taps, no pop-up), then the upgrades Legacy buys. No boost number anywhere: you feel it in play.
+const legacyDlg = $('legacy');
+const UPS = {
+  rhythm: { name: 'Forge rhythm', next: lv => `Auto-forge every ${fmtS(BAL.autoEvery * BAL.rhythm ** lv)} → ${fmtS(BAL.autoEvery * BAL.rhythm ** (lv + 1))}` },
+  hands: { name: 'Many hands', next: lv => `${lv + 1} → ${lv + 2} tries each tick` },
+};
+const fmtS = s => `${Math.round(s * 10) / 10}s`;
+const upCost = k => BAL.upCost[k] * 2 ** S.legacy.up[k];
+let retireArm = 0, legacyUi = null;   // retireArm: when the first tap on Retire happened
+function renderLegacy() {
+  const L = S.legacy, body = $('legacy-body');
+  const pay = el('div', 'payout'), big = el('span', 'big'), from = el('span', 'from');
+  pay.append(el('span', 'k', 'Retire now'), big, from);
+  const btn = el('button', 'retire', 'Retire'); btn.type = 'button';
+  btn.onclick = () => {
+    if (Date.now() - retireArm > 4000) { retireArm = Date.now(); updateLegacy(); setTimeout(updateLegacy, 4100); return; }
+    retire();
+  };
+  const note = el('p', 'resets');
+  const parts = [pay, btn, note];
+  if (autoOpen()) {   // upgrades tune Auto-forge, so they show once it is open
+    const head = el('div', 'lg-head'); head.append(el('span', 'label', 'Upgrades'), el('span', 'wallet', `${fmt(L.held)} Legacy to spend`));
+    const list = el('div', 'uplist');
+    for (const [k, u] of Object.entries(UPS)) {
+      const lv = L.up[k], max = lv >= BAL.upMax[k], cost = upCost(k), row = el('div', 'up'), name = el('div');
+      name.append(el('b', '', u.name), el('span', 'lv', `LV ${lv}`));
+      const buy = el('button', 'buy', max ? 'Max' : fmt(cost)); buy.type = 'button';
+      buy.disabled = max || L.held < cost;
+      buy.setAttribute('aria-label', max ? `${u.name}: max level` : `Buy ${u.name} for ${cost} Legacy`);
+      buy.onclick = () => { if (L.held < cost || max) return; L.held -= cost; L.up[k]++; save(); renderLegacy(); render(); };
+      row.append(name, buy, el('span', 'nx', max ? 'Max level' : u.next(lv)));
+      list.append(row);
+    }
+    parts.push(head, list);
+  } else {
+    const list = el('div', 'uplist'), row = el('div', 'up locked'), name = el('div'), buy = el('button', 'buy', '–');
+    buy.disabled = true; name.append(el('b', '', 'Auto-forge'));
+    row.append(name, buy, el('span', 'nx', 'Opens with your first Retire')); list.append(row); parts.push(list);
+  }
+  body.replaceChildren(...parts);
+  legacyUi = { big, from, btn, note };
+  updateLegacy();
+}
+function updateLegacy() {
+  if (!legacyUi) return;
+  const u = legacyUi, [b, g, st] = legacyParts(), armed = Date.now() - retireArm <= 4000;
+  u.big.replaceChildren(`+${fmt(legacyGain())}`, el('small', '', 'Legacy'));
+  u.from.textContent = `Bosses ${fmt(b)} · Gear ${fmt(g)} · Stats ${fmt(st)}`;
+  u.btn.textContent = armed ? 'Tap again to retire' : 'Retire'; u.btn.classList.toggle('confirm', armed);
+  u.btn.disabled = !legacyGain();   // nothing to gain yet: Retire waits
+  u.note.textContent = armed ? 'Gold, gear, zones and bosses beaten reset.'
+    : 'The next knight starts at Ash Road with Rusted gear. Kept: Legacy, the Bestiary, and everything bosses have opened.';
+}
+// Retire: a new knight on the same road, stronger. Keeps Legacy, the Bestiary and Auto-forge (with its settings).
+function retire() {
+  const gain = legacyGain(), L = S.legacy, firstRetire = !L.retires && !L.old;   // old saves already had Auto-forge
+  L.earned += gain; L.held += gain; L.retires++;
+  S = Object.assign(fresh(), { book: S.book, legacy: L, auto: { ...S.auto, t: 0 }, multi: S.multi, seen: true, autoNew: firstRetire || S.autoNew });
+  Object.assign(B, { mobDmg: 0, boss: null, deadT: 0, fx: [] });
+  retireArm = 0; legacyDlg.close(); journalDlg.close();
+  save(); render(); say(`Retired: +${gain} Legacy.${firstRetire ? ' Auto-forge opens in the Journal.' : ''}`);
+  panelResult({ kick: 'A new knight', word: 'Retired', white: true, line: `+${fmt(gain)} Legacy`, sub: firstRetire ? 'Auto-forge opens in the Journal.' : '' });
+}
+$('legacy-open')?.addEventListener('click', () => { S.legacyNew = false; retireArm = 0; renderLegacy(); legacyDlg.showModal(); render(); });
+$('legacy-close')?.addEventListener('click', () => legacyDlg.close());
+legacyDlg.addEventListener('close', () => { retireArm = 0; });
 // A second Close at the foot of each page, in thumb reach
 const journalDlg = $('journal');
 $('journal-open').addEventListener('click', () => { render(); journalDlg.showModal(); });
 $('journal-close').addEventListener('click', () => journalDlg.close());
-for (const d of [mapDlg, itemsDlg, $('book'), autoDlg, journalDlg]) if (d) {   // a footer bar: content scrolls under its rule instead of under a floating button
+for (const d of [mapDlg, itemsDlg, $('book'), autoDlg, legacyDlg, journalDlg]) if (d) {   // a footer bar: content scrolls under its rule instead of under a floating button
   const f = el('div', 'closefoot'), b = el('button', 'mapbtn', 'Close');
   b.onclick = () => d.id === 'book' ? $('book-back').click() : d.close();   // the Bestiary's foot mirrors its top: Back on a page
   f.append(b); d.append(f);
