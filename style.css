@@ -241,3 +241,4 @@ button { font: inherit; color: inherit; }
 .card.on { background: var(--ink); color: var(--paper); }   /* a system that is running */
 .card.new::after, .mapbtn.new::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: var(--accent); border: 1px solid var(--ink); }   /* something new inside */
 .mapbtn.new { position: relative; box-shadow: none; }
+
