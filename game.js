@@ -442,7 +442,7 @@ function step(dt) {
     if (ELTHEN && band(S.weapon) >= 1) addFx({ kind: 'arc', max: 0.22, crit });
     if (ELTHEN && band(S.weapon) >= 3) addFx({ kind: 'spark', a: Math.random(), max: crit ? 0.5 : 0.4, crit });
     // r = share of the target's HP this hit took: chip damage stays small, a one-shot is huge
-    addFx({ kind: 'num', text: fmt(dmg), crit, r: dmg / targetHp(), dir: Math.random() < 0.5 ? -1 : 1, x: 0.72 + Math.random() * 0.08, y: 0.36, max: 0.85 });
+    addFx({ kind: 'num', text: fmt(dmg), crit, r: dmg / targetHp(), dir: Math.random() < 0.5 ? -1 : 1, x: 0.72 + Math.random() * 0.08, y: 0.42, max: crit ? 0.75 : 0.6 });
     if (crit) { B.shakeT = 0.2; B.invertT = 0.07; }
     if (B.mobDmg >= targetHp()) killTarget();
   }
@@ -452,7 +452,7 @@ function step(dt) {
       B.boss.swingT -= BAL.bossSwing;
       const d = bossDps(B.boss.b) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
       B.boss.heroDmg += d; B.heroHurt = 0.15;
-      addFx({ kind: 'num', text: fmt(d), hurt: true, r: 0, dir: -1, x: 0.27, y: 0.36, max: 0.85 });
+      addFx({ kind: 'num', text: fmt(d), hurt: true, r: 0, dir: -1, x: 0.27, y: 0.42, max: 0.6 });
       if (B.boss.heroDmg >= heroHp()) bossLost();
     }
   }
@@ -469,7 +469,7 @@ function killTarget() {
   S.gold += gold; S.kills += B.pack;
   bookAdd('mob', S.field, B.pack, true);
   openNext();
-  addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.7, max: 1 });
+  addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.62, max: 1 });
   if (ELTHEN) for (let i = jackpot ? 14 : Math.min(6, 2 + B.pack); i > 0; i--)
     addFx({ kind: 'coin', vx: Math.random() * 2.2 - 1.3, vy: 0.3 + Math.random() * 0.8, max: 0.8 + Math.random() * 0.3 });
   if (jackpot) { B.invertT = 0.12; addFx({ kind: 'burst', a: Math.random(), max: 0.5, big: true }); say(`Jackpot: +${fmt(gold)} gold.`); }
@@ -539,9 +539,8 @@ function bossWon() {   // the boss rises again after a short gap
 function bossLost() {
   const b = B.boss.b, name = bossName(b);
   S.farm = false; B.boss = null; B.mobDmg = 0;
-  panelResult({ kick: name, word: 'Defeated', white: false,
-    line: '', sub: needRead(b) });
-  say(`Lost to ${name}. ${needRead(b)}`);   // the lesson stays after the stamp fades
+  panelResult({ kick: name, word: 'Defeated', white: false, line: '', sub: '' });   // no target numbers: finding out what wins is the game
+  say(`Lost to ${name}.`);
   save(); render();
 }
 
@@ -604,10 +603,11 @@ function drawBattle() {
       }
     }
     if (f.kind === 'num') {
-      // lands big and settles, rises then sags as it fades; size follows the hit's share of the target's HP
-      const size = (f.hurt ? 20 : (f.crit ? 28 : 18) + 20 * Math.min(1, Math.sqrt(f.r))) * (p < 0.1 ? 1.4 - 4 * p : 1);
-      numText(ctx, f.text, (f.x + f.dir * 0.05 * p) * w, f.y * h - 44 * p + 30 * p * p, size,
-        f.hurt ? BLOOD : f.crit ? INK : PAPER, f.crit ? PAPER : INK, f.crit ? -0.08 : 0);
+      // sized for the short strip: plain hits 13-22px and steady, size follows the hit's share of the target's HP;
+      // a crit is ember with a tilt and lands big, then settles. The rise scales with the strip so it stays under the gauge label.
+      const size = f.hurt ? 16 : f.crit ? (24 + 8 * Math.min(1, Math.sqrt(f.r))) * (p < 0.1 ? 1.35 - 3.5 * p : 1) : 13 + 9 * Math.min(1, Math.sqrt(f.r));
+      numText(ctx, f.text, (f.x + f.dir * 0.04 * p) * w, f.y * h - h * (0.16 * p - 0.11 * p * p), size,
+        f.hurt ? BLOOD : f.crit ? ACCENT : PAPER, INK, f.crit ? -0.08 : 0);
     }
     if (f.kind === 'arc') {   // blade band +5: a wide sweep in the tier colour from the hero towards the foe
       const col = TIER_COL[S.weapon.tier % TIER_COL.length], z = zoom(s), cx = w * 0.5, cy = ground - 10 * z, R = w * 0.22, a0 = -1.2, a1 = a0 + 2 * Math.min(1, p * 3);
@@ -631,7 +631,7 @@ function drawBattle() {
       if (p > t1) { const u = ((p - t1) / (1 - t1)) ** 2; x += (w * 0.97 - x) * u; y += (h + 12 - y) * u; }
       ctx.imageSmoothingEnabled = false; ctx.drawImage(ELIMG.collectables, 0, 128, 32, 32, Math.round(x - 16 * k), Math.round(y - 16 * k), 32 * k, 32 * k);
     }
-    if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 22 + 30, 15, GOLD, INK, 0, UI);
+    if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 0.12 * h, 19, GOLD, INK, 0);   // the reward reads at least as big as a plain hit
     if (f.kind === 'balloon') { ctx.globalAlpha = 1; const a = p > 0.8 ? (1 - p) / 0.2 : 1, hero = f.who === 'hero'; balloon(ctx, f.text, (hero ? 0.32 : 0.62) * w, h * 0.17, (hero ? 0.28 : 0.7) * w, h * 0.33, a); }
     ctx.globalAlpha = 1;
   }
@@ -734,14 +734,9 @@ const winTime = b => Math.ceil(bossHp(b) / avgHit()) * BAL.swing;
 const lastTime = b => Math.ceil(heroHp() / (bossDps(b) * BAL.bossSwing)) * BAL.bossSwing;
 const canWin = b => winTime(b) <= lastTime(b);
 const bossTarget = () => !B.boss && canWin(S.down) ? S.down : S.boss;   // the Boss button pushes on when it can, else farms
-function needRead(b) {   // what wins: ATK enough to kill before you fall, or HP enough to outlast the boss
-  const hit = bossDps(b) * BAL.bossSwing, hits = Math.max(1, Math.floor(lastTime(b) / BAL.swing));
-  const atk = heroAtk() * bossHp(b) / hits / avgHit(), hp = hit * Math.ceil(winTime(b) / BAL.bossSwing);
-  return `Need ATK ${fmt(atk)} or HP ${fmt(hp)} (now ${fmt(heroAtk())} / ${fmt(heroHp())}).`;
-}
-function fightRead(b) { // rough read of the boss fight at current gear
+function fightRead(b) { // rough read of the boss fight at current gear; a loss names no target to aim for
   const win = winTime(b), last = lastTime(b);
-  return win <= last ? `Win in ~${fmtSec(win)}.` : `Lose: you last ${fmtSec(last)}, need ${fmtSec(win)}. ${needRead(b)}`;
+  return win <= last ? `Win in ~${fmtSec(win)}.` : 'Lose: too strong for now.';
 }
 function card(cls, num, title, state, rows) {
   const li = el('li', `zone ${cls}`), h = el('div', 'zone-h');

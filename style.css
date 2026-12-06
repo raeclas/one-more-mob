@@ -30,12 +30,7 @@ button { font: inherit; color: inherit; }
 .panel { position: relative; border: var(--frame) solid var(--ink); background: var(--paper); overflow: hidden; }
 .battle { min-height: 140px; background: var(--ink); }
 .battle canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }   /* never props the row open */
-.narration {
-  position: absolute; left: 0; bottom: 0; margin: 0; max-width: 82%; background: var(--paper);
-  border: solid var(--ink); border-width: var(--frame) var(--frame) 0 0; padding: 6px 10px 7px;
-  font: 500 13.5px/1.4 var(--title);
-}
-.narration:empty { display: none; }
+.narration { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }   /* screen readers only: the strip stays clear */
 .controls { align-self: end; }   /* buttons sit at the bottom, in thumb reach */
 
 /* Title line: field as a chapter heading, gold set against it */
@@ -73,7 +68,9 @@ button { font: inherit; color: inherit; }
 .gear .stamp.hit { font-size: calc(40px + var(--odds, .4) * 16px); }   /* a free +1 at 40px, a 12% hit near 54px */
 .stamp.big, .gear .stamp.big { font-size: 58px; }
 .stamp .kick { font: 500 13px/1.3 var(--title); letter-spacing: 0; }
-.battle .stamp { text-align: center; padding: 0 16px; }
+.battle .stamp { text-align: center; padding: 0 16px; gap: 3px; font-size: 34px; }
+.battle .stamp.big { font-size: 40px; }   /* sized for the short strip: kick, word and two lines fit in 140px */
+.battle .stamp small { text-wrap: balance; }
 @keyframes stamp { 0% { transform: scale(1.6); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes burst { 0% { transform: scale(.3) rotate(0); opacity: .95; } 100% { transform: scale(1.3) rotate(25deg); opacity: 0; } }
 @keyframes cutin { 0% { clip-path: inset(0 100% 0 0); } 25% { clip-path: inset(0 0 0 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
