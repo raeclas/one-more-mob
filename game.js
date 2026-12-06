@@ -6,7 +6,7 @@ const BAL = {
   threat: 60, packMax: 5,               // pack size = HP / threat, threat grows with zoneGrowth; the Blade cleaves the whole pack
   bonusChance: 0.2, jackpotChance: 0.05, jackpotMult: 20,
   bossHp: 2000, bossDps: 20,            // boss b grows with tierGrowth: wants tier-b gear near +15
-  bossCurve: 1.25,                      // curve B: each boss is bossCurve^b harder than the last, relative to gear, so runs hit a wall and Retire pays off
+  bossCurve: 1.35,                      // curve: boss b is bossCurve^tri(b) harder than its gear tier (from the 2nd boss on), so runs hit a wall near boss 4-5 and Retire pays off
   wallJump: 2.2, wallStep: 1.1,         // the wall: bosses 8-12 each take x2.2 longer than the last, then x1.1 (shape of the reference map's kill times)
   bossDrop: [0.04, 0.03, 0.02],         // chance a kill drops gear, by boss (last value repeats). Reference map, solo: 4% / 3% / 2%
   bossGap: 0.5,                         // s between farmed boss fights
@@ -84,7 +84,7 @@ const threat = f => BAL.threat * BAL.zoneGrowth ** f;
 const packAt = (hp, f) => Math.max(1, Math.min(BAL.packMax, Math.floor(hp / threat(f))));
 const avgGold = f => goldBase(f) * (1 + BAL.bonusChance + BAL.jackpotChance * BAL.jackpotMult);
 const wallAt = b => BAL.wallJump ** Math.min(Math.max(b - 6, 0), 5) * BAL.wallStep ** Math.max(b - 11, 0);
-const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b * BAL.bossCurve ** tri(b - 1) * wallAt(b);
+const bossHp = b => BAL.bossHp * BAL.tierGrowth ** b * BAL.bossCurve ** tri(b) * wallAt(b);
 const bossDps = b => BAL.bossDps * BAL.tierGrowth ** b / wallAt(b); // longer fights, same total damage taken
 const dropChance = b => BAL.bossDrop[Math.min(b, BAL.bossDrop.length - 1)];
 const statPts = b => Math.round(BAL.statPts * BAL.tierGrowth ** b);
