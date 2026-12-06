@@ -25,10 +25,10 @@ button { font: inherit; color: inherit; }
 .page {
   position: relative; width: 100%; max-width: 480px; min-height: 100dvh; background: var(--paper);
   padding: calc(var(--gutter) + env(safe-area-inset-top)) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
-  display: grid; gap: var(--gutter); grid-template-rows: minmax(160px, 1fr) auto auto auto;   /* the battle gives way first on short phones */
+  display: grid; gap: var(--gutter); grid-template-rows: clamp(140px, 25dvh, 210px) auto auto 1fr;   /* the battle is a short strip; spare height stays empty above the buttons */
 }
 .panel { position: relative; border: var(--frame) solid var(--ink); background: var(--paper); overflow: hidden; }
-.battle { min-height: 160px; background: var(--ink); }
+.battle { min-height: 140px; background: var(--ink); }
 .battle canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }   /* never props the row open */
 .narration {
   position: absolute; left: 0; bottom: 0; margin: 0; max-width: 82%; background: var(--paper);
@@ -36,6 +36,7 @@ button { font: inherit; color: inherit; }
   font: 500 13.5px/1.4 var(--title);
 }
 .narration:empty { display: none; }
+.controls { align-self: end; }   /* buttons sit at the bottom, in thumb reach */
 
 /* Title line: field as a chapter heading, gold set against it */
 .titleline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 2px 0; border-bottom: var(--frame) solid var(--ink); padding-bottom: 8px; }
@@ -232,3 +233,14 @@ button { font: inherit; color: inherit; }
 @keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) { .book-note.new p { animation: none; } }
 .book-share { margin: 0; font: 500 13px/1.4 var(--title); }
+
+/* Journal: one page of small cards, one per system (icon, name, one number) */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px var(--gutter); }
+.card { position: relative; display: grid; justify-items: center; gap: 4px; min-height: 44px; padding: 10px 4px 8px; border: var(--frame) solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+.card[hidden] { display: none; }
+.card canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+.card b { font: 800 15px/1.1 var(--title); }
+.card .st { font: 900 12px/1 var(--ui); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.card.on { background: var(--ink); color: var(--paper); }   /* a system that is running */
+.card.new::after, .mapbtn.new::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: var(--accent); border: 1px solid var(--ink); }   /* something new inside */
+.mapbtn.new { position: relative; box-shadow: none; }

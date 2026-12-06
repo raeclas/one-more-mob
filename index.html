@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1d24">
 <title>One More Mob</title>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <main class="page" id="page">
@@ -40,7 +40,7 @@
     </div>
   </div>
 
-  <div>
+  <div class="controls">
     <div class="stats" id="stats" hidden>
       <div class="stat-ends"><b id="stat-hp" class="label"></b><span id="stat-note" class="note"></span><b id="stat-atk" class="label"></b></div>
       <input type="range" id="split" min="0" max="0" step="1" value="0" aria-label="Stat points to ATK; the rest go to HP">
@@ -55,13 +55,23 @@
         <button data-n="10" aria-pressed="false">×10</button>
       </div>
       <div class="navs">
-        <button class="mapbtn" id="book-open" aria-haspopup="dialog" hidden>Bestiary</button>
-        <button class="mapbtn" id="auto-open" aria-haspopup="dialog" hidden>Auto</button>
-        <button class="mapbtn" id="items-open" aria-haspopup="dialog">Items</button>
         <button class="mapbtn" id="map-open" aria-haspopup="dialog">Map</button>
+        <button class="mapbtn" id="journal-open" aria-haspopup="dialog">Journal</button>
       </div>
     </div>
   </div>
+
+  <dialog class="map" id="journal" aria-labelledby="journal-h">
+    <header class="map-top">
+      <h2 id="journal-h" tabindex="-1" autofocus>Journal</h2>
+      <button class="mapbtn" id="journal-close">Close</button>
+    </header>
+    <div class="cards">
+      <button class="card" id="items-open" aria-haspopup="dialog"><canvas data-ico="45,4" aria-hidden="true"></canvas><b>Items</b><span class="st" id="items-st"></span></button>
+      <button class="card" id="book-open" aria-haspopup="dialog" hidden><canvas data-ico="34,12" aria-hidden="true"></canvas><b>Bestiary</b><span class="st" id="book-st"></span></button>
+      <button class="card" id="auto-open" aria-haspopup="dialog" hidden><canvas data-ico="40,12" aria-hidden="true"></canvas><b>Auto</b><span class="st" id="auto-st"></span></button>
+    </div>
+  </dialog>
 
   <dialog class="map" id="map" aria-labelledby="map-head">
     <header class="map-top">
@@ -110,6 +120,6 @@
   </dialog>
 </main>
 
-<script src="game.js?v=13"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

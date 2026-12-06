@@ -840,12 +840,21 @@ function render() {
   const tb = bossTarget(), ready = !B.boss && canWin(tb);
   const sub = $('boss-sub'); sub.textContent = B.boss ? `${pct(dropChance(B.boss.b))} drop · ${S.dry} kills` : `${bossName(tb)} · ${ready ? `~${fmtSec(winTime(tb))}` : 'too strong'}`;
   if (ready) sub.prepend(el('span', 'verdict', 'Win'), ' ');
-  const ib = $('items-open');   // guarded: a cached old index.html may not have it yet
-  if (ib) { ib.textContent = S.bag.length ? `Items ${S.bag.length}` : 'Items'; ib.classList.toggle('new', !!S.bagNew); }
-  const bb = $('book-open');
-  if (bb) { bb.hidden = !bookOpen(); bb.classList.toggle('new', !!S.bookNew); }
-  const ab = $('auto-open');
-  if (ab) { ab.hidden = !autoOpen(); ab.textContent = 'Auto'; ab.classList.toggle('new', !!S.autoNew); }   // whether it is on shows on the card it works on
+  // Journal cards: icon, name, one number. Auto inverts while it runs.
+  const aw = autoWait(), aOn = S.auto.on && autoOpen();
+  $('items-open').classList.toggle('new', !!S.bagNew);
+  $('items-st').textContent = S.bag.length ? `${S.bag.length} in bag` : 'Worn';
+  $('book-open').hidden = !bookOpen(); $('book-open').classList.toggle('new', !!S.bookNew);
+  $('book-st').textContent = `×${bookMult(bookTiers()).toFixed(2)}`;
+  $('auto-open').hidden = !autoOpen(); $('auto-open').classList.toggle('new', !!S.autoNew); $('auto-open').classList.toggle('on', aOn);
+  $('auto-st').textContent = !aOn ? 'Off' : aw ? (aw[0] === 'S' ? 'Done' : 'Waits') : `${Math.max(0, Math.ceil(BAL.autoEvery - S.auto.t))}s`;
+  $('journal-open').classList.toggle('new', !!(S.bagNew || S.bookNew || S.autoNew));
+  if (SPR.sheet) for (const cv of document.querySelectorAll('canvas[data-ico]')) {
+    const [c, r] = cv.dataset.ico.split(',').map(Number), on = cv.parentElement.classList.contains('on');
+    if (cv.dataset.on === String(on)) continue;   // redraw only when the card flips
+    cv.dataset.on = on; cv.width = cv.height = 32; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(tint('sheet', on ? PAPER : INK), c * 16, r * 16, 16, 16, 0, 0, 32, 32);
+  }
   if ($('auto')?.open) updateAuto();
 }
 
@@ -958,7 +967,10 @@ function updateAuto() {
 $('auto-open')?.addEventListener('click', () => { S.autoNew = false; buildAuto(); updateAuto(); autoDlg.showModal(); render(); });
 $('auto-close')?.addEventListener('click', () => autoDlg.close());
 // A second Close at the foot of each page, in thumb reach
-for (const d of [mapDlg, itemsDlg, $('book'), autoDlg]) if (d) {   // a footer bar: content scrolls under its rule instead of under a floating button
+const journalDlg = $('journal');
+$('journal-open').addEventListener('click', () => { render(); journalDlg.showModal(); });
+$('journal-close').addEventListener('click', () => journalDlg.close());
+for (const d of [mapDlg, itemsDlg, $('book'), autoDlg, journalDlg]) if (d) {   // a footer bar: content scrolls under its rule instead of under a floating button
   const f = el('div', 'closefoot'), b = el('button', 'mapbtn', 'Close');
   b.onclick = () => d.id === 'book' ? $('book-back').click() : d.close();   // the Bestiary's foot mirrors its top: Back on a page
   f.append(b); d.append(f);
@@ -1180,7 +1192,7 @@ if (DEV.on) {
   row('Time away', [['10m', () => skip(10)], ['1h', () => skip(60)], ['8h', () => skip(480)]]);
   row('Save', [['Wipe', () => $('reset').click()]]);
   const open = el('button', 'mapbtn', 'Dev'); open.onclick = () => { refresh(); dlg.showModal(); };
-  ($('items-open')?.parentElement || $('map-open').parentElement).append(open);
+  $('map-open').parentElement.append(open);
   window.dev = DEV;   // console: dev.speed = 50, dev.forge = 'hit'
 }
 
