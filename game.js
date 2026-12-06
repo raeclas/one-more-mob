@@ -148,8 +148,8 @@ const UI = '"Zen Kaku Gothic New", sans-serif', TITLE = '"Shippori Mincho B1", s
 // Canvas numeral: Mincho with a counter-colour stroke
 function numText(ctx, text, x, y, size, fill, edge, rot = 0, font = TITLE) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  ctx.font = `800 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'miter';
-  ctx.lineWidth = size * 0.2; ctx.strokeStyle = edge; ctx.strokeText(text, 0, 0);
+  ctx.font = `800 ${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = size * 0.24; ctx.strokeStyle = edge; ctx.strokeText(text, 0, 0);
   ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
   ctx.restore();
 }
@@ -242,6 +242,7 @@ const HERO = [27, 0];
 function drawHero(ctx, x, y, s, pose, t, hurt) {
   const z = zoom(s), hop = pose ? 0 : Math.sin(t * 2.4) > 0.6 ? z : 0;
   const hx = x + pose * 34 * s, hy = y - hop;
+  if (ELTHEN) return elHero(ctx, hx, y, z, t, hurt);
   rimmed(ctx, HERO, hx, hy, z, hurt ? BLOOD : HERO_COL);
   if (hurt) return;
   // the sword (tile columns 12-15) wears the Blade's tier colour
@@ -254,11 +255,120 @@ const MOBS = [[29, 6], [27, 8], [24, 8], [31, 7], [24, 9], [26, 6], [24, 6], [26
               [25, 9], [27, 6], [28, 7], [28, 0], [23, 9], [25, 8], [26, 3], [31, 9], [29, 3], [25, 5]];
 const CROWN = [43, 2];
 function drawMob(ctx, x, y, s, f, t, hit, dead, boss, rim = INK) {
-  const z = zoom(s * (boss ? 1.5 : 1)), zc = Math.max(2, Math.round(z / 2)), hop = Math.sin(t * 2.6 + f) > 0.7 ? z : 0, mx = x + (hit ? 7 : 0);
+  // hit 0..1 (1 = just struck): knocked back and easing home; flashes bone for the first frames
+  const z = zoom(s * (boss ? 1.5 : 1)), zc = Math.max(2, Math.round(z / 2)), hop = Math.sin(t * 2.6 + f) > 0.7 ? z : 0, mx = x + hit * hit * 12 * s;
+  if (ELTHEN) return elMobDraw(ctx, mx, y, z, f, t, hit, dead, boss);
   ctx.save();
   if (dead) ctx.globalAlpha = Math.max(0, 1 - dead * 2.4);
-  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, mix(ZONE_COL[f % ZONE_COL.length][0], INK, 0.45), true, rim);   // ink rim keeps a pack readable where sprites overlap
+  rimmed(ctx, MOBS[f % MOBS.length], mx, y - hop, z, hit > 0.6 ? PAPER : mix(ZONE_COL[f % ZONE_COL.length][0], INK, 0.45), true, rim);   // ink rim keeps a pack readable where sprites overlap
   if (boss) rimmed(ctx, CROWN, mx, y - hop - 16 * z + 6 * zc, zc, GOLD, false, rim);
+  ctx.restore();
+}
+
+// ---------- Test art: Elthen's free sprites, only with ?elthen in the URL ----------
+// ponytail: prototype; five mob sheets cycle across all 20 zones and the Minotaur stands in for every boss
+const ELTHEN = new URLSearchParams(location.search).has('elthen');
+// [row, frames] per animation; foot = the feet line in the cell; flip = sheet faces right, so mirror it to face the hero
+// size: body heights differ a lot inside the same 32px cell (slime 8px, ghoul 23px), so small ones draw larger
+const elMob = (src, n, size = 1, flip = true) => ({ src, cell: 32, foot: 31, size, flip, idle: [0, n[0]], atk: [2, n[2]], hurt: [3, n[3]], death: [4, n[4]] });
+const EL = {
+  hero: { src: 'adventurer', cell: 32, foot: 30, size: 1, idle: [0, 13], atk: [[2, 10], [3, 10], [4, 10]], hurt: [6, 4] },
+  ghoul: elMob('ghoul', [4, 8, 6, 4, 6]), imp: elMob('imp', [7, 8, 6, 4, 6], 1.5), fire: elMob('fire', [8, 6, 8, 6, 8], 1.2),
+  golem: elMob('golem', [5, 8, 7, 5, 5], 1.5), slime: elMob('slime', [4, 8, 7, 4, 7], 1.7),
+  minotaur: { src: 'minotaur', cell: 96, foot: 63, size: 1, flip: false, idle: [10, 5], atk: [13, 9], hurt: [17, 3], death: [19, 6] },   // rows 10-19 face left
+};
+const EL_MOBS = ['ghoul', 'imp', 'fire', 'golem', 'slime'], ELIMG = {};
+if (ELTHEN) for (const p of [...Object.values(EL).map(e => `elthen/${e.src}`), 'elthen/collectables', 'pimen/hit1', 'pimen/hit2', 'shikashi/icons'])
+  ELIMG[p.split('/')[1]] = Object.assign(new Image(), { src: `assets/${p}.png` });
+if (ELTHEN) ELIMG.icons.onload = () => render();   // gear cards only redraw on render
+// Pimen hit sparks (CC-BY): 4 frames of 64x32 stacked down the sheet, starting at y0
+const PFX = { hit1: 32, hit2: 0 };
+let fxTmp;   // scratch canvas for tinting a spark frame
+function elFx(ctx, n, p, x, y, k, tint) {   // tint = a colour: the blade band's hits land in the tier colour
+  const im = ELIMG[n]; if (!im.naturalWidth) return;
+  let src = im, sy = PFX[n] + Math.min(3, Math.floor(p * 4)) * 32;
+  if (tint) {
+    fxTmp ||= document.createElement('canvas'); fxTmp.width = 64; fxTmp.height = 32;
+    const tx = fxTmp.getContext('2d'); tx.drawImage(im, 0, sy, 64, 32, 0, 0, 64, 32);
+    tx.globalCompositeOperation = 'source-atop'; tx.globalAlpha = 0.9; tx.fillStyle = tint; tx.fillRect(0, 0, 64, 32);
+    src = fxTmp; sy = 0;
+  }
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, sy, 64, 32, Math.round(x - 32 * k), Math.round(y - 16 * k), 64 * k, 32 * k); ctx.restore();
+}
+// Shikashi icons (32x32 grid): swords on row 5, coats on row 7; tiers cycle through them
+const SHI = { weapon: [[0, 5], [1, 5], [4, 5], [5, 5], [3, 5], [7, 5], [2, 5], [6, 5]], armor: [[6, 7], [7, 7], [5, 7], [4, 7], [8, 7], [13, 7]] };
+function shiIcon(ctx, key, tier, cx, cy, z) {
+  const im = ELIMG.icons; if (!im?.naturalWidth) return;
+  const [c, r] = SHI[key][tier % SHI[key].length];
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, c * 32, r * 32, 32, 32, Math.round(cx - 16 * z), Math.round(cy - 16 * z), 32 * z, 32 * z); ctx.restore();
+}
+let elTmp;   // scratch canvas for the bone hit-flash
+// one frame of an animation; t = seconds into it; x,y = feet; k = whole-pixel scale
+function elFrame(ctx, key, [row, n], t, fps, x, y, k, { loop = true, flash = false, img } = {}) {
+  const e = EL[key], im = img || ELIMG[e.src];
+  if (!(im.naturalWidth || im instanceof HTMLCanvasElement)) return;   // recoloured sheets are canvases
+  const c = e.cell, f = loop ? Math.floor(t * fps) % n : Math.min(n - 1, Math.max(0, Math.floor(t * fps)));
+  let src = im, sx = f * c, sy = row * c;
+  if (flash) {
+    elTmp ||= document.createElement('canvas'); elTmp.width = elTmp.height = c;
+    const tx = elTmp.getContext('2d'); tx.drawImage(im, sx, sy, c, c, 0, 0, c, c);
+    const [col, a] = flash === true ? [PAPER, 1] : flash;   // true = a white hit flash; [colour, amount] = a tint
+    tx.globalCompositeOperation = 'source-atop'; tx.globalAlpha = a; tx.fillStyle = col; tx.fillRect(0, 0, c, c);
+    src = elTmp; sx = sy = 0;
+  }
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (e.flip) ctx.scale(-1, 1);
+  ctx.drawImage(src, sx, sy, c, c, -c * k / 2, -(e.foot + 1) * k, c * k, c * k); ctx.restore();
+}
+// Blade bands (test art): the hero's blade wears its tier colour, and every 5 levels adds an effect;
+// a new tier brings a new sword and starts the cycle again. +5 coloured trail, +10 pulsing glow, +15 sparks, +20 steady aura
+const BLADE = { '50565d': 0.25, '7e8590': 0.5, '9299a4': 0.7, 'f1f0fd': 1 }, TRAIL = { 'd4d4d7': 0.8, 'ffffff': 1 };   // the sheet's blade greys and slash-trail whites
+const band = it => Math.min(4, Math.floor(it.plus / 5)), heroSheets = {};
+function heroSheet(tier, trail) {   // the adventurer sheet recoloured once per tier, plus a blade-only mask for the glow
+  const id = (tier % TIER_COL.length) + (trail ? 't' : ''), im = ELIMG.adventurer;
+  if (heroSheets[id]) return heroSheets[id];
+  if (!im.naturalWidth) return { sheet: im };
+  const c = document.createElement('canvas'), m = document.createElement('canvas'); c.width = m.width = im.width; c.height = m.height = im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, md = new ImageData(c.width, c.height);
+  const col = TIER_COL[tier % TIER_COL.length], rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const hex = ((p[i] << 16) | (p[i + 1] << 8) | p[i + 2]).toString(16).padStart(6, '0'), L = BLADE[hex], T = trail && TRAIL[hex];
+    if (L == null && !T) continue;
+    const out = rgb(L == null ? mix(col, '#ffffff', T * 0.4) : L < 1 ? mix('#000000', col, Math.min(1, 0.3 + L)) : mix(col, '#ffffff', 0.55));
+    p.set(out, i);
+    if (L != null) { md.data.set(out, i); md.data[i + 3] = 255; }
+  }
+  x.putImageData(d, 0, 0); m.getContext('2d').putImageData(md, 0, 0);
+  return heroSheets[id] = { sheet: c, mask: m };
+}
+function elHero(ctx, x, y, z, t, hurt) {
+  const k = Math.max(2, Math.round(z * 0.75)), at = (B.swingT + 0.2) % BAL.swing;   // the attack starts 0.2 s before the hit lands on its 4th frame
+  const b = band(S.weapon), hs = heroSheet(S.weapon.tier, b >= 1), col = TIER_COL[S.weapon.tier % TIER_COL.length];
+  const [anim, tt, fps, loop] = hurt ? [EL.hero.hurt, 0.15 - B.heroHurt, 26, false] : at < 0.5 ? [EL.hero.atk[(B.swings || 0) % 3], at, 20, false] : [EL.hero.idle, t, 8, true];
+  elFrame(ctx, 'hero', anim, tt, fps, x, y, k, { loop, img: hs.sheet });
+  if (b < 2 || !hs.mask) return;
+  for (let j = 0, n = b >= 4 ? 7 : 4; j < n; j++) {   // motes drift up from the blade hand, so the band shows even while the hero stands idle
+    const ph = (t * 0.5 + j / n) % 1, q = Math.max(3, Math.round(k * (1.6 - ph)));
+    ctx.globalAlpha = Math.min(1, (1 - ph) * 1.6); ctx.fillStyle = j % 2 ? col : mix(col, '#ffffff', 0.6);
+    ctx.fillRect(Math.round(x + (5 + Math.sin(j * 2.3 + t * 1.7) * 7) * k), Math.round(y - (4 + ph * 20) * k), q, q);
+  }
+  ctx.globalAlpha = 1;
+  ctx.save(); ctx.shadowColor = mix(col, "#ffffff", 0.3); ctx.shadowBlur = k * (b >= 4 ? 8 : 6);
+  ctx.globalAlpha = b >= 4 ? 1 : reduceMotion ? 0.5 : 0.4 + 0.3 * Math.sin(t * 3);   // +10 pulses; +20 holds steady and brighter
+  for (let i = b >= 4 ? 3 : 2; i > 0; i--) elFrame(ctx, 'hero', anim, tt, fps, x, y, k, { loop, img: hs.mask });
+  ctx.restore();
+}
+function elMobDraw(ctx, x, y, z, f, t, hit, dead, boss, haze) {
+  const key = boss ? 'minotaur' : EL_MOBS[f % EL_MOBS.length], e = EL[key], k = Math.max(2, Math.round(z * (boss ? 0.4 : 0.75) * e.size));
+  const lead = 0.45, bs = boss && B.boss ? B.boss.swingT - (BAL.bossSwing - lead) : -1;   // a boss winds up before its blow lands
+  ctx.save();
+  if (dead > 0.4) ctx.globalAlpha = Math.max(0, 1 - (dead - 0.4) * 10);
+  if (dead) elFrame(ctx, key, e.death, dead, e.death[1] / 0.4, x, y, k, { loop: false });
+  else if (hit > 0) elFrame(ctx, key, e.hurt, (1 - hit) * 0.12, e.hurt[1] / 0.2, x, y, k, { loop: false, flash: hit > 0.6 });
+  else if (bs > 0) elFrame(ctx, key, e.atk, bs, e.atk[1] / lead, x, y, k, { loop: false });
+  else elFrame(ctx, key, e.idle, t, 8, x, y, k, { flash: haze });
   ctx.restore();
 }
 
@@ -273,6 +383,11 @@ function drawGear(ctx, w, h, key, it, fails, inv) {
   const fg = inv ? PAPER : INK, n = it.plus, z = Math.max(2, Math.floor(Math.min(w, h) / 22));
   ctx.clearRect(0, 0, w, h);
   const set = key === 'weapon' ? BLADES : COATS;
+  if (ELTHEN) {   // the card shows the band too: a glow that grows every 5 levels, gold at +20
+    const b = band(it); ctx.save(); ctx.shadowColor = b >= 4 ? GOLD : TIER_COL[it.tier % TIER_COL.length]; ctx.shadowBlur = [0, 4, 8, 12, 16][b];
+    for (let i = b >= 3 ? 2 : 1; i > 0; i--) shiIcon(ctx, key, it.tier, w / 2, h / 2 + 4, Math.max(2, Math.ceil(z / 2)));
+    ctx.restore();
+  } else
   rimmed(ctx, set[it.tier % set.length], w / 2, h / 2 + 8 * z, z, TIER_COL[it.tier % TIER_COL.length]);
   // level numeral, large and set in the title face
   ctx.font = `800 30px ${TITLE}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = fg;
@@ -298,13 +413,15 @@ const targetHp = () => B.boss ? bossHp(B.boss.b) : mobHp(S.field);
 const packSize = () => packAt(heroHp(), S.field);
 
 function step(dt) {
-  B.t += dt;
-  B.pose = Math.max(0, B.pose - dt * 4);
-  B.hitT = Math.max(0, B.hitT - dt);
+  // hit-stop: on impact the picture holds for a few frames (v = 0); swings, kills and gold keep real time, so income is unchanged
+  const v = B.stopT > 0 ? 0 : dt; B.stopT = Math.max(0, (B.stopT || 0) - dt);
+  B.t += v;
+  B.pose = Math.max(0, B.pose - v * 4);
+  B.hitT = Math.max(0, B.hitT - v);
   B.heroHurt = Math.max(0, B.heroHurt - dt);
   B.shakeT = Math.max(0, B.shakeT - dt);
   B.invertT = Math.max(0, B.invertT - dt);
-  for (const f of B.fx) f.life += dt;
+  for (const f of B.fx) f.life += v;
   B.fx = B.fx.filter(f => f.life < f.max);
   if (S.auto.on && autoOpen() && (S.auto.t += dt) >= BAL.autoEvery && !autoBusy()) { S.auto.t = 0; autoTry(); }
   if (B.deadT) { B.deadT += dt; if (B.deadT > 0.5) { B.deadT = 0; B.mobDmg = 0; } return; }
@@ -318,9 +435,14 @@ function step(dt) {
     B.swingT -= BAL.swing;
     const crit = Math.random() < BAL.crit;
     const dmg = heroAtk() * (crit ? BAL.critMult : 1) * (0.9 + Math.random() * 0.2);
-    B.mobDmg += dmg; B.pose = 1; B.hitT = 0.12; B.slashSeed = Math.random();
+    B.mobDmg += dmg; B.pose = 1; B.hitT = 0.12; B.slashSeed = Math.random(); B.swings = (B.swings || 0) + 1;
+    if (!reduceMotion) B.stopT = crit ? 0.09 : 0.05;
     addFx({ kind: 'slash', a: B.slashSeed, max: 0.28, crit });
-    addFx({ kind: 'num', text: fmt(dmg), crit, x: 0.72 + Math.random() * 0.08, y: 0.36, max: 0.85 });
+    addFx({ kind: 'impact', a: B.slashSeed, max: crit ? 0.26 : 0.2, crit });
+    if (ELTHEN && band(S.weapon) >= 1) addFx({ kind: 'arc', max: 0.22, crit });
+    if (ELTHEN && band(S.weapon) >= 3) addFx({ kind: 'spark', a: Math.random(), max: crit ? 0.5 : 0.4, crit });
+    // r = share of the target's HP this hit took: chip damage stays small, a one-shot is huge
+    addFx({ kind: 'num', text: fmt(dmg), crit, r: dmg / targetHp(), dir: Math.random() < 0.5 ? -1 : 1, x: 0.72 + Math.random() * 0.08, y: 0.36, max: 0.85 });
     if (crit) { B.shakeT = 0.2; B.invertT = 0.07; }
     if (B.mobDmg >= targetHp()) killTarget();
   }
@@ -330,7 +452,7 @@ function step(dt) {
       B.boss.swingT -= BAL.bossSwing;
       const d = bossDps(B.boss.b) * BAL.bossSwing * (0.85 + Math.random() * 0.3);
       B.boss.heroDmg += d; B.heroHurt = 0.15;
-      addFx({ kind: 'num', text: fmt(d), hurt: true, x: 0.27, y: 0.36, max: 0.85 });
+      addFx({ kind: 'num', text: fmt(d), hurt: true, r: 0, dir: -1, x: 0.27, y: 0.36, max: 0.85 });
       if (B.boss.heroDmg >= heroHp()) bossLost();
     }
   }
@@ -348,6 +470,8 @@ function killTarget() {
   bookAdd('mob', S.field, B.pack, true);
   openNext();
   addFx({ kind: 'gold', text: '+' + fmt(gold), x: 0.72, y: 0.7, max: 1 });
+  if (ELTHEN) for (let i = jackpot ? 14 : Math.min(6, 2 + B.pack); i > 0; i--)
+    addFx({ kind: 'coin', vx: Math.random() * 2.2 - 1.3, vy: 0.3 + Math.random() * 0.8, max: 0.8 + Math.random() * 0.3 });
   if (jackpot) { B.invertT = 0.12; addFx({ kind: 'burst', a: Math.random(), max: 0.5, big: true }); say(`Jackpot: +${fmt(gold)} gold.`); }
 }
 
@@ -438,10 +562,13 @@ function drawBattle() {
 
   const s = Math.min(w / 360, h / 290) * 1.15;
   drawHero(ctx, w * 0.26, ground, s, B.pose, B.t, B.heroHurt > 0);
-  if (B.boss) drawMob(ctx, w * 0.72, ground, s, B.boss.b, B.t, B.hitT > 0, B.deadT || 0, true);
+  const hit = B.hitT / 0.12;
+  if (B.boss) drawMob(ctx, w * 0.72, ground, s, B.boss.b, B.t, hit, B.deadT || 0, true);
+  else if (ELTHEN) for (let i = B.pack - 1; i >= 0; i--)   // test art is wider: the pack stands in depth, each one further back, higher and smaller
+    elMobDraw(ctx, w * (0.72 + i * 0.07) + hit * hit * 12 * s, ground - i * 14 * s, zoom(s * (1 - i * 0.2)), S.field, B.t + i * 1.3, hit, B.deadT || 0, false, i && [mix(zc[0], PAPER, 0.4), 0.18 * i]);
   else for (let i = B.pack - 1; i >= 0; i--) {   // back of the pack first; the front one stands where a lone mob would
-    const k = (B.pack > 1 ? 0.8 : 1) - i * 0.08, gap = Math.min(0.12, 0.26 / Math.max(1, B.pack - 1));
-    drawMob(ctx, w * (0.72 + i * gap) + (i % 2 ? 0 : -6 * s), ground, s * k, S.field, B.t + i * 1.3, B.hitT > 0, B.deadT || 0, false);
+    const k =(B.pack > 1 ? 0.8 : 1) - i * 0.08, gap = Math.min(0.12, 0.26 / Math.max(1, B.pack - 1));
+    drawMob(ctx, w * (0.72 + i * gap) + (i % 2 ? 0 : -6 * s), ground, s * k, S.field, B.t + i * 1.3, hit, B.deadT || 0, false);
   }
 
   // HP: a hairline gauge, enemy right, hero left during a boss
@@ -452,13 +579,58 @@ function drawBattle() {
   for (const f of B.fx) {
     const p = f.life / f.max;
     ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
-    if (f.kind === 'slash' || f.kind === 'burst') {
+    if (ELTHEN && (f.kind === 'slash' || f.kind === 'burst')) {   // test art: Pimen sparks; a plain kill shows coins instead of a ring
+      const z = zoom(s * (B.boss ? 1.5 : 1)), cy = ground - 8 * z, k = Math.max(2, Math.round(z * 0.45));
+      const tint = band(S.weapon) >= 1 && mix(TIER_COL[S.weapon.tier % TIER_COL.length], '#ffffff', 0.25);
+      if (f.kind === 'slash') elFx(ctx, f.crit ? 'hit1' : 'hit2', p, w * 0.72, cy, f.crit ? k + 1 : k, tint);
+      else if (f.big) elFx(ctx, 'hit1', p, w * 0.72, cy, k * 2);
+    }
+    else if (f.kind === 'slash' || f.kind === 'burst') {
       const z = zoom(s * (B.boss ? 1.5 : 1)), cy = ground - 8 * z, k = 16 * z;
       if (f.kind === 'burst') { ctx.globalAlpha = f.big ? 1 : 1 - p; const r = f.big ? 1.2 + p : 0.7 + p * 0.4; fxSpr(ctx, 'ring', w * 0.72, cy, k * r); fxSpr(ctx, 'dirt', w * 0.72, cy, k * r * 0.8, f.a * 6); }
       else if (f.crit) { fxSpr(ctx, 'scratch', w * 0.72, cy, k * 2); fxSpr(ctx, 'star', w * 0.72, cy, k * 1.5); }
       else fxSpr(ctx, 'slash', w * 0.72, cy, k * 1.6, 0.2 + f.a * 0.6);
     }
-    if (f.kind === 'num') numText(ctx, f.text, f.x * w, f.y * h - p * 26, f.crit ? 34 : 20, f.hurt ? PAPER : INK, f.hurt ? INK : PAPER, f.crit ? -0.08 : 0);
+    if (f.kind === 'impact') {   // ink streaks burst out from the hit, like speed lines
+      const z = zoom(s * (B.boss ? 1.5 : 1)), cx = w * 0.72, cy = ground - 8 * z, R = (f.crit ? 70 : 48) * s * (B.boss ? 1.3 : 1), n = f.crit ? 12 : 8;
+      ctx.lineCap = 'round';
+      for (const [col, lw] of [[PAPER, 7], [INK, 3.5]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const ang = (f.a + i / n) * 6.283 + wob(i, 0.25), a = R * (0.3 + 0.7 * p), b = a + R * (0.55 - 0.45 * p) * (1 + wob(i + 3, 0.3));
+          ctx.moveTo(cx + Math.cos(ang) * a, cy + Math.sin(ang) * a); ctx.lineTo(cx + Math.cos(ang) * b, cy + Math.sin(ang) * b);
+        }
+        ctx.stroke();
+      }
+    }
+    if (f.kind === 'num') {
+      // lands big and settles, rises then sags as it fades; size follows the hit's share of the target's HP
+      const size = (f.hurt ? 20 : (f.crit ? 28 : 18) + 20 * Math.min(1, Math.sqrt(f.r))) * (p < 0.1 ? 1.4 - 4 * p : 1);
+      numText(ctx, f.text, (f.x + f.dir * 0.05 * p) * w, f.y * h - 44 * p + 30 * p * p, size,
+        f.hurt ? BLOOD : f.crit ? INK : PAPER, f.crit ? PAPER : INK, f.crit ? -0.08 : 0);
+    }
+    if (f.kind === 'arc') {   // blade band +5: a wide sweep in the tier colour from the hero towards the foe
+      const col = TIER_COL[S.weapon.tier % TIER_COL.length], z = zoom(s), cx = w * 0.5, cy = ground - 10 * z, R = w * 0.22, a0 = -1.2, a1 = a0 + 2 * Math.min(1, p * 3);
+      ctx.globalAlpha = 1 - p; ctx.lineCap = 'butt';
+      for (const [c, lw] of [[col, (f.crit ? 16 : 11) * s], [mix(col, '#ffffff', 0.6), (f.crit ? 6 : 4) * s]]) {
+        ctx.strokeStyle = c; ctx.lineWidth = lw * (1 - p * 0.6); ctx.beginPath(); ctx.arc(cx, cy, R, Math.max(a0, a1 - 1.2), a1); ctx.stroke();
+      }
+    }
+    if (f.kind === 'spark') {   // blade band +15: tier-coloured sparks fly off the blow, more and whiter on a crit
+      const col = TIER_COL[S.weapon.tier % TIER_COL.length], z = zoom(s * (B.boss ? 1.5 : 1)), cy = ground - 8 * z, q = Math.max(3, Math.round(s * 6)), e = 1 - (1 - p) ** 2;
+      ctx.globalAlpha = 1 - p * p;
+      for (let j = 0, n = f.crit ? 14 : 8; j < n; j++) {
+        const r = (f.a * 7.3 + j * 0.618) % 1, r2 = (f.a * 3.1 + j * 0.382) % 1, ang = -1.7 + r * 2.3, d = (40 + r2 * 70) * s * (f.crit ? 1.4 : 1) * e;
+        ctx.fillStyle = j % 3 ? col : f.crit ? '#ffffff' : mix(col, '#ffffff', 0.6);
+        ctx.fillRect(Math.round(w * 0.72 + Math.cos(ang) * d), Math.round(cy + Math.sin(ang) * d + p * p * 30 * s), q, q);
+      }
+    }
+    if (f.kind === 'coin' && ELIMG.collectables?.naturalWidth) {   // pops up from the kill, falls, then is pulled down-right towards the Gold counter
+      const t1 = 0.45, q = Math.min(p, t1) / t1, k = Math.max(3, Math.round(s * 5));
+      let x = w * 0.72 + f.vx * w * 0.22 * q, y = ground - 30 * s - f.vy * h * 0.45 * q + h * 0.4 * q * q;
+      if (p > t1) { const u = ((p - t1) / (1 - t1)) ** 2; x += (w * 0.97 - x) * u; y += (h + 12 - y) * u; }
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(ELIMG.collectables, 0, 128, 32, 32, Math.round(x - 16 * k), Math.round(y - 16 * k), 32 * k, 32 * k);
+    }
     if (f.kind === 'gold') numText(ctx, f.text, f.x * w, f.y * h - p * 22 + 30, 15, GOLD, INK, 0, UI);
     if (f.kind === 'balloon') { ctx.globalAlpha = 1; const a = p > 0.8 ? (1 - p) / 0.2 : 1, hero = f.who === 'hero'; balloon(ctx, f.text, (hero ? 0.32 : 0.62) * w, h * 0.17, (hero ? 0.28 : 0.7) * w, h * 0.33, a); }
     ctx.globalAlpha = 1;
