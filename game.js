@@ -1004,6 +1004,18 @@ $('reset').addEventListener('click', () => {
   save(); render(); say('Save wiped.');
 });
 
+// Export: copy the save as text; if the clipboard is blocked, download it as a file instead.
+$('export').addEventListener('click', async e => {
+  save(); const txt = JSON.stringify(S), btn = e.currentTarget;
+  try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied'; }
+  catch {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'one-more-mob-save.txt'; a.click();
+    btn.textContent = 'Saved as file';
+  }
+  setTimeout(() => { btn.textContent = 'Export save'; }, 2000);
+});
+
 // ---------- Offline earnings ----------
 // Runs on load and whenever the tab comes back: a restored or unfrozen tab does not reload,
 // and the loop does not run while hidden, so time away is credited here either way.
