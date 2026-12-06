@@ -110,7 +110,8 @@ const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   stat: { pts: 0, atk: 0 },          // stat points from bosses; atk of them go to ATK, the rest to HP
   book: { mob: Array(20).fill(0), boss: Array(20).fill(0) }, bookNew: false,
   auto: { on: false, t: 0, tries: 0, wins: 0, spent: 0, key: 'weapon', stop: 20, keep: 0 }, autoNew: false,
-  legacy: { earned: 0, held: 0, retires: 0, up: { rhythm: 0, hands: 0 } }, legacyNew: false });   // Auto-forge: t = seconds towards the next try; key = the gear it works on; stops at +stop; never spends below keep gold   // Bestiary kills per creature and wins per boss, by zone
+  legacy: { earned: 0, held: 0, retires: 0, up: { rhythm: 0, hands: 0 } }, legacyNew: false,
+  time: { start: Date.now(), played: 0, away: 0, run: 0, log: [] } });   // seconds: played = open, away = credited offline, run = since last Retire; log = milestones, for modelling   // Auto-forge: t = seconds towards the next try; key = the gear it works on; stops at +stop; never spends below keep gold   // Bestiary kills per creature and wins per boss, by zone
 let S;
 try { S = JSON.parse(localStorage.getItem('omm2')); } catch { S = null; }
 if (!S || S.v !== 2) S = fresh();
@@ -130,6 +131,9 @@ if (!S.bag) {   // saves from before the bag: spares move into it, miss streaks 
   }
   delete S.fails; delete S.spare;
 }
+if (!S.time) S.time = fresh().time;   // saves from before time tracking: counts from now
+// Milestone log for modelling pace: what happened, and the clocks at that moment
+const mark = (e, n, extra) => { const t = S.time; t.log.push({ e, n, played: Math.round(t.played), away: Math.round(t.away), run: Math.round(t.run), at: Date.now(), ...extra }); };
 const save = () => { S.last = Date.now(); localStorage.setItem('omm2', JSON.stringify(S)); };
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -373,7 +377,7 @@ function killTarget() {
 
 function openNext() {
   if (S.field !== S.open || S.kills < BAL.unlockKills) return;
-  S.open++;
+  S.open++; mark('zone', S.open);
   say(`Zone ${S.open + 1} unlocked: ${fieldName(S.open)}.`);
 }
 function startBoss(b = S.boss) {
@@ -400,7 +404,7 @@ function giveDrop(key, t) {
 }
 // Bosses pay no gold. Every kill rolls once for gear and once for stat points (no pity). The first kill also opens the next boss.
 function bossKill(b, live = false) {
-  const first = b === S.down; if (first) S.down++;
+  const first = b === S.down; if (first) { S.down++; mark('boss', S.down); }
   bookAdd('boss', b, 1, live);
   const pts = DEV.drops || Math.random() < BAL.statChance ? statPts(b) : 0;
   if (pts) addPts(pts);
@@ -876,7 +880,8 @@ function updateLegacy() {
 function retire() {
   const gain = legacyGain(), L = S.legacy, firstRetire = !L.retires && !L.old;   // old saves already had Auto-forge
   L.earned += gain; L.held += gain; L.retires++;
-  S = Object.assign(fresh(), { book: S.book, legacy: L, auto: { ...S.auto, t: 0 }, multi: S.multi, seen: true, autoNew: firstRetire || S.autoNew });
+  mark('retire', L.retires, { gain }); S.time.run = 0;
+  S = Object.assign(fresh(), { time: S.time, book: S.book, legacy: L, auto: { ...S.auto, t: 0 }, multi: S.multi, seen: true, autoNew: firstRetire || S.autoNew });
   Object.assign(B, { mobDmg: 0, boss: null, deadT: 0, fx: [] });
   retireArm = 0; legacyDlg.close(); journalDlg.close();
   save(); render(); say(`Retired: +${gain} Legacy.${firstRetire ? ' Auto-forge opens in the Journal.' : ''}`);
@@ -1023,6 +1028,7 @@ function catchUp() {
   const away = Math.min((Date.now() - S.last) / 1000, BAL.offlineCapSec);
   S.last = Date.now();
   if (away < 2) return;
+  S.time.away += away; S.time.run += away;
   const show = away > 60, fighting = !!B.boss, tiers0 = bookTiers();
   const bookLine = () => { const n = bookTiers() - tiers0; return bookOpen() && n ? ` +${n} Bestiary tier${n > 1 ? 's' : ''}.` : ''; };
   if (fighting) { B.boss = null; B.mobDmg = 0; }   // a fight in progress is replaced by the simulated ones
@@ -1054,7 +1060,8 @@ save();
 // ---------- Loop ----------
 let prev = performance.now(), saveT = 0, uiT = 0;
 function frame(now) {
-  const dt = Math.min((now - prev) / 1000, 0.25); prev = now;
+  const real = Math.min((now - prev) / 1000, 5), dt = Math.min(real, 0.25); prev = now;
+  S.time.played += real; S.time.run += real;   // real time, so a throttled tab still counts; long gaps are away time (catchUp)
   requestAnimationFrame(frame);   // first, so one thrown frame can't stop the battle
   for (let i = 0; i < DEV.speed; i++) step(dt);
   drawBattle();
