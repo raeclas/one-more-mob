@@ -183,6 +183,26 @@ button { font: inherit; color: inherit; }
 .go.worse { border-style: dashed; }
 .item .stamp { font-size: 30px; }
 .item .stamp.big { font-size: 38px; }
+.worn-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
+.bag-head { display: flex; justify-content: space-between; align-items: baseline; }
+.bag-head h3 { margin: 0; }
+.bag-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.slot { position: relative; min-height: 44px; border: var(--frame) solid var(--ink); background: var(--paper); color: var(--ink); padding: 0; cursor: pointer; display: grid; place-items: center; }
+.slot canvas { image-rendering: pixelated; }
+.worn-row .slot { height: 92px; box-shadow: inset 0 0 0 1px var(--ink); }
+.bag-grid .slot { aspect-ratio: 1; }
+.slot.sel { box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink); z-index: 1; }
+.worn-row .slot.sel { box-shadow: inset 0 0 0 1px var(--ink), 0 0 0 2px var(--paper), 0 0 0 5px var(--ink); }
+.slot-tag { position: absolute; left: 5px; top: 4px; font: 900 10.5px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; }
+.slot-plus { position: absolute; right: 3px; bottom: 2px; font: 800 15px/1 var(--title); font-variant-numeric: tabular-nums; }
+.bag-grid .slot-plus { right: 2px; bottom: 1px; font-size: 12px; }
+.slot.new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; background: var(--accent); border: 1px solid var(--ink); }
+.item-detail { position: relative; overflow: hidden; border: var(--frame) solid var(--ink); padding: 10px 12px 12px; display: grid; gap: 6px; margin-top: 6px; }
+.item-detail > b { font: 800 18px/1.15 var(--title); }
+.item-line { font: 500 15px/1.3 var(--title); font-variant-numeric: tabular-nums; }
+.item-detail .item-btns { margin-top: 4px; }
+.item-detail .stamp { font-size: 30px; }
+.item-detail .stamp.big { font-size: 38px; }
 
 /* Dev tools (?dev) */
 .dev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--ink); padding-top: 8px; }

@@ -21,7 +21,6 @@ const BAL = {
   bossSwing: 1.2,
   holdDelay: 600, holdEvery: 420,       // ms: press this long to start repeating, then one attempt per tick
   offlineCapSec: 8 * 3600,
-  bagSize: 8,                           // items waiting in the bag (boss drops, gear you took off)
   bookStep: 1.02, bookMilestone: 1.1, bookEvery: 10,   // Bestiary: every tier x1.02 ATK and HP, every 10th tier a further x1.1
   bookOpen: 2,                          // bosses beaten before the Bestiary opens (kills before then still count)
   autoOpen: 3, autoEvery: 10,           // Auto-forge: opens at the first Retire (saves that had it from boss autoOpen keep it); one attempt every autoEvery s
@@ -104,7 +103,7 @@ const pct = c => c >= 1 ? '100%' : c >= 0.1 ? Math.round(c * 100) + '%' : (c * 1
 // ---------- State ----------
 const fresh = () => ({ v: 2, gold: 120, field: 0, open: 0, down: 0, kills: 0,
   weapon: { tier: 0, plus: 0, fails: 0 }, armor: { tier: 0, plus: 0, fails: 0 },   // worn items; fails = misses in a row
-  bag: [], bagNew: false,            // bag items { key, tier, plus, fails }
+  bag: [], bagNew: false,            // bag items { key, tier, plus, fails, new }: no limit, one per key and tier, kept in tier order
   sel: 'weapon', multi: 1, last: Date.now(), seen: false,
   boss: 0, farm: false, dry: 0,      // boss = chosen boss, farm = fighting it on a loop, dry = kills since its last drop
   stat: { pts: 0, atk: 0 },          // stat points from bosses; atk of them go to ATK, the rest to HP
@@ -130,6 +129,12 @@ if (!S.bag) {   // saves from before the bag: spares move into it, miss streaks 
     delete it.drop;
   }
   delete S.fails; delete S.spare;
+}
+{ // one item per key and tier (worn included): keep the higher +, then keep the bag in tier order
+  const best = {};
+  for (const it of S.bag) { const id = it.key + it.tier; if (!best[id] || it.plus > best[id].plus) best[id] = it; }
+  for (const k of ['weapon', 'armor']) { const b = best[k + S[k].tier]; if (b && b.plus > S[k].plus) S[k] = { tier: b.tier, plus: b.plus, fails: b.fails }; delete best[k + S[k].tier]; }
+  S.bag = Object.values(best).sort((a, b) => a.tier - b.tier || (a.key === 'armor') - (b.key === 'armor'));
 }
 if (!S.time) S.time = fresh().time;   // saves from before time tracking: counts from now
 // Milestone log for modelling pace: what happened, and the clocks at that moment
@@ -395,12 +400,13 @@ function leaveBoss() {
   say(`Left ${bossName(S.boss)}.`);
   save(); render();
 }
-// A drop goes into the bag, unless you already hold that tier or better in its slot, or the bag is full: then it is lost.
-const heldTier = key => Math.max(S[key].tier, ...S.bag.filter(i => i.key === key).map(i => i.tier));
+// The bag has no limit but holds one Blade and one Coat per tier, the worn one included. A copy takes no slot.
+// TODO (user, later): copies should give something (a free attempt, Smithing XP, item collection progress).
+const sortBag = () => S.bag.sort((a, b) => a.tier - b.tier || (a.key === 'armor') - (b.key === 'armor'));   // by zone, Blade before Coat: forging never moves an item
+const holds = (key, t) => S[key].tier === t || S.bag.some(i => i.key === key && i.tier === t);
 function giveDrop(key, t) {
-  if (t <= heldTier(key)) return 'held';
-  if (S.bag.length >= BAL.bagSize) return 'full';
-  S.bag.push({ key, tier: t, plus: 0, fails: 0 }); S.bagNew = true; return 'new';
+  if (holds(key, t)) return 'held';
+  S.bag.push({ key, tier: t, plus: 0, fails: 0, new: true }); sortBag(); S.bagNew = true; return 'new';
 }
 // Bosses pay no gold. Every kill rolls once for gear and once for stat points (no pity). The first kill also opens the next boss.
 function bossKill(b, live = false) {
@@ -423,7 +429,7 @@ function bossWon() {   // the boss rises again after a short gap
   B.boss = { b, heroDmg: 0, swingT: -BAL.bossGap };
   const piece = r.key && `${tierName(t)} ${GEAR[r.key].noun}`, pts = r.pts ? ` +${r.pts} stat points.` : '';
   if (r.pts) addFx({ kind: 'gold', text: `+${r.pts} pts`, x: 0.72, y: 0.7, max: 1.4 });
-  const lost = r.got === 'full' ? 'bag full' : 'already held';
+  const lost = 'a duplicate';
   if (r.key && r.got === 'new') {
     panelResult({ kick: `${bossName(b)} · kill ${r.dry}`, word: 'Drop', white: true,
       line: piece, sub: `Added to Items.${r.first ? ` ${bossName(S.down)} unlocked.` : ''}${pts}${opened}` });
@@ -719,57 +725,66 @@ $('split').addEventListener('change', save);
 for (const key of ['weapon', 'armor']) $(`gear-${key}`).addEventListener('click', () => { S.sel = key; render(); });
 
 // ---------- Items ----------
-// Worn gear on top, the bag below. Bag items can be forged before you swap them in, so a new tier needn't cost you a dip.
-function equip(i) {   // the bag item and the worn one trade places; + levels and miss streaks stay with each
-  const b = S.bag[i], key = b.key, worn = S[key];
-  S[key] = { tier: b.tier, plus: b.plus, fails: b.fails };
+// Worn gear on top, the bag grid below, and a panel for the tapped item. Bag items can be forged before you swap them in.
+let itemSel = null;   // { key, worn } or { key, tier }: the item the panel shows
+const selItem = () => itemSel.worn ? S[itemSel.key] : S.bag.find(i => i.key === itemSel.key && i.tier === itemSel.tier);
+function equip(it) {   // the bag item and the worn one trade places; + levels and miss streaks stay with each
+  const key = it.key, worn = S[key], i = S.bag.indexOf(it);
+  S[key] = { tier: it.tier, plus: it.plus, fails: it.fails };
   S.bag[i] = { key, tier: worn.tier, plus: worn.plus, fails: worn.fails };
-  S.sel = key;
-  say(`Equipped ${tierName(b.tier)} ${GEAR[key].noun} +${b.plus}.`);
+  sortBag(); S.sel = key; itemSel = { key, worn: true };
+  say(`Equipped ${tierName(it.tier)} ${GEAR[key].noun} +${it.plus}.`);
   save(); render(); renderItems();
 }
-function discard(i) {
-  const b = S.bag[i];
-  if (!confirm(`Throw away ${tierName(b.tier)} ${GEAR[b.key].noun} +${b.plus}?`)) return;
-  S.bag.splice(i, 1); save(); render(); renderItems();
+function discard(it) {
+  if (!confirm(`Throw away ${tierName(it.tier)} ${GEAR[it.key].noun} +${it.plus}?`)) return;
+  S.bag.splice(S.bag.indexOf(it), 1); itemSel = { key: it.key, worn: true }; save(); render(); renderItems();
 }
-function itemRow(key, it, id, i) {
-  const worn = i == null, li = el('li', `item${worn ? ' worn' : ''}`, null, id);
-  const art = el('canvas', 'item-art'); art.setAttribute('aria-hidden', 'true'); art.width = art.height = 112;
-  const c = art.getContext('2d'), set = key === 'weapon' ? BLADES : COATS;
-  rimmed(c, set[it.tier % set.length], 56, 92, 4, TIER_COL[it.tier % TIER_COL.length]);
-  const info = el('div', 'item-info'), maxed = it.plus >= BAL.maxPlus, cost = costOf(it);
-  const d = gearPower(key, it) - gearPower(key, S[key]);
-  info.append(el('b', '', `${tierName(it.tier)} ${GEAR[key].noun} +${it.plus}`),
-    el('span', 'label', `Gives ${GEAR[key].stat} ${fmt(gearPower(key, it))}${worn ? ' · worn' : ` · ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`}`),
+function itemSlot(key, it, worn) {
+  const on = itemSel && itemSel.key === key && (worn ? itemSel.worn : itemSel.tier === it.tier);
+  const b = el('button', `slot${on ? ' sel' : ''}${it.new ? ' new' : ''}`), px = worn ? 80 : 36, z = worn ? 8 : 4;
+  b.setAttribute('aria-label', `${worn ? 'Worn ' : ''}${tierName(it.tier)} ${GEAR[key].noun} +${it.plus}`);
+  b.setAttribute('aria-pressed', String(!!on));
+  const art = el('canvas', ''); art.width = art.height = px * 2; art.style.width = art.style.height = px + 'px'; art.setAttribute('aria-hidden', 'true');
+  const set = key === 'weapon' ? BLADES : COATS;
+  rimmed(art.getContext('2d'), set[it.tier % set.length], px, px + 8 * z, z, TIER_COL[it.tier % TIER_COL.length]);
+  if (worn) b.append(el('span', 'slot-tag', GEAR[key].noun));
+  b.append(art, el('span', 'slot-plus', it.plus >= BAL.maxPlus ? 'Max' : `+${it.plus}`));
+  b.onclick = () => { itemSel = worn ? { key, worn: true } : { key, tier: it.tier }; delete it.new; renderItems(); };
+  return b;
+}
+function itemDetail(key, it, worn) {
+  const d = el('div', 'item-detail', null, 'item-detail'), maxed = it.plus >= BAL.maxPlus, cost = costOf(it);
+  const diff = gearPower(key, it) - gearPower(key, S[key]);
+  d.append(el('b', '', `${tierName(it.tier)} ${GEAR[key].noun} +${it.plus}`),
+    el('span', 'item-line', `${GEAR[key].stat} ${fmt(gearPower(key, it))}${worn ? ' · worn' : ` · ${diff >= 0 ? '+' : '−'}${fmt(Math.abs(diff))} vs worn`}`),
     el('span', 'item-odds', maxed ? 'Max' : `${pct(chanceAt(it.plus))} · ${fmt(cost)} g${it.fails ? ` · ${it.fails} misses` : ''}`));
   const btns = el('div', 'item-btns'), n = Number(S.multi);
   const forge = el('button', 'go primary', n > 1 ? `Forge ×${n}` : 'Forge');
   forge.disabled = maxed || S.gold < cost;
-  forge.onclick = () => attemptOn(key, it, () => { renderItems(); return $(id); });
+  forge.onclick = () => attemptOn(key, it, () => { renderItems(); return $('item-detail'); });
   btns.append(forge);
   if (!worn) {
-    const eq = el('button', `go${d < 0 ? ' worse' : ''}`, 'Equip'); eq.onclick = () => equip(i);
-    const bin = el('button', 'wipe', 'Throw away'); bin.onclick = () => discard(i);
+    const eq = el('button', `go${diff < 0 ? ' worse' : ''}`, 'Equip'); eq.onclick = () => equip(it);
+    const bin = el('button', 'wipe', 'Throw away'); bin.onclick = () => discard(it);
     btns.append(eq, bin);
   }
-  li.append(art, info, btns);
-  return li;
+  d.append(btns);
+  return d;
 }
 function renderItems() {
   const box = $('item-list'); if (!box) return;
+  if (!itemSel || !selItem()) itemSel = { key: S.sel, worn: true };
   box.innerHTML = '';
   box.append(el('h3', 'label item-head', 'Worn'));
-  for (const key of ['weapon', 'armor']) box.append(itemRow(key, S[key], `item-${key}`));
-  box.append(el('h3', 'label item-head', `Bag ${S.bag.length}/${BAL.bagSize}`));
-  // stronger first within each slot, Blades before Coats; i keeps the real bag index
-  S.bag.map((it, i) => [it, i]).sort(([a], [b]) => a.key.localeCompare(b.key) * -1 || gearPower(b.key, b) - gearPower(a.key, a))
-    .forEach(([it, i]) => box.append(itemRow(it.key, it, `item-bag-${i}`, i)));
-  if (!S.bag.length) box.append(el('p', 'read', 'Empty. Boss drops land here, and gear you take off.'));
+  const worn = el('div', 'worn-row'); for (const key of ['weapon', 'armor']) worn.append(itemSlot(key, S[key], true));
+  const head = el('div', 'item-head bag-head'); head.append(el('h3', 'label', 'Bag'), el('span', 'label', String(S.bag.length)));
+  const grid = el('div', 'bag-grid'); for (const it of S.bag) grid.append(itemSlot(it.key, it, false));
+  box.append(worn, head, S.bag.length ? grid : el('p', 'read', 'Empty. Boss drops land here, and gear you take off.'), itemDetail(itemSel.key, selItem(), !!itemSel.worn));
   $('items-gold').textContent = fmt(S.gold);
 }
 const itemsDlg = $('items');
-$('items-open')?.addEventListener('click', () => { S.bagNew = false; renderItems(); itemsDlg.showModal(); render(); });
+$('items-open')?.addEventListener('click', () => { S.bagNew = false; itemSel = { key: S.sel, worn: true }; renderItems(); itemsDlg.showModal(); render(); });
 $('items-close')?.addEventListener('click', () => itemsDlg.close());
 // ---------- Automation ----------
 // Opens at the first Retire. One switch so far: Auto-forge. Legacy upgrades make its ticks faster (Forge rhythm) and fuller (Many hands).
@@ -1120,8 +1135,8 @@ console.assert(packAt(0, 0) === 1 && packAt(threat(3) * 2.5, 3) === 2 && packAt(
 { const keep = S.stat; S.stat = { pts: 10, atk: 3 }; addPts(10); console.assert(S.stat.pts === 20 && S.stat.atk === 6, 'new points follow the split'); S.stat = keep; }
 console.assert(TIERS.length >= FIELDS.length + 1, 'every boss drop has a tier name');
 { const keep = S.bag, kw = S.weapon, kn = S.bagNew; S.bag = []; S.weapon = { tier: 2, plus: 0, fails: 0 };
-  console.assert(giveDrop('weapon', 2) === 'held' && giveDrop('weapon', 3) === 'new' && giveDrop('weapon', 3) === 'held', 'bag drop rules');
-  S.bag = Array(BAL.bagSize).fill({ key: 'armor', tier: 0, plus: 0, fails: 0 });
-  console.assert(giveDrop('weapon', 9) === 'full', 'bag full'); S.bag = keep; S.weapon = kw; S.bagNew = kn; }
+  console.assert(giveDrop('weapon', 2) === 'held' && giveDrop('weapon', 3) === 'new' && giveDrop('weapon', 3) === 'held' && giveDrop('weapon', 1) === 'new', 'bag drop rules: one per key and tier');
+  giveDrop('armor', 1); console.assert(S.bag.map(i => i.key[0] + i.tier).join() === 'w1,a1,w3', 'bag in tier order, Blade first');
+  S.bag = keep; S.weapon = kw; S.bagNew = kn; }
 console.assert(tierOf(9, 10) === 0 && tierOf(10, 10) === 1 && tierOf(999, 10) === 2 && tierOf(1, 1) === 1 && tierOf(10, 1) === 2, 'Bestiary tiers');
 console.assert(Math.abs(bookMult(10) - 1.02 ** 10 * 1.1) < 1e-9 && bookMult(0) === 1, 'Bestiary bonus');
