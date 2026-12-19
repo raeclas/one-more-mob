@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10140c">
+<title>One More Mob · 3D field test</title>
+<style>
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;src:url("../assets/fonts/zen-kaku-gothic-new-900-latin.woff2") format("woff2")}
+html,body{margin:0;height:100%;background:#10140c;overflow:hidden;font-family:"Zen Kaku Gothic New",system-ui,sans-serif;color:#f3ead8;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;display:flex;gap:12px;font-weight:900;font-size:15px;pointer-events:none;text-shadow:0 1px 2px #000}
+#fps{opacity:.6}
+#pick{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;display:flex;gap:6px}
+#help{position:fixed;top:calc(32px + env(safe-area-inset-top));left:10px;font-size:12px;opacity:.8;pointer-events:none;max-width:46ch;line-height:1.4;text-shadow:0 1px 2px #000}
+#bar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 8px}
+button{font:inherit;font-weight:900;font-size:14px;border:2px solid #e2c47a;background:rgba(14,16,10,.85);color:#f3ead8;padding:10px 12px;position:relative;overflow:hidden;cursor:pointer;border-radius:6px;touch-action:manipulation}
+button.on{background:#e2c47a;color:#14110a}
+button .cd{position:absolute;left:0;top:0;bottom:0;background:rgba(243,234,216,.3);pointer-events:none}
+.skill{min-width:64px;min-height:52px}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.num{position:absolute;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 2px 2px #000;transform:translate(-50%,-50%);white-space:nowrap;font-size:14px}
+.num.big{color:#ffe9a8;font-size:19px}.num.huge{color:#ffb347;font-size:28px}
+#combo{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);font-weight:900;font-size:46px;color:#ffd24a;text-shadow:0 0 8px #000,0 3px 3px #000;opacity:0;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none}
+#bossbar{position:fixed;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,80vw);text-align:center;pointer-events:none;text-shadow:0 1px 2px #000;font-weight:900}
+#hpbox{height:14px;margin-top:4px;border:2px solid #e2c47a;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden}
+#hpfill{height:100%;background:linear-gradient(#e0503a,#8a1e14);width:100%}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#10140c}
+@media (max-width:600px){#help{display:none}.skill{min-width:58px;min-height:56px}button{font-size:13px;padding:9px 10px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<div id="fx"></div><div id="combo"></div><div id="flash"></div>
+<div id="hud"><span id="kills">Kills 0</span><span id="kpm">0 / min</span><span id="fps"></span></div>
+<div id="pick"><button id="mode">Boss arena</button><button id="next" hidden>Next boss</button></div>
+<div id="help">Tap or click the ground to walk, tap a monster to attack. Q W E or the buttons cast skills. Auto hunt and Auto skill play it for you. Test page: Kenney art (CC0), starting numbers.</div>
+<div id="bossbar" hidden><div id="bossname"></div><div id="hpbox"><div id="hpfill"></div></div></div>
+<div id="bar">
+  <button class="skill" data-k="q">Q<br>Sweep<span class="cd"></span></button>
+  <button class="skill" data-k="w">W<br>Burst<span class="cd"></span></button>
+  <button class="skill" data-k="e">E<br>Stroke<span class="cd"></span></button>
+  <button id="ah">Auto<br>hunt</button>
+  <button id="as">Auto<br>skill</button>
+</div>
+<div id="load">Loading…</div>
+<script type="module">
+// Throwaway feel test: the field-wipe rules from tools/field-mock.html in 3D. All numbers are starting values.
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';
+
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const W = 56, H = 42, MAX = PHONE ? 60 : 90, MOBHP = 40;
+const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const sk = { q: { cd: 3, t: 0 }, w: { cd: 6, t: 0 }, e: { cd: 14, t: 0 } };
+// Boss ladder for the test: Kenney monsters scaled up and tinted. HP grows 2.2x a step and regenerates 3% a second.
+const BOSSES = [['Orc Chief', 'orc', 0xffffff], ['Grave Keeper', 'zombie', 0xb8ffb0], ['Bone King', 'skeleton', 0xfff0c0], ['Night Lord', 'vampire', 0xff9090], ['Pale Wraith', 'ghost', 0xa0c8ff], ['Blood Orc', 'orc', 0xff6050]];
+const bossHp = n => 400 * Math.pow(2.2, n), REGEN = 0.03;
+let autoHunt = false, autoSkill = false, kills = 0, killLog = [], now = 0, stop = 0, shake = 0, respawnT = 3;
+let bossMode = false, bossIdx = 0, boss = null, bossT = 0;
+
+// --- renderer, scene, camera
+const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.25 : 1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9cc6e8);
+scene.fog = new THREE.Fog(0x9cc6e8, 30, 62);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 200);
+function fit() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+fit(); addEventListener('resize', fit);
+scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x4a5a2a, 1.6));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.8); sun.position.set(-8, 14, 6); scene.add(sun);
+
+// --- textures
+const texLoader = new THREE.TextureLoader(), tex = {};
+for (const n of ['magic_01', 'magic_03', 'magic_05', 'circle_03', 'circle_05', 'slash_02', 'slash_03', 'light_02', 'flare_01', 'spark_04', 'spark_06', 'star_06', 'twirl_02', 'smoke_04', 'scorch_02'])
+  tex[n] = texLoader.load(`assets/fx/${n}.png`);
+function canvasTex(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const shadowTex = canvasTex(64, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(0,0,0,.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
+const grassTex = canvasTex(256, (g, s) => {
+  g.fillStyle = '#5d8f35'; g.fillRect(0, 0, s, s);
+  const cs = ['#6a9c3c', '#548530', '#73a645', '#4d7a2c', '#7aa84a'];
+  for (let i = 0; i < 1400; i++) { g.fillStyle = cs[i % 5]; g.globalAlpha = R(.3, .8); g.fillRect(R(0, s), R(0, s), R(1, 3), R(2, 6)); }
+});
+grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(30, 30);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: grassTex }));
+ground.position.set(W / 2, 0, H / 2); scene.add(ground);
+
+// --- effects: additive planes on the ground, camera-facing sprites, and short particle bursts
+const groundGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowGeo = groundGeo;
+const fxList = [];
+function addFx(obj, dur, step) { scene.add(obj); fxList.push({ obj, t: 0, dur, step }); return obj; }
+const glowMat = (map, color, opacity = 1) => new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+function groundFx(t, x, z, s0, s1, color, dur, { spin = 0, rot = 0, y = 0.06, fadeIn = 0.1 } = {}) {
+  const m = new THREE.Mesh(groundGeo, glowMat(tex[t], color)); m.position.set(x, y, z); m.rotation.y = rot;
+  return addFx(m, dur, (o, p, dt) => { const s = s0 + (s1 - s0) * (1 - Math.pow(1 - p, 3)); o.scale.set(s, 1, s); o.rotation.y += spin * dt; o.material.opacity = Math.min(1, p / fadeIn) * (1 - p); });
+}
+function stripFx(t, x, z, angle, len, width, color, dur, grow = 0.25) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0), glowMat(tex[t], color));
+  m.position.set(x, 0.1, z); m.rotation.y = -angle;
+  return addFx(m, dur, (o, p) => { o.scale.set(len * Math.min(1, p / grow), 1, width * (1 - p * 0.6)); o.material.opacity = 1 - Math.max(0, (p - grow) / (1 - grow)); o.geometry && 0; });
+}
+function spriteFx(t, x, y, z, sx, sy, color, dur, { rise = 0, grow = 1 } = {}) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[t], color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.position.set(x, y, z); s.scale.set(sx, sy, 1);
+  return addFx(s, dur, (o, p, dt) => { o.position.y += rise * dt; o.scale.set(sx * (1 + (grow - 1) * p), sy * (1 + (grow - 1) * p), 1); o.material.opacity = 1 - p * p; });
+}
+let liveParticles = 0;
+function burst(t, x, y, z, n, color, speed, size, dur) {
+  n = Math.min(n, 220 - liveParticles); if (n <= 0) return;
+  for (let i = 0; i < n; i++) {
+    const a = R(0, Math.PI * 2), up = R(-0.2, 1), v = new THREE.Vector3(Math.cos(a), up, Math.sin(a)).normalize().multiplyScalar(R(0.4, 1) * speed);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[t], color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    s.position.set(x, y, z); const sz = size * R(0.6, 1.2); s.scale.set(sz, sz, 1); liveParticles++;
+    const f = addFx(s, dur * R(0.6, 1.2), (o, p, dt) => { o.position.addScaledVector(v, dt); v.multiplyScalar(1 - 2.5 * dt); o.material.opacity = 1 - p; });
+    f.particle = true;
+  }
+}
+const decals = [];
+function decal(x, z, size) {
+  const m = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ map: tex.scorch_02, color: 0x2a1a10, transparent: true, opacity: 0.5, depthWrite: false }));
+  m.position.set(x, 0.02 + decals.length * 1e-4 % 0.01, z); m.rotation.y = R(0, 6.28); m.scale.set(size, 1, size); scene.add(m); decals.push(m);
+  if (decals.length > 60) { const d = decals.shift(); scene.remove(d); d.material.dispose(); }
+}
+
+// --- models
+const loader = new GLTFLoader(), models = {};
+const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', skeleton: 'graveyard/character-skeleton', zombie: 'graveyard/character-zombie', ghost: 'graveyard/character-ghost', vampire: 'graveyard/character-vampire' };
+const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
+const MOBS = ['orc', 'skeleton', 'zombie', 'ghost', 'vampire'];
+
+function makeUnit(key, height, tint) {
+  const src = models[key], obj = cloneSkinned(src.scene), mats = [];
+  obj.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (tint) o.material.color.multiply(new THREE.Color(tint)); mats.push(o.material); o.frustumCulled = false; } });
+  const box = new THREE.Box3().setFromObject(src.scene), sc = height / Math.max(0.01, box.max.y - box.min.y);
+  const root = new THREE.Group(); obj.scale.setScalar(sc); root.add(obj);
+  const sh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.scale.set(height * 0.8, 1, height * 0.8); sh.position.y = 0.03; root.add(sh);
+  const mixer = new THREE.AnimationMixer(obj), actions = {};
+  for (const c of src.animations) actions[c.name] = mixer.clipAction(c);
+  scene.add(root);
+  return { root, obj, mixer, actions, mats, cur: null, x: 0, z: 0, face: 0, hit: 0, dead: false };
+}
+function anim(u, name, once = false) {
+  if (u.cur === name && !once) return;
+  const a = u.actions[name]; if (!a) return;
+  const prev = u.actions[u.cur];
+  a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = once; a.timeScale = name === 'attack-melee-right' ? 1.6 : 1;
+  if (prev && prev !== a) { prev.fadeOut(0.1); a.fadeIn(0.1); }
+  a.play(); u.cur = name;
+}
+function place(u) { u.root.position.set(u.x, 0, u.z); u.root.rotation.y = Math.PI / 2 - u.face; }
+function flashUnit(u, on) { for (const m of u.mats) m.emissive && m.emissive.setScalar(on ? 0.9 : 0); }
+function removeUnit(u) { scene.remove(u.root); for (const m of u.mats) m.dispose(); u.mixer.stopAllAction(); }
+
+let hero, mobs = [];
+function spawn() {
+  let x, z; do { x = R(2, W - 2); z = R(2, H - 2); } while (Math.hypot(x - hero.x, z - hero.z) < 10);
+  const type = MOBS[Math.floor(Math.random() * MOBS.length)], m = makeUnit(type, 1.35);
+  Object.assign(m, { type, x, z, face: R(0, 6.28), hp: MOBHP, max: MOBHP, r: 0.55, t: R(0, 6), born: 0, scale: 1 });
+  m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
+}
+function spawnBoss() {
+  for (const m of mobs) removeUnit(m); mobs = [];
+  const [name, key, tint] = BOSSES[bossIdx], b = makeUnit(key, 5.5, tint);
+  boss = Object.assign(b, { type: 'boss', x: W / 2, z: H / 2 - 7, face: Math.PI / 2, hp: bossHp(bossIdx), max: bossHp(bossIdx), r: 1.8, t: 0, born: 1, scale: 1, still: true });
+  place(boss); anim(boss, 'idle'); mobs.push(boss);
+  document.getElementById('bossname').textContent = name;
+}
+
+// --- feedback
+const fxl = document.getElementById('fx'), nums = [], tmpV = new THREE.Vector3();
+function num(x, y, z, d, big) {
+  if (nums.length > 60) return;
+  const el = document.createElement('div'); el.className = 'num' + (big === 2 ? ' huge' : big ? ' big' : ''); el.textContent = Math.round(d); fxl.appendChild(el);
+  nums.push({ el, x: x + R(-0.4, 0.4), y, z, t: 0 });
+}
+function combo(n) {
+  const c = document.getElementById('combo'); c.textContent = '×' + n;
+  c.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 0, transform: 'translate(-50%,-90%) scale(1)' }], { duration: 1200, easing: 'ease-out' });
+}
+function levelBeam(x, z) {
+  spriteFx('light_02', x, 7, z, 3.2, 16, 0xffd24a, 1.4);
+  groundFx('magic_05', x, z, 2, 7, 0xffc040, 1.4, { spin: 2 });
+  burst('star_06', x, 1, z, 24, 0xffe9a0, 5, 0.7, 1.2);
+}
+function juice(st, sh, flash, n) {
+  stop = Math.max(stop, st); shake = Math.max(shake, sh);
+  if (flash) document.getElementById('flash').animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: flash });
+  if (n >= 4) combo(n);
+  if (n >= 10) levelBeam(hero.x, hero.z);
+}
+function hurt(m, d, big) {
+  if (m.dead) return false;
+  m.hp -= d; num(m.x, m.still ? 6 : 2, m.z, d, big); m.hit = 0.08; flashUnit(m, true);
+  if (m.hp > 0) return false;
+  m.dead = true; m.deadT = 0; kills++; killLog.push(now); flashUnit(m, false); anim(m, 'die', true);
+  if (m === boss) { bossT = 3; juice(0.3, 0.9, 400, 0); levelBeam(m.x, m.z); burst('spark_06', m.x, 3, m.z, 60, 0xffb040, 9, 1.2, 1.2); }
+  else { burst('smoke_04', m.x, 0.6, m.z, 4, 0x606060, 1.2, 1.2, 0.8); decal(m.x, m.z, R(1.4, 2)); }
+  return true;
+}
+const live = r => mobs.filter(m => !m.dead && dist(m, hero) < r);
+
+// --- skills
+function cast(k) {
+  const s = sk[k]; if (!s || s.t > 0 || !hero) return; s.t = s.cd; let n = 0; const h = hero;
+  anim(h, 'attack-melee-right', true); h.lock = 0.35;
+  if (k === 'q') {
+    const near = live(20).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (near) h.face = Math.atan2(near.z - h.z, near.x - h.x);
+    for (const m of live(4.6)) { let da = Math.atan2(m.z - h.z, m.x - h.x) - h.face; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 1.15) { burst('spark_04', m.x, 0.8, m.z, 5, 0xffc060, 4, 0.5, 0.4); if (hurt(m, R(45, 60), 1)) n++; } }
+    groundFx('slash_02', h.x + Math.cos(h.face) * 2, h.z + Math.sin(h.face) * 2, 4, 8, 0xffa040, 0.35, { rot: -h.face - Math.PI / 2, y: 0.8 });
+    groundFx('slash_03', h.x + Math.cos(h.face) * 2, h.z + Math.sin(h.face) * 2, 3, 6, 0xffffff, 0.25, { rot: -h.face - Math.PI / 2, y: 0.9 });
+    juice(0.06, 0.25, 0, n);
+  } else if (k === 'w') {
+    groundFx('circle_05', h.x, h.z, 1, 14, 0x60c8ff, 0.5);
+    groundFx('magic_03', h.x, h.z, 6, 9, 0x4090ff, 0.9, { spin: 3 });
+    spriteFx('flare_01', h.x, 1, h.z, 6, 6, 0x9fdcff, 0.4, { grow: 2 });
+    burst('spark_06', h.x, 0.8, h.z, PHONE ? 30 : 50, 0x8fd8ff, 11, 0.6, 0.6);
+    for (const m of live(6)) if (hurt(m, R(60, 80), 1)) n++;
+    juice(0.09, 0.45, 120, n);
+  } else {
+    let best = -1, bestA = h.face;
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      const cnt = live(40).filter(m => { const dx = m.x - h.x, dz = m.z - h.z, al = dx * c + dz * sn; return al > -5 && al < 36 && Math.abs(-dx * sn + dz * c) < 2.3; }).length;
+      if (cnt > best) { best = cnt; bestA = a; }
+    }
+    const c = Math.cos(bestA), sn = Math.sin(bestA); h.face = bestA;
+    groundFx('magic_01', h.x, h.z, 3, 8, 0xffc040, 1.2, { spin: 4 });
+    stripFx('light_02', h.x - c * 6, h.z - sn * 6, bestA, 44, 4.5, 0xffa030, 0.9);
+    stripFx('light_02', h.x - c * 6, h.z - sn * 6, bestA, 44, 1.6, 0xffffff, 0.6);
+    for (let i = 0; i < 14; i++) setTimeout(() => { const d = -4 + i * 3, x = h.x + c * d, z = h.z + sn * d; spriteFx('flare_01', x, 0.8, z, 4, 4, 0xff9a30, 0.5, { grow: 1.6 }); if (i % 2 === 0) burst('spark_04', x, 0.5, z, 6, 0xffc060, 6, 0.6, 0.5); }, i * 25);
+    for (const m of live(44)) {
+      const dx = m.x - h.x, dz = m.z - h.z, al = dx * c + dz * sn;
+      if (al > -6 && al < 38 && Math.abs(-dx * sn + dz * c) < 2.4) { if (m.hp <= 380) n++; setTimeout(() => hurt(m, R(380, 450), 2), Math.max(0, al) * 9); }
+    }
+    juice(0.16, 0.8, 220, n);
+  }
+}
+
+// --- input
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+renderer.domElement.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (!hero) return;
+  let hit = null, hd = PHONE ? 48 : 36;
+  for (const m of mobs) {
+    if (m.dead) continue; tmpV.set(m.x, m.still ? 2.5 : 0.7, m.z).project(camera);
+    const d = Math.hypot((tmpV.x + 1) / 2 * innerWidth - e.clientX, (1 - tmpV.y) / 2 * innerHeight - e.clientY);
+    if (d < (m.still ? hd * 3 : hd) && (!hit || d < hit.d)) hit = { m, d };
+  }
+  if (hit) { hero.target = hit.m; hero.tx = null; return; }
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
+});
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (sk[k]) cast(k); if (k === 'a') toggle('hunt'); if (k === 's') toggle('skill'); });
+const ahB = document.getElementById('ah'), asB = document.getElementById('as');
+function toggle(w) { if (w === 'hunt') autoHunt = !autoHunt; else autoSkill = !autoSkill; ahB.classList.toggle('on', autoHunt); asB.classList.toggle('on', autoSkill); }
+ahB.onclick = () => toggle('hunt'); asB.onclick = () => toggle('skill');
+document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => cast(b.dataset.k)));
+document.getElementById('mode').onclick = e => {
+  bossMode = !bossMode; e.currentTarget.textContent = bossMode ? 'Field' : 'Boss arena';
+  document.getElementById('next').hidden = !bossMode; document.getElementById('bossbar').hidden = !bossMode;
+  hero.target = null; hero.tx = null; hero.x = W / 2; hero.z = H / 2;
+  if (bossMode) spawnBoss(); else { for (const m of mobs) removeUnit(m); mobs = []; boss = null; for (let i = 0; i < MAX; i++) spawn(); }
+};
+document.getElementById('next').onclick = () => { bossIdx = (bossIdx + 1) % BOSSES.length; spawnBoss(); };
+window.cast = cast; window.toggle = toggle; window.sk = sk;   // for console testing
+
+// --- loop
+const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock.getDelta()); now += dt;
+  fpsT += dt; fpsN++; if (fpsT >= 1) { document.getElementById('fps').textContent = fpsN + ' fps'; fpsT = 0; fpsN = 0; }
+  for (const k in sk) sk[k].t = Math.max(0, sk[k].t - dt);
+  shake = Math.max(0, shake - dt * 2.5);
+  if (stop > 0) stop -= dt; else update(dt);
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const f = fxList[i]; f.t += dt; const p = Math.min(1, f.t / f.dur); f.step(f.obj, p, dt);
+    if (p >= 1) { scene.remove(f.obj); f.obj.material.dispose(); if (f.obj.geometry && f.obj.geometry !== groundGeo && !f.obj.isSprite) f.obj.geometry.dispose(); if (f.particle) liveParticles--; fxList.splice(i, 1); }
+  }
+  const zoom = Math.min(1.9, Math.max(1, 0.95 / camera.aspect));   // portrait phones see more of the field
+  camera.position.set(hero.x + R(-shake, shake), 12.5 * zoom, hero.z + 10 * zoom + R(-shake, shake));
+  camera.lookAt(hero.x, 0, hero.z);
+  renderer.render(scene, camera);
+  for (let i = nums.length - 1; i >= 0; i--) {
+    const n = nums[i]; n.t += dt; tmpV.set(n.x, n.y + n.t * 2.5, n.z).project(camera);
+    n.el.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; n.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px'; n.el.style.opacity = Math.max(0, 1 - n.t / 0.8);
+    if (n.t > 0.8) { n.el.remove(); nums.splice(i, 1); }
+  }
+}
+function update(dt) {
+  const h = hero;
+  if (h.target && h.target.dead) h.target = null;
+  if (autoHunt && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
+  const goal = h.target || (h.tx != null ? { x: h.tx, z: h.tz } : null);
+  let moving = false; h.lock -= dt; h.atk -= dt;
+  if (goal && h.lock <= 0) {
+    const dx = goal.x - h.x, dz = goal.z - h.z, d = Math.hypot(dx, dz), reach = h.target ? h.target.r + 0.9 : 0.1;
+    if (d > 0.01) h.face = Math.atan2(dz, dx);
+    if (d > reach) { const s = Math.min(d - reach, 6.5 * dt); h.x += dx / d * s; h.z += dz / d * s; moving = true; } else if (!h.target) h.tx = null;
+  }
+  if (h.target && dist(h.target, h) <= h.target.r + 1.1 && h.atk <= 0 && h.lock <= 0) {
+    h.atk = 0.55; h.lock = 0.3; anim(h, 'attack-melee-right', true); const tg = h.target;
+    burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 5, 0xfff0c0, 4, 0.45, 0.35); hurt(tg, R(14, 20), 0); stop = Math.max(stop, 0.03);
+    if (Math.random() < 0.12) { let n = 0; groundFx('twirl_02', tg.x, tg.z, 1, 5, 0xff8a3a, 0.45, { spin: 6 }); burst('spark_06', tg.x, 0.6, tg.z, 14, 0xffb347, 6, 0.5, 0.5); for (const m of mobs) if (!m.dead && dist(m, tg) < 2.4 && hurt(m, R(28, 36), 1)) n++; juice(0.04, 0.2, 0, n); }
+  }
+  if (h.lock <= 0) anim(h, moving ? 'sprint' : 'idle');
+  if (autoSkill) {
+    if (bossMode) { if (boss && !boss.dead && dist(boss, h) < 7) for (const k of ['w', 'e', 'q']) cast(k); }
+    else { if (live(4.6).length >= 2) cast('q'); if (live(6).length >= 4) cast('w'); if (live(30).length >= 8) cast('e'); }
+  }
+  h.mixer.update(dt); place(h);
+  for (const m of mobs) {
+    m.mixer.update(dt);
+    if (m.dead) { m.deadT += dt; if (m.deadT > 1.2) m.root.position.y = -(m.deadT - 1.2) * 1.2; continue; }
+    if (m.hit > 0 && (m.hit -= dt) <= 0) flashUnit(m, false);
+    m.t += dt;
+    if (m.still) { m.hp = Math.min(m.max, m.hp + m.max * REGEN * dt); m.face = Math.atan2(h.z - m.z, h.x - m.x); place(m); continue; }
+    if (m.born < 0.25) { m.born += dt; m.root.scale.setScalar(Math.min(1, m.born / 0.25)); }
+    const d = dist(m, h), near = d < 12, sp = near ? 1.4 : 0.5;
+    const ax = near ? (h.x - m.x) / d : Math.cos(m.t * 0.7), az = near ? (h.z - m.z) / d : Math.sin(m.t * 0.9);
+    if (d > m.r + 1) { m.x += ax * sp * dt; m.z += az * sp * dt; m.face = Math.atan2(az, ax); anim(m, 'walk'); } else anim(m, 'idle');
+    place(m);
+  }
+  mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); return false; } return true; });
+  if (bossMode) { if (boss.dead && (bossT -= dt) <= 0) spawnBoss(); document.getElementById('hpfill').style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
+  else if ((respawnT -= dt) <= 0) { respawnT = 3; while (mobs.filter(m => !m.dead).length < MAX) spawn(); }
+  killLog = killLog.filter(k => now - k < 60);
+  document.getElementById('kills').textContent = 'Kills ' + kills;
+  document.getElementById('kpm').textContent = killLog.length + ' / min';
+  document.querySelectorAll('[data-k]').forEach(b => { const s = sk[b.dataset.k]; b.querySelector('.cd').style.width = (s.t / s.cd * 100) + '%'; });
+}
+
+// --- start
+(async () => {
+  await Promise.all([...Object.entries(PATHS).map(async ([k, p]) => { models[k] = await loader.loadAsync(`assets/${p}.glb`); }),
+    ...PROPS.map(async p => { models[p] = await loader.loadAsync(`assets/nature/${p}.glb`); })]);
+  for (let i = 0; i < (PHONE ? 110 : 170); i++) {   // scenery, kept off the middle so the hero starts in the open
+    const p = PROPS[Math.floor(Math.random() * PROPS.length)], big = /tree|Large/.test(p);
+    let x, z; do { x = R(-14, W + 14); z = R(-14, H + 14); } while (big && Math.hypot(x - W / 2, z - H / 2) < 9);
+    const o = models[p].scene.clone(); o.position.set(x, 0, z); o.rotation.y = R(0, 6.28); o.scale.setScalar(big ? R(2.2, 3.4) : R(1.4, 2.4)); scene.add(o);
+  }
+  hero = makeUnit('hero', 1.7);
+  Object.assign(hero, { x: W / 2, z: H / 2, atk: 0, lock: 0, tx: null, tz: null, target: null });
+  anim(hero, 'idle'); place(hero);
+  for (let i = 0; i < MAX; i++) spawn();
+  document.getElementById('load').remove();
+  frame();
+})().catch(err => { document.getElementById('load').textContent = 'Could not load: ' + err.message; console.error(err); });
+</script>
+</body></html>
