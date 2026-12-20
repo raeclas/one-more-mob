@@ -4,59 +4,207 @@
 <meta name="theme-color" content="#10140c">
 <title>One More Mob</title>
 <style>
+/* Hero console: a clean take on the original map's console (tools/hud-style-clean.html). One dark surface, one accent. */
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:900;src:url("../assets/fonts/zen-kaku-gothic-new-900-latin.woff2") format("woff2")}
-html,body{margin:0;height:100%;background:#10140c;overflow:hidden;font-family:"Zen Kaku Gothic New",system-ui,sans-serif;color:#f3ead8;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f1217;--bg2:#161b22;--line:#29303b;--line2:#3a4350;--ink:#eef1f5;--dim:#a3acba;--faint:#6b7483;--acc:#f2b84b;--hp:#c43d36;
+  --head:900 1em/1.1 "Zen Kaku Gothic New",system-ui,sans-serif;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#10140c;overflow:hidden;font:500 13px/1.35 system-ui,"Segoe UI",sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
 canvas{display:block}
 [hidden]{display:none!important}
-#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;font-weight:900;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.85);cursor:pointer}
-#xpbox{width:min(180px,40vw);height:6px;margin-top:4px;border:1px solid #e2c47a;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden}
-#xpfill{height:100%;width:0;background:#ffd24a;transition:width .2s}
-#stats{font-size:13px;margin-top:4px;opacity:.9}
-#fps{opacity:.6;font-size:12px;margin-top:4px}
-#place{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-weight:900;font-size:15px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
-#title{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(34px,9vw,64px);letter-spacing:.04em;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
-#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;font-weight:900;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
-#banner b{display:block;font-size:40px;color:#ffd24a}#banner span{font-size:17px}
-#hint{position:fixed;left:10px;top:calc(84px + env(safe-area-inset-top));font-weight:900;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:none;transition:opacity .6s;max-width:70vw}
-#pick{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;display:flex;gap:6px}
-#bars{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:8px}
-button{font:inherit;font-weight:900;font-size:14px;border:2px solid #e2c47a;background:rgba(14,16,10,.85);color:#f3ead8;padding:10px 12px;position:relative;cursor:pointer;border-radius:6px;touch-action:manipulation}
-button.on{background:#e2c47a;color:#14110a}
+svg{display:block}
+.ln{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;touch-action:manipulation;border:1px solid var(--line2);background:var(--bg2);border-radius:6px;padding:9px 12px}
+button:hover:not(:disabled){border-color:#55606f}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}
+
+/* ---------- world overlays ---------- */
+#fps{position:fixed;top:calc(6px + var(--st));left:8px;font-size:11px;color:#c8ced8;pointer-events:none}
+#place{position:fixed;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);font:var(--head);font-size:14px;padding:6px 12px;background:#0f1217d9;border:1px solid var(--line);border-radius:6px;pointer-events:none;white-space:nowrap}
+#place:empty{display:none}
+#title{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:var(--head);font-size:clamp(34px,9vw,64px);letter-spacing:.04em;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
+#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;font:var(--head);text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
+#banner b{display:block;font-size:40px;color:var(--acc)}#banner span{font-size:17px}
+#hint{position:fixed;left:10px;top:calc(56px + var(--st));font:var(--head);font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:none;transition:opacity .6s;max-width:70vw}
 #fx,#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.num{position:absolute;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);transform:translate(-50%,-50%);white-space:nowrap;font-size:14px;text-align:center}
-.num.big{color:#ffe9a8;font-size:20px}.num.huge{color:#ffb347;font-size:30px}.num.gold{color:#ffd24a;font-size:16px}
-.num i{display:block;font-style:normal;font-size:12px;color:#f3ead8}
-.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font-weight:900;font-size:15px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.num{position:absolute;font:var(--head);font-size:14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);transform:translate(-50%,-50%);white-space:nowrap;text-align:center}
+.num.big,.num.huge{padding:1px 7px;border-radius:3px;background:#0f1217d9;color:var(--c,#ffe9a8);text-shadow:none;font-size:16px}
+.num.huge{font-size:22px}
+.num i{font:600 11px system-ui,sans-serif;font-style:normal;margin-right:5px;color:var(--c,#fff);opacity:.9}
+.num.gold{color:var(--acc);font-size:16px}
+.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font:var(--head);font-size:15px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9)}
 .tag small{display:block;font-size:12px;color:#ffb0a0}.tag.open small{color:#bfe8a0}
 #flash{position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none}
-#fade{position:fixed;inset:0;background:#10140c;opacity:0;pointer-events:none}
-#bossbar{position:fixed;top:calc(40px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,62vw);text-align:center;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);font-weight:900}
-#hpbox{height:14px;margin-top:4px;border:2px solid #e2c47a;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden}
-#hpfill{height:100%;background:#b8321f;width:100%}
-#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,94vw);max-height:80vh;overflow:auto;background:rgba(20,18,12,.96);border:2px solid #e2c47a;border-radius:8px;padding:14px 16px 12px;box-sizing:border-box;touch-action:pan-y}
-#panel h3{margin:0 0 6px;font-size:20px}#panel h4{margin:12px 0 4px;font-size:14px;opacity:.8}#panel p{margin:6px 0;font-size:13px;opacity:.85;line-height:1.4}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0 10px}
-.slots div{border:1px solid #6b5d3a;border-radius:5px;padding:5px;font-size:11px;text-align:center}
-.slots div.sel{border-color:#ffd24a;background:rgba(255,210,74,.12)}
-.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #3a3424;font-size:14px}.row span{flex:1}.row em{font-style:normal;opacity:.7;font-size:12px}
+#fade{position:fixed;inset:0;background:#10140c;opacity:0;pointer-events:none;z-index:20}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#10140c;transition:opacity .8s;z-index:21}
+
+/* boss plate */
+#bossbar{position:fixed;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 16px));padding:7px 10px 8px;background:#0f1217e6;border:1px solid var(--line);border-radius:6px;pointer-events:none}
+#bossbar .nm{display:flex;align-items:baseline;gap:8px}
+#bossname{font:var(--head);font-size:16px}
+#bosstag{font-size:11px;color:var(--dim);border:1px solid var(--line2);border-radius:3px;padding:0 5px}
+#hpbox{position:relative;height:16px;margin-top:6px;background:#2a1517;border-radius:3px;overflow:hidden}
+#hpfill{position:absolute;inset:0 auto 0 0;width:100%;background:var(--hp)}
+#hpt{position:absolute;inset:0;display:flex;justify-content:space-between;padding:0 6px;font-size:11px;line-height:16px;font-weight:700;text-shadow:0 1px 1px #0009}
+
+/* top bar: gold on desktop; hero chip + gold + menu on phone */
+#top{position:fixed;z-index:6;top:calc(8px + var(--st));right:10px;display:flex;align-items:center;gap:8px}
+#chip,#actsBtn{display:none}
+#gold{display:flex;align-items:center;gap:5px;height:40px;padding:0 12px;background:#0f1217e6;border:1px solid var(--line);border-radius:8px;font:var(--head);font-size:15px;color:var(--acc)}
+#gold svg{width:18px;height:18px}
+
+/* ---------- console ---------- */
+#console{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px max(14px,calc(50vw - 480px)) calc(12px + var(--sb));background:var(--bg);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:auto auto minmax(240px,1fr) auto auto;gap:16px;align-items:start}
+#procs{position:absolute;left:0;right:0;bottom:100%;height:0;pointer-events:none}
+.lab{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+#acts{display:grid;grid-template-columns:repeat(2,76px);gap:6px}
+.act{height:44px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font-size:11px;font-weight:600}
+.act svg{width:18px;height:18px;color:var(--ink)}
+.act.on svg{color:var(--acc)}
+#face{width:104px;height:140px;padding:0;overflow:hidden;background:var(--bg2) center/cover}
+#who h1{margin:0;font:var(--head);font-size:22px}
+.pill{margin-top:5px;font-size:13px}.pill b{color:var(--acc);font-weight:700}
+.xp{height:4px;margin:8px 0 12px;background:#232a33;border-radius:2px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px}
+.st{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:7px;color:var(--dim);font-size:12px}
+.st svg{width:18px;height:18px}
+.st b{font:var(--head);font-size:15px;color:var(--ink);text-align:right}
+#items{display:grid;grid-template-columns:repeat(2,44px);grid-auto-rows:44px;gap:6px}
+.item{position:relative;padding:0;display:grid;place-items:center;color:var(--dim)}
+.item svg{width:24px;height:24px}
+.item.boss{border-color:#7a6230;color:var(--acc)}
+.item small{position:absolute;right:3px;bottom:1px;font-size:11px;font-weight:700;color:var(--acc)}
+#cmd{display:grid;grid-template-columns:repeat(4,48px);grid-auto-rows:48px;gap:6px;-webkit-touch-callout:none}
+.cb{position:relative;padding:0;display:grid;place-items:center;color:var(--c)}
+.cb::before{content:"";position:absolute;left:6px;right:6px;top:-1px;height:2px;border-radius:0 0 2px 2px;background:var(--c)}
+.cb svg{width:24px;height:24px}
+.cb .hk{position:absolute;left:4px;top:2px;font-size:11px;color:var(--dim)}
+.cb .pips{position:absolute;right:4px;bottom:4px;display:flex;gap:2px}
+.cb .pips i{width:4px;height:4px;border-radius:50%;background:var(--ink)}
+.cb.locked{background:none;border-style:dashed;border-color:#363e4a;color:var(--faint)}
+.cb.locked::before{display:none}
+.cb.auto.on{border-color:var(--c)}
+.cb.auto:not(.on){color:var(--dim)}
+.cb.fire{animation:fire .45s}
+@keyframes fire{25%{background:color-mix(in srgb,var(--c) 30%,var(--bg2));border-color:var(--c)}}
+.cb.lockchip,.cb .lbl{display:none}
+.dmg{position:absolute;transform:translateX(-50%);font:var(--head);font-size:14px;color:var(--c);white-space:nowrap;padding:1px 5px;border-radius:3px;background:#0f1217e0;animation:rise .9s forwards}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-26px)}}
+#tip{position:fixed;right:14px;bottom:calc(var(--conH,190px) + 8px);z-index:8;width:290px;padding:9px 11px;background:var(--bg);border:1px solid var(--line2);border-radius:6px;font-size:13px;pointer-events:none}
+#tip h3{margin:0 0 2px;font:var(--head);font-size:14px}
+#tip .cost{color:var(--acc);font-size:12px;margin-bottom:4px}
+#tip p{margin:0;color:var(--dim)}
+#tip p:empty{display:none}
+
+/* ---------- panel: hero sheet, shop, forge, boss list ---------- */
+#panel{position:fixed;inset:0;z-index:10;background:#0009;display:grid;place-items:center}
+#panel .box{position:relative;width:min(540px,calc(100vw - 20px));max-height:min(80vh,640px);display:flex;flex-direction:column;padding:16px;background:var(--bg);border:1px solid var(--line2);border-radius:10px}
+#pclose{position:absolute;top:10px;right:10px;width:40px;height:40px;padding:0;display:grid;place-items:center;background:none;border:0;color:var(--dim)}
+#pbody{overflow:auto;font-size:14px;touch-action:pan-y}
+#pbody h3{margin:2px 48px 10px 0;font:var(--head);font-size:20px}#pbody h4{margin:12px 0 4px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+#pbody p{margin:6px 0;font-size:13px;color:var(--dim);line-height:1.4}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;background:var(--bg2);border-radius:8px;margin-bottom:10px}
+.tabs button{height:40px;padding:0;border:0;background:none;color:var(--dim)}
+.tabs button.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
+.slots div{border:1px solid var(--line2);border-radius:6px;padding:8px;font-size:12px;color:var(--dim)}
+.slots div b{display:block;font:var(--head);font-size:15px;margin-top:3px;color:var(--ink)}
+.slots div.boss{border-color:#7a6230}
+.slots div.sel{border-color:var(--acc);background:#f2b84b1a}
+.row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line);font-size:14px}.row span{flex:1}.row em{font-style:normal;color:var(--dim);font-size:12px}
+.row b{font:var(--head);font-size:15px}
+.row svg{width:22px;height:22px;flex:none}
 .row button{padding:7px 10px;font-size:13px;min-width:64px}
-.row.locked{opacity:.45}
-table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table.odds td{padding:3px 4px;border-top:1px solid #3a3424}table.odds td+td{text-align:right}
-#pclose{display:block;margin:10px 0 0 auto}
-#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#10140c;transition:opacity .8s}
-@media (max-width:600px){button{font-size:13px;padding:9px 10px}}
+.row.locked{color:var(--dim)}
+table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table.odds td{padding:4px;border-top:1px solid var(--line)}table.odds td+td{text-align:right}
+
+/* ---------- touch: no keyboard, no hover ---------- */
+@media (hover:none){.cb .hk{display:none}}
+
+/* ---------- phone: top bar + slim skill row, no console ---------- */
+@media (max-width:760px){
+  #face,#who,#inv,#cmdw .lab,.cb.locked,.cb .hk,.cb[data-h]{display:none}
+  #top{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  #chip{display:flex;align-items:center;gap:9px;height:48px;padding:4px 12px 4px 4px;background:#0f1217e6;border:1px solid var(--line);border-radius:10px;text-align:left}
+  #pf{position:relative;width:38px;height:38px;border-radius:7px;background:var(--bg2) center/cover}
+  #lv2{position:absolute;right:-6px;bottom:-5px;min-width:20px;padding:0 4px;border-radius:9px;background:var(--acc);color:#0f1217;font:var(--head);font-size:11px;line-height:17px;text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--bg)}
+  #chip b{display:block;font:var(--head);font-size:15px}
+  #chip .xp{width:96px;margin:5px 0 0}
+  #gold{margin-left:auto;height:44px;border-radius:10px}
+  #actsBtn{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:#0f1217e6}
+  #actsBtn svg{width:22px;height:22px}
+  #acts{display:none;position:fixed;top:calc(62px + var(--st));right:8px;z-index:7;grid-template-columns:repeat(2,88px);padding:6px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;pointer-events:auto}
+  #acts.open{display:grid}
+  #acts .act{height:52px}
+  #place,#bossbar{top:calc(64px + var(--st))}
+  #hint{top:calc(132px + var(--st))}
+  #fps{top:auto;bottom:calc(84px + var(--sb))}
+  #console{display:block;padding:0 8px calc(10px + var(--sb));background:none;border:0;pointer-events:none}
+  #cmdw{display:inline-block;padding:6px;background:#0f1217e6;border:1px solid var(--line);border-radius:12px;pointer-events:auto;cursor:pointer}
+  #cmd{display:flex;gap:6px}
+  #cmd .cb{width:48px;height:48px}
+  .cb.lockchip{display:flex;gap:3px;align-items:center;justify-content:center;width:auto!important;padding:0 9px;color:var(--dim);font-size:13px;border-style:dashed}
+  .cb.lockchip::before{display:none}.cb.lockchip svg{width:16px;height:16px}
+  .cb.auto{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(10px + var(--sb));width:64px!important;height:64px!important;border-radius:50%;background:#0f1217f0;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;pointer-events:auto}
+  .cb.auto::before{display:none}
+  .cb.auto .lbl{display:block;font-size:11px}
+  #tip{left:8px;right:8px;width:auto}
+  #panel{place-items:end stretch}
+  #panel .box{width:100%;max-height:82vh;border-radius:16px 16px 0 0;border-bottom:0;padding:12px 14px calc(14px + var(--sb))}
+  #pclose{width:44px;height:44px;top:6px;right:6px}
+  .tabs button{height:48px}
+  .slots{grid-template-columns:1fr 1fr}
+}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path class="ln" d="M14.5 4H20v5.5L10 19.5 4.5 14zM7 16.5l-3 3M5 13l6 6"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path class="ln" d="M4 6l6 6-6 6M12 6l6 6-6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path class="ln" d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></symbol>
+  <symbol id="i-feather" viewBox="0 0 24 24"><path class="ln" d="M20 4C11 4 5 10 5 19M5 19l4-4M10 10h6M8 14h5"/></symbol>
+  <symbol id="i-town" viewBox="0 0 24 24"><path class="ln" d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+  <symbol id="i-skull" viewBox="0 0 24 24"><path class="ln" d="M12 3c4.5 0 8 3 8 7.5 0 2.5-1.3 4.2-3 5V20H7v-4.5c-1.7-.8-3-2.5-3-5C4 6 7.5 3 12 3z"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><path class="ln" d="M4 20l10-10M14 4v3M20 10h-3M18.5 5.5l-2 2M10 3.5l1 2M20.5 14l-2-1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path class="ln" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</defs></svg>
 <div id="fx"></div><div id="tags"></div><div id="flash"></div>
-<div id="hud"><span id="lvl">Level 1</span><div id="xpbox"><div id="xpfill"></div></div><div id="stats"></div><div id="fps"></div></div>
+<div id="fps"></div>
 <div id="place"></div>
-<div id="pick"><button id="home" hidden>Town</button></div>
 <div id="title">One More Mob</div><div id="banner"></div><div id="hint" style="opacity:0"></div>
-<div id="bossbar" hidden><div id="bossname"></div><div id="hpbox"><div id="hpfill"></div></div></div>
-<div id="bars" hidden><button id="ah">Auto hunt</button></div>
-<div id="panel" hidden><div id="pbody"></div><button id="pclose">Close</button></div>
+<div id="bossbar" hidden><div class="nm"><span id="bossname"></span><span id="bosstag"></span></div><div id="hpbox"><div id="hpfill"></div><div id="hpt"><span id="hpv"></span><span id="hpp"></span></div></div></div>
+<header id="top">
+  <button id="chip" aria-label="Open hero"><span id="pf"><em id="lv2">1</em></span><span><b>Omniblade</b><span class="xp"><i id="xpfill2"></i></span></span></button>
+  <span id="gold" aria-label="Gold"><svg viewBox="0 0 24 24"><circle class="ln" cx="12" cy="12" r="8"/><path class="ln" d="M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4M12 7.5v2M12 15.5v1.5"/></svg><span id="gv">0</span></span>
+  <button id="actsBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+</header>
+<div id="tip" hidden><h3></h3><div class="cost"></div><p></p></div>
+<div id="console">
+  <div id="procs"></div>
+  <div id="acts">
+    <button class="act" id="aTown"><svg viewBox="0 0 24 24"><use href="#i-town"/></svg>Town</button>
+    <button class="act" id="aBoss"><svg viewBox="0 0 24 24"><use href="#i-skull"/></svg>Bosses</button>
+    <button class="act on" id="aFx"><svg viewBox="0 0 24 24"><use href="#i-fx"/></svg>Effects</button>
+  </div>
+  <button id="face" aria-label="Open hero"></button>
+  <div id="who">
+    <h1>Omniblade</h1>
+    <div class="pill"><b id="lvl">Level 1</b></div>
+    <div class="xp"><i id="xpfill"></i></div>
+    <div class="stats">
+      <div class="st"><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg>Attack<b id="sAtk"></b></div>
+      <div class="st"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg>Intelligence<b id="sInt"></b></div>
+      <div class="st"><svg viewBox="0 0 24 24"><use href="#i-speed"/></svg>Speed<b id="sSpd"></b></div>
+      <div class="st"><svg viewBox="0 0 24 24"><use href="#i-feather"/></svg>Agility<b id="sAgi"></b></div>
+    </div>
+  </div>
+  <div id="inv"><div class="lab">Inventory</div><div id="items"></div></div>
+  <div id="cmdw"><div class="lab">Skills</div><div id="cmd"></div></div>
+</div>
+<div id="panel" hidden><div class="box"><button id="pclose" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path class="ln" d="M6 6l12 12M18 6L6 18"/></svg></button><div id="pbody"></div></div></div>
 <div id="fade"></div>
 <div id="load">Loading…</div>
 <script type="module">
@@ -73,25 +221,71 @@ const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x
 const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
 
 // --- the original map's rules
-// Fields 1-6 (the map's first two areas): HP x5 / x4 / x2.5 / x5 / x4; gold is a 20% roll (fields 1-3 also pay it for sure); a 15% Money Bag pays 60x the roll.
+// The map's first 23 fields in 7 areas (one town gate each). Inside an area HP steps about x5 / x4; gold is a 20% roll
+// (fields 1-3 also pay it for sure); a Money Bag (15%, 80% from field 19) pays 60x the roll. EXP stops after field 14.
+// req: level and attack gates, as in the map. Fields 3-7 use our elementals: water, earth, fire, lightning, void.
 const ZONES = [
-  ['Old Temple 1x', 'slime', null, 100, 1, 1, 22, null],
-  ['Old Temple 5x', 'slime', 0xd8f0ff, 500, 5, 5, 30, null],
-  ['Old Temple 20x', 'slime', 0xfff0b0, 2000, 20, 20, 40, null],
-  ['Iron Quarry 1x', 'snake', null, 5000, 0, 40, 50, { lvl: 10 }],
-  ['Iron Quarry 5x', 'snake', 0xffd8c0, 25000, 0, 200, 250, { lvl: 10 }],
-  ['Iron Quarry 20x', 'snake', 0xffb0a0, 100000, 0, 800, 1000, { lvl: 10 }],
-].map(([name, mob, tint, hp, sure, roll, xp, req]) => ({ name, mob, tint, hp, sure, roll, xp, req }));
-// Bosses 1-3 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
+  ['Old Temple', '1x', 'slime', null, 100, 1, 1, 22, null],
+  ['Old Temple', '5x', 'slime', 0xd8f0ff, 500, 5, 5, 30, null],
+  ['Old Temple', '20x', 'slime', 0xfff0b0, 2000, 20, 20, 40, null],
+  ['Iron Quarry', '1x', 'snake', null, 5000, 0, 40, 50, { lvl: 10 }],
+  ['Iron Quarry', '5x', 'snake', 0xffd8c0, 25000, 0, 200, 250, { lvl: 10 }],
+  ['Iron Quarry', '20x', 'snake', 0xffb0a0, 100000, 0, 800, 1000, { lvl: 10 }],
+  ['Tide Pools', '1x', 'elemWater', null, 5e5, 0, 1500, 2500, { lvl: 70 }],
+  ['Tide Pools', '5x', 'elemWater', 0xc8f0ff, 2.5e6, 0, 7500, 12500, { lvl: 70 }],
+  ['Tide Pools', '20x', 'elemWater', 0xb0ffe0, 1e7, 0, 30000, 50000, { lvl: 70 }],
+  ['Tide Pools', '200x', 'elemWater', 0xd8c8ff, 1e8, 0, 150000, 100000, { lvl: 350 }],
+  ['Stone Hollow', '1x', 'elemEarth', null, 1e9, 0, 1.4e6, 5e5, { lvl: 2750 }],
+  ['Stone Hollow', '5x', 'elemEarth', 0xffe8c8, 5e9, 0, 7e6, 2.5e6, { lvl: 2750 }],
+  ['Stone Hollow', '20x', 'elemEarth', 0xd0d0d8, 2e10, 0, 2.8e7, 1e7, { lvl: 2750 }],
+  ['Stone Hollow', '50x', 'elemEarth', 0xffd890, 5e10, 0, 7e7, 5e7, { lvl: 2750 }],
+  ['Ember Fields', '1x', 'elemFire', null, 1e11, 0, 1.4e8, 0, { lvl: 2750, atk: 9e4 }],
+  ['Ember Fields', '5x', 'elemFire', 0xffd0f0, 5e11, 0, 7e8, 0, { lvl: 2750, atk: 1.2e5 }],
+  ['Ember Fields', '20x', 'elemFire', 0xd0c8ff, 2e12, 0, 2.8e9, 0, { lvl: 2750, atk: 1.5e5 }],
+  ['Ember Fields', '100x', 'elemFire', 0xffffff, 1e13, 0, 1.4e10, 0, { lvl: 2750, atk: 1.8e5 }],
+  ['Storm Peaks', '1x', 'elemSpark', null, 3e13, 0, 4.2e10, 0, { lvl: 5000, atk: 5e5 }],
+  ['Storm Peaks', '3x', 'elemSpark', 0xc8ffd0, 1e14, 0, 1.4e11, 0, { lvl: 5000, atk: 5.75e5 }],
+  ['Storm Peaks', '10x', 'elemSpark', 0xffc8c8, 3e14, 0, 4.2e11, 0, { lvl: 5000, atk: 6.5e5 }],
+  ['The Rift', '1x', 'elemVoid', null, 9e14, 0, 1.3e12, 0, { lvl: 5000, atk: 8e5 }],
+  ['The Rift', '5x', 'elemVoid', 0xffb0d0, 4.5e15, 0, 6.3e12, 0, { lvl: 5000, atk: 1.2e6 }],
+].map(([area, step, mob, tint, hp, sure, roll, xp, req], i) => ({ name: `${area} ${step}`, area, step, mob, tint, hp, sure, roll, xp, req, bag: i >= 18 ? 0.8 : 0.15 }));
+const AREAS = [...new Set(ZONES.map(z => z.area))];
+// Map bosses 1-6 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
+// All our own Blender models (tools/blender/): slime_king.py, boss_kraken.py, boss_mole.py, boss_candle.py, boss_rat.py, boss_stareater.py.
 const BOSSES = [
-  { name: 'Slime King', mob: 'slimeKing', tint: null, hp: 2.5e7, drop: 0.04, item: 3, h: 4.2, r: 2.6 },   // our own model, made in Blender (tools/blender/slime_king.py)
-  { name: 'The Glutton', mob: 'zombie', tint: 0xb0ff90, hp: 1.8e9, drop: 0.03, item: 4 },
-  { name: 'Pale Saint', mob: 'vampire', tint: 0xfff0c0, hp: 3.7e10, drop: 0.02, item: 5 },
+  { name: 'Slime King', mob: 'slimeKing', hp: 2.5e7, drop: 0.04, item: 3, h: 4.2, r: 2.6 },
+  { name: 'Kraken', mob: 'bossKraken', hp: 1.8e9, drop: 0.03, item: 4, h: 5.2, r: 2.6 },
+  { name: 'Mole King', mob: 'bossMole', hp: 3.7e10, drop: 0.02, item: 5, h: 5, r: 2.4 },
+  { name: 'Wax Tyrant', mob: 'bossCandle', hp: 2.5e11, drop: 0.02, item: 6, h: 5.2, r: 2.2 },
+  { name: 'Volt Rat', mob: 'bossRat', hp: 7.6e11, drop: 0.02, item: 7, h: 4.8, r: 2.2 },
+  { name: 'Star Eater', mob: 'bossStareater', hp: 2.5e12, drop: 0.02, item: 8, h: 5.6, r: 2.6 },
+  // Bosses 7-20: map HP x10 and 2% drop (the map forces x10 up to boss 12; 13+ would let the player pick x1-x10, not built, so x10 here).
+  // Nightmare / Transcendent versions reuse the base model with a tint, a bigger size and a glowing ring (ver 1 / 2).
+  { name: 'Eclipse Panther', mob: 'bossPanther', hp: 5.2e13, drop: 0.02, item: 9, h: 5, r: 2.4 },
+  { name: 'Transcendent Star Eater', mob: 'bossStareater', hp: 4.5e14, drop: 0.02, item: 10, h: 5.6, r: 2.6, ver: 2 },
+  { name: 'Transcendent Eclipse Panther', mob: 'bossPanther', hp: 2.5e15, drop: 0.02, item: 11, h: 5, r: 2.4, ver: 2 },
+  { name: 'Yeti King', mob: 'bossYeti', hp: 1.2e16, drop: 0.02, item: 12, h: 5.2, r: 2.6 },
+  { name: 'Nightmare Yeti King', mob: 'bossYeti', hp: 4.8e16, drop: 0.02, item: 13, h: 5.2, r: 2.6, ver: 1 },
+  { name: 'Transcendent Yeti King', mob: 'bossYeti', hp: 1.9e17, drop: 0.02, item: 14, h: 5.2, r: 2.6, ver: 2 },
+  { name: 'Frost Wyrm', mob: 'bossWyrm', hp: 5.1e17, drop: 0.02, item: 15, h: 5, r: 2.6 },
+  { name: 'Nightmare Frost Wyrm', mob: 'bossWyrm', hp: 1.3e18, drop: 0.02, item: 16, h: 5, r: 2.6, ver: 1 },
+  { name: 'Transcendent Frost Wyrm', mob: 'bossWyrm', hp: 3.8e18, drop: 0.02, item: 17, h: 5, r: 2.6, ver: 2 },
+  { name: 'Flower Queen', mob: 'bossFlower', hp: 1.1e19, drop: 0.02, item: 18, h: 5.2, r: 2.4 },
+  { name: 'Transcendent Flower Queen', mob: 'bossFlower', hp: 3.1e19, drop: 0.02, item: 19, h: 5.2, r: 2.4, ver: 2 },
+  { name: 'Crystal Golem', mob: 'bossGolem', hp: 8.9e19, drop: 0.02, item: 20, h: 5.4, r: 2.6 },
+  { name: 'Nightmare Crystal Golem', mob: 'bossGolem', hp: 2.5e20, drop: 0.02, item: 21, h: 5.4, r: 2.6, ver: 1 },
+  { name: 'Transcendent Crystal Golem', mob: 'bossGolem', hp: 6.6e20, drop: 0.02, item: 22, h: 5.4, r: 2.6, ver: 2 },
 ];
-// Beginner shop (1 / 30 / 100 attack, first one free) and one weapon per boss (tiers 6-8: 450 x1.52 per tier).
+const VER = [null, { tint: 0xffa8c8, size: 1.1, ring: 0xff3070 }, { tint: 0xfff0b8, size: 1.2, ring: 0xffd040 }];   // Nightmare, Transcendent
+// Beginner shop (1 / 30 / 100 attack, first one free) and one weapon per boss (tiers 6-11: 450 x1.52 per tier).
 const ITEMS = [
   { name: 'Training Sword', atk: 1, price: 0 }, { name: 'Iron Sword', atk: 30, price: 500 }, { name: 'Knight Blade', atk: 100, price: 5000 },
-  { name: 'Royal Jelly Blade', atk: 450, cost: 2e4 }, { name: "Glutton's Cleaver", atk: 684, cost: 9e4 }, { name: "Saint's Edge", atk: 1040, cost: 3e5 },
+  { name: 'Royal Jelly Blade', atk: 450, cost: 2e4 }, { name: 'Tidecaller Anchor', atk: 684, cost: 9e4 }, { name: "Mole King's Maul", atk: 1040, cost: 3e5 },
+  { name: 'Tyrant Matchblade', atk: 1581, cost: 7e6 }, { name: 'Volt Plug Saber', atk: 2403, cost: 1e8 }, { name: 'Starbite Fork', atk: 3652, cost: 1e9 },   // tier 11 cost: starting value, the map's isn't decoded
+  ...['Eclipse Claw', 'Transcendent Starbite Fork', 'Transcendent Eclipse Claw', 'Frozen Fish Club', 'Nightmare Fish Club', 'Transcendent Fish Club',
+    'Wyrmfrost Spear', 'Nightmare Wyrmfrost Spear', 'Transcendent Wyrmfrost Spear', 'Thornbloom Sceptre', 'Transcendent Thornbloom Sceptre',
+    'Golemheart Hammer', 'Nightmare Golemheart Hammer', 'Transcendent Golemheart Hammer']
+    .map((name, k) => ({ name, atk: Math.round(3652 * 1.52 ** (k + 1)), cost: 1e9 * 4 ** (k + 1) })),   // bosses 7-20: same x1.52 attack per tier; cost x4 per tier is a starting value
 ];
 // Enhancing: +0..+20, a failure costs only the gold. +10 is about x2.2 base, +20 about x15.4 base.
 const ODDS = p => p < 3 ? 1 : p < 7 ? 0.3 : p < 10 ? 0.12 : p < 15 ? 0.018 : 0.0045;
@@ -128,14 +322,16 @@ const attack = () => 10 + intel() + save.slots.reduce((t, s) => t + itemAtk(s), 
 const speed = () => 1 + Math.min(4, agi() * 0.001);
 const interval = () => 0.5 / speed();   // the hero's base attack cooldown is 0.5 s
 const known = () => SKILLS.filter(s => save.skills[s.id]);
-const ticketOf = b => SKILLS[Math.min(b, 6)];
+const ticketOf = b => b < 9 ? SKILLS[Math.min(b, 6)] : null;   // the map's tickets stop after boss 9
 function ticket(b) {   // returns what the ticket did, for the drop banner
-  const s = ticketOf(b), lv = save.skills[s.id] || 0;
+  const s = ticketOf(b); if (!s) return '';
+  const lv = save.skills[s.id] || 0;
   if (!lv) { save.skills[s.id] = 1; return `New skill: ${s.name}!`; }
   if (lv < 7 && Math.random() < 0.05) { save.skills[s.id] = lv + 1; return `${s.name} rose to level ${lv + 1}!`; }
   return lv >= 7 ? `${s.name} is at level 7, its top` : `${s.name} ticket: no rise this time`;
 }
-const isOpen = z => !z.req || save.lvl >= z.req.lvl;
+const isOpen = z => !z.req || (save.lvl >= z.req.lvl && attack() >= (z.req.atk || 0));
+const lockText = z => [z.req.lvl && `level ${fmt(z.req.lvl)}`, z.req.atk && `${fmt(z.req.atk)} attack`].filter(Boolean).join(' and ');
 let autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
 let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutStacks = [], mReady = 0;
 
@@ -148,7 +344,11 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9cc6e8);
 scene.fog = new THREE.Fog(0x9cc6e8, 30, 62);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 200);
-function fit() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+let viewK = 1;
+function fit() {   // centre the view in the space above the console
+  renderer.setSize(innerWidth, innerHeight);
+  const k = document.getElementById('console').offsetHeight; camera.aspect = innerWidth / (innerHeight + k); viewK = innerHeight / Math.max(1, innerHeight - k); camera.setViewOffset(innerWidth, innerHeight + k, 0, k, innerWidth, innerHeight);
+}
 fit(); addEventListener('resize', fit);
 scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x4a5a2a, 1.6));
 const sun = new THREE.DirectionalLight(0xfff2d8, 1.8); sun.position.set(-8, 14, 6); scene.add(sun);
@@ -208,13 +408,16 @@ const later = (sec, fn) => setTimeout(fn, sec * 1000);
 
 // --- models
 const loader = new GLTFLoader(), models = {};
-const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire', slime: 'bosses/slime', slimeKing: 'bosses/slime-king', snake: 'bosses/snake' };
+const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', slime: 'bosses/slime', slimeKing: 'bosses/slime-king', snake: 'bosses/snake',
+  elemWater: 'bosses/elem-water', elemEarth: 'bosses/elem-earth', elemFire: 'bosses/elem-fire', elemSpark: 'bosses/elem-spark', elemVoid: 'bosses/elem-void',
+  bossKraken: 'bosses/boss-kraken', bossMole: 'bosses/boss-mole', bossCandle: 'bosses/boss-candle', bossRat: 'bosses/boss-rat', bossStareater: 'bosses/boss-stareater',
+  bossPanther: 'bosses/boss-panther', bossYeti: 'bosses/boss-yeti', bossWyrm: 'bosses/boss-wyrm', bossFlower: 'bosses/boss-flower', bossGolem: 'bosses/boss-golem' };
 const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
 const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/wall-doorway-round', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
 
 const toonRamp = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
 toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
-const TOON = new Set(['slime', 'slimeKing', 'snake']);   // our Blender models (tools/blender/) get cel shading
+const TOON = new Set(['slime', 'slimeKing', 'snake', 'elemWater', 'elemEarth', 'elemFire', 'elemSpark', 'elemVoid', 'bossKraken', 'bossMole', 'bossCandle', 'bossRat', 'bossStareater', 'bossPanther', 'bossYeti', 'bossWyrm', 'bossFlower', 'bossGolem']);   // our Blender models (tools/blender/) get cel shading
 function makeUnit(key, height, tint) {
   const src = models[key], obj = cloneSkinned(src.scene), mats = [];
   obj.traverse(o => {
@@ -224,6 +427,7 @@ function makeUnit(key, height, tint) {
     const m = o.material;
     o.material = TOON.has(key) ? new THREE.MeshToonMaterial({ name: m.name, color: m.color, map: m.map, vertexColors: m.vertexColors, emissive: m.emissive, gradientMap: toonRamp }) : m.clone();
     if (tint) o.material.color.multiply(new THREE.Color(tint));
+    if (o.material.emissive) o.material.userData.e0 = o.material.emissive.clone();   // glowing parts keep their own glow after a hit flash
     mats.push(o.material);
   });
   const box = new THREE.Box3().setFromObject(src.scene), sc = height / Math.max(0.01, box.max.y - box.min.y);
@@ -246,29 +450,34 @@ function place(u) { u.root.position.set(u.x, 0, u.z); u.root.rotation.y = Math.P
 function release(o) {   // free GPU memory of a finished effect; shared geometry is kept
   o.traverse(c => { if (c.material && !c.material.userData.shared) c.material.dispose(); if (c.geometry && !c.geometry.userData.shared && !c.isSprite) c.geometry.dispose(); });
 }
-function flashUnit(u, on) { for (const m of u.mats) if (m.emissive && m.name !== 'Ruby' && m.name !== 'Sapphire') m.emissive.setScalar(on ? 0.9 : 0); }
+function flashUnit(u, on) { for (const m of u.mats) if (m.emissive) on ? m.emissive.setScalar(0.9) : m.emissive.copy(m.userData.e0); }
 function removeUnit(u) { scene.remove(u.root); for (const m of u.mats) m.dispose(); u.mixer.stopAllAction(); }
 
 let hero, mobs = [];
 function spawn(lo = 10, hi = 99) {
   let x, z, d; do { x = R(2, W - 2); z = R(2, H - 2); d = Math.hypot(x - hero.x, z - hero.z); } while (d < lo || d > hi);
-  const m = makeUnit(zone.mob, zone.mob === 'snake' ? 1.3 + 0.25 * (ZONES.indexOf(zone) - 3) : zone.mob === 'slime' ? 0.9 + 0.2 * ZONES.indexOf(zone) : 1.35, zone.tint);
+  const step = ZONES.filter(z => z.area === zone.area).indexOf(zone);   // bigger monsters in the later fields of an area
+  const m = makeUnit(zone.mob, (zone.mob === 'snake' ? 1.3 : zone.mob === 'slime' ? 0.9 : 1.3) + (zone.mob === 'slime' ? 0.2 : 0.22) * step, zone.tint);
   Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
 function spawnBoss() {
   for (const m of mobs) removeUnit(m); mobs = [];
-  const B = BOSSES[save.boss], b = makeUnit(B.mob, B.h || 5.5, B.tint);
-  boss = Object.assign(b, { x: C.x, z: C.z - 5.5, face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true });
+  const B = BOSSES[save.boss], V = VER[B.ver || 0], b = makeUnit(B.mob, (B.h || 5.5) * (V ? V.size : 1), V && V.tint);
+  if (V) {   // Nightmare / Transcendent: a slowly turning glow ring under the boss
+    const ring = new THREE.Mesh(groundGeo, glowMat(tex.magic_05, V.ring)); ring.position.y = 0.08; ring.scale.set(9, 1, 9); ring.material.opacity = 0.75;
+    ring.onBeforeRender = () => { ring.rotation.y += 0.004; }; b.root.add(ring); b.mats.push(ring.material);
+  }
+  boss = Object.assign(b, { x: C.x, z: C.z - 4.5, face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true });
   place(boss); anim(boss, 'idle'); mobs.push(boss);
-  document.getElementById('bossname').textContent = B.name;
+  document.getElementById('bossname').textContent = B.name; document.getElementById('bosstag').textContent = 'Boss ' + (save.boss + 1);
 }
 
 // --- feedback
 const fxl = document.getElementById('fx'), nums = [], tmpV = new THREE.Vector3(), hint = document.getElementById('hint');
-function num(x, y, z, text, cls = '', life = 0.8) {
+function num(x, y, z, text, cls = '', life = 0.8, color = '') {
   if (nums.length > 60 && !cls) return;
-  const el = document.createElement('div'); el.className = 'num ' + cls; el.innerHTML = text; fxl.appendChild(el);
+  const el = document.createElement('div'); el.className = 'num ' + cls; el.innerHTML = text; if (color) el.style.setProperty('--c', color); fxl.appendChild(el);
   nums.push({ el, x: x + R(-0.4, 0.4), y, z, t: 0, life });
 }
 function flash(ms, o = 0.4) { document.getElementById('flash').animate([{ opacity: o }, { opacity: 0 }], { duration: ms }); }
@@ -278,9 +487,9 @@ function levelBeam(x, z) {
   groundFx('magic_05', x, z, 2, 7, 0xffc040, 1.4, { spin: 2 });
   burst('star_06', x, 1, z, 24, 0xffe9a0, 5, 0.7, 1.2);
 }
-function hurt(m, d, cls = '', label = '') {
+function hurt(m, d, cls = '', label = '', color = '') {
   if (m.dead) return false;
-  m.hp -= d; num(m.x, m.still ? 6 : 2, m.z, (label ? `<i>${label}</i>` : '') + fmt(d), cls, cls ? 1.1 : 0.8); m.hit = 0.08; flashUnit(m, true);
+  m.hp -= d; num(m.x, m.still ? 6 : 2, m.z, (label ? `<i>${label}</i>` : '') + fmt(d), cls, cls ? 1.1 : 0.8, color); m.hit = 0.08; flashUnit(m, true);
   if (m.hp > 0) return false;
   m.dead = true; m.deadT = 0; kills++; flashUnit(m, false); anim(m, 'die', true);
   if (m === boss) bossDown(); else reward(m);
@@ -289,7 +498,7 @@ function hurt(m, d, cls = '', label = '') {
 }
 function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, a 15% Money Bag worth 60x the roll
   let g = zone.sure + (Math.random() < 0.2 ? zone.roll : 0);
-  if (Math.random() < 0.15) { const bag = zone.roll * 60; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
+  if (Math.random() < zone.bag) { const bag = zone.roll * 60; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
   soul(m, zone.xp, g);
 }
 function bossDown() {
@@ -298,10 +507,10 @@ function bossDown() {
   if (Math.random() < B.drop) {
     save.streak[save.boss] = 0; const tk = ticket(save.boss);
     const it = ITEMS[B.item], slot = weakest(it.atk);
-    if (slot >= 0) { save.slots[slot] = { i: B.item, p: 0 }; banner(`${it.name}!`, `Equipped, +${fmt(it.atk)} attack · ${tk}`); }
-    else banner(`${it.name}!`, `Your slots hold better gear · ${tk}`);
+    if (slot >= 0) { save.slots[slot] = { i: B.item, p: 0 }; banner(`${it.name}!`, `Equipped, +${fmt(it.atk)} attack${tk ? ' · ' + tk : ''}`); }
+    else banner(`${it.name}!`, `Your slots hold better gear${tk ? ' · ' + tk : ''}`);
     burst('star_06', b.x, 3, b.z, 50, 0xfff0a0, 7, 1, 1.6); flash(600, 0.6);
-  } else { save.streak[save.boss]++; num(b.x, 7.5, b.z, `No drop · streak ${save.streak[save.boss]}`, 'gold', 1.6); }
+  } else { save.streak[save.boss] = (save.streak[save.boss] || 0) + 1; num(b.x, 7.5, b.z, `No drop · streak ${save.streak[save.boss]}`, 'gold', 1.6); }
   store(); drawLevel();
 }
 function weakest(atk) { let j = -1; save.slots.forEach((s, n) => { if (itemAtk(s) < atk && (j < 0 || itemAtk(s) < itemAtk(save.slots[j]))) j = n; }); return j; }
@@ -322,13 +531,16 @@ function banner(big, small) {
   b.animate([{ opacity: 0, transform: 'translate(-50%,-30%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translate(-50%,-60%)' }], { duration: 2600, easing: 'ease-out' });
 }
 function levelUp() {
-  banner(`Level ${save.lvl}`);
+  banner(`Level ${save.lvl}`); document.getElementById('lvl').animate([{ color: '#fff' }, { color: '' }], 600);
   levelBeam(hero.x, hero.z); shake = Math.max(shake, 0.3); store();
 }
 function drawLevel() {
-  document.getElementById('lvl').textContent = 'Level ' + save.lvl;
-  document.getElementById('xpfill').style.width = Math.min(100, save.xp / need(save.lvl) * 100) + '%';
-  document.getElementById('stats').textContent = `Gold ${fmt(save.gold)} · Attack ${fmt(attack())}`;
+  const pct = Math.min(100, save.xp / need(save.lvl) * 100) + '%';
+  $('lvl').textContent = 'Level ' + save.lvl; $('lv2').textContent = save.lvl;
+  $('xpfill').style.width = $('xpfill2').style.width = pct;
+  $('sAtk').textContent = fmt(attack()); $('sSpd').textContent = (1 / interval()).toFixed(2) + '/s';
+  $('sInt').textContent = fmt(intel()); $('sAgi').textContent = fmt(agi()); $('gv').textContent = fmt(save.gold);
+  drawItems(); drawSkills();
   for (const g of spots) if (g.zone) { const o = isOpen(g.zone); g.el.classList.toggle('open', o); g.glow.visible = o; }
 }
 
@@ -362,9 +574,10 @@ function strike(tg) {   // one basic attack
     if (s.cd) { if (now < mReady) continue; mReady = now + s.cd; }
     if (s.id === 'W') cutStacks.push(now + 4);
     if (s.id === 'E') overT = now + 4;
-    PROC[s.id](tg.x, tg.z);
-    const tier = SKILLS.indexOf(s);
-    later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, s.coef * atk * save.skills[s.id] * dmgUp, tier >= 3 ? 'huge' : 'big', s.name));
+    if (fxOn) PROC[s.id](tg.x, tg.z);
+    const tier = SKILLS.indexOf(s), d = s.coef * atk * save.skills[s.id] * dmgUp;
+    procUI(s, d);
+    later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, d, tier >= 3 ? 'huge' : 'big', s.name, SKC[s.id]));
   }
   stop = Math.max(stop, 0.02);
 }
@@ -392,9 +605,9 @@ function buildTown() {
   spot('shop', C.x - 5.5, C.z + 2, C.x - 5.5, C.z + 4.5, 3.6, 'Shop');
   put('town/stall-green', C.x + 5.5, C.z + 2, 2.4); put('dungeon/barrel', C.x + 7.4, C.z + 3.2, 1.4); put('dungeon/weapon-sword', C.x + 3.9, C.z + 3.6, 1.6, 0.8); put('dungeon/shield-round', C.x + 7.1, C.z + 1, 1.6, -0.4);
   spot('forge', C.x + 5.5, C.z + 2, C.x + 5.5, C.z + 4.5, 3.6, 'Forge');
-  ZONES.forEach((z, i) => {   // zone gates in an arc across the north; the boss arena to the south
-    const a = Math.PI * 1.15 + (i + 0.5) / ZONES.length * Math.PI * 0.7, gx = C.x + Math.cos(a) * 11, gz = C.z - 0.5 + Math.sin(a) * 10.5;
-    gate(gx, gz, `${z.name}<small>${z.req ? 'Level ' + z.req.lvl : 'Open'}</small>`, { zone: z, zi: i });
+  AREAS.forEach((area, i) => {   // one gate per area in an arc across the north; the boss arena to the south
+    const a = Math.PI * 1.15 + (i + 0.5) / AREAS.length * Math.PI * 0.7, gx = C.x + Math.cos(a) * 11, gz = C.z - 0.5 + Math.sin(a) * 10.5, z = ZONES.find(f => f.area === area);
+    gate(gx, gz, `${area}<small>${z.req ? 'Level ' + fmt(z.req.lvl) : 'Open'}</small>`, { zone: z, area });
   });
   gate(C.x, C.z + 12, 'Boss arena<small>Open</small>', { boss: true });
   for (let i = 0; i < 26; i++) { const a = R(0, 6.28), r = R(19, 26); put('town/tree-high-round', C.x + Math.cos(a) * r, C.z + Math.sin(a) * r, R(2.4, 3.4), R(0, 6)); }
@@ -415,12 +628,17 @@ function act(s) {
   if (s.kind === 'shop') return openShop();
   if (s.kind === 'forge') return openForge();
   if (s.boss) return openArena();
-  if (isOpen(s.zone)) return go(s.zi);
+  if (isOpen(s.zone)) return openArea(s.area);
   s.el.animate([{ transform: 'translate(-50%,-100%)' }, { transform: 'translate(-46%,-100%)' }, { transform: 'translate(-54%,-100%)' }, { transform: 'translate(-50%,-100%)' }], { duration: 300 });
-  say(`Locked: needs level ${s.zone.req.lvl}`);
+  say(`Locked: needs ${lockText(s.zone)}`);
 }
-const slotsHtml = (sel = -1) => `<div class="slots">${save.slots.map((s, n) => `<div data-slot="${n}" class="${n === sel ? 'sel' : ''}">${ITEMS[s.i].name}${s.p ? ' +' + s.p : ''}<br>${fmt(itemAtk(s))}</div>`).join('')}</div>`;
-function show(html) { pbody.innerHTML = html; panel.hidden = false; panel.scrollTop = 0; }
+function openArea(area) {   // the fields behind one gate, each with its own lock
+  show(`<h3>${area}</h3><p>Pick a field.</p>` + ZONES.map((z, i) => z.area !== area ? '' :
+    `<div class="row"><span>${z.name} <em>${fmt(z.hp)} HP · ${fmt(z.roll)} gold${z.xp ? ` · ${fmt(z.xp)} EXP` : ''}</em></span>${isOpen(z) ? `<button data-zone="${i}">Go</button>` : `<em>Needs ${lockText(z)}</em>`}</div>`).join(''));
+  pbody.querySelectorAll('[data-zone]').forEach(b => b.onclick = () => go(+b.dataset.zone));
+}
+const slotsHtml = (sel = -1) => `<div class="slots">${save.slots.map((s, n) => `<div data-slot="${n}" class="${n === sel ? 'sel' : ''} ${ITEMS[s.i].cost ? 'boss' : ''}">${ITEMS[s.i].name}${s.p ? ' +' + s.p : ''}<b>${fmt(itemAtk(s))}</b></div>`).join('')}</div>`;
+function show(html) { pbody.innerHTML = html; panel.hidden = false; pbody.scrollTop = 0; hideTip(); }
 function openShop() {
   const rows = ITEMS.slice(0, 3).map((it, i) => {
     const room = weakest(it.atk) >= 0, label = !room ? 'Equipped' : it.price ? fmt(it.price) + ' gold' : 'Free';
@@ -460,17 +678,21 @@ function enhance(n) {   // the original's walk-on pads: 1, 10 or 30 attempts in 
 }
 function openArena() {
   show(`<h3>Boss arena</h3><p>Pick a boss. It comes back after each kill until you leave.</p>` + BOSSES.map((B, i) =>
-    `<div class="row"><span>${B.name} <em>drops ${ITEMS[B.item].name} + ${ticketOf(i).name} ticket · ${Math.round(B.drop * 100)}%${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}</em></span><button data-boss="${i}">Fight</button></div>`).join(''));
+    `<div class="row"><span>${B.name} <em>drops ${ITEMS[B.item].name}${ticketOf(i) ? ` + ${ticketOf(i).name} ticket` : ''} · ${Math.round(B.drop * 100)}%${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}</em></span><button data-boss="${i}">Fight</button></div>`).join(''));
   pbody.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => { save.boss = +b.dataset.boss; go('boss'); });
 }
-function openHero() {
-  const sp = speed();
-  show(`<h3>Omniblade · Level ${save.lvl}</h3>
-    <div class="row"><span>Intelligence ${intel()}</span><em>+${intel()} attack</em></div>
-    <div class="row"><span>Agility ${agi()}</span><em>+${+((sp - 1) * 100).toFixed(1)}% attack speed</em></div>
-    <div class="row"><span>Attack ${fmt(attack())}</span><em>${(1 / interval()).toFixed(2)} hits a second</em></div>
-    <h4>Gear</h4>${slotsHtml()}
-    <h4>Skills: each rolls on every hit</h4>` + SKILLS.map(s => `<div class="row ${save.skills[s.id] ? '' : 'locked'}"><span>${s.id} · ${s.name}${save.skills[s.id] ? ' · level ' + save.skills[s.id] : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${save.skills[s.id] ? '' : `Ticket: ${BOSSES[SKILLS.indexOf(s)]?.name || (SKILLS.indexOf(s) <= 6 ? 'boss ' + (SKILLS.indexOf(s) + 1) : 'special boss')}`}</em></div>`).join(''));
+const ticketName = s => { const i = SKILLS.indexOf(s); return BOSSES[i]?.name || (i <= 6 ? 'boss ' + (i + 1) : 'a special boss'); };
+function openHero(t = 'hero') {
+  const tabs = `<div class="tabs">${['hero', 'gear', 'skills'].map(k => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
+  const body = t === 'gear' ? `${slotsHtml()}<p>Boss gear can be enhanced at the forge in town.</p>`
+    : t === 'skills' ? `<p>Each known skill rolls on every hit.</p>` + SKILLS.map(s => { const lv = save.skills[s.id]; return `<div class="row ${lv ? '' : 'locked'}"><svg viewBox="0 0 24 24" style="color:${lv ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}${lv ? ' · level ' + lv : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${lv ? '' : 'Ticket: ' + ticketName(s)}</em></div>`; }).join('')
+    : `<div class="row"><span>Attack</span><b>${fmt(attack())}</b></div>
+      <div class="row"><span>Intelligence <em>+1 attack each</em></span><b>${fmt(intel())}</b></div>
+      <div class="row"><span>Agility <em>+0.1% attack speed each</em></span><b>${fmt(agi())}</b></div>
+      <div class="row"><span>Attack speed</span><b>${(1 / interval()).toFixed(2)} hits/s</b></div>
+      <div class="row"><span>Gold</span><b>${fmt(save.gold)}</b></div>`;
+  show(`<h3>Omniblade · Level ${save.lvl}</h3>${tabs}${body}`);
+  pbody.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => openHero(b.dataset.tab));
 }
 function enter(dest) {
   for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null;
@@ -478,8 +700,7 @@ function enter(dest) {
   scene.fog.near = where === 'town' ? 60 : 30; scene.fog.far = where === 'town' ? 110 : 62;
   townGroup.visible = where === 'town'; fieldGroup.visible = where !== 'town';
   document.getElementById('tags').hidden = where !== 'town';
-  document.getElementById('bars').hidden = where === 'town';
-  document.getElementById('home').hidden = where === 'town';
+  $('aTown').disabled = where === 'town';
   document.getElementById('bossbar').hidden = where !== 'boss';
   document.getElementById('place').textContent = where === 'zone' ? zone.name : '';
   Object.assign(hero, { target: null, tx: null, spot: null });
@@ -497,10 +718,101 @@ function go(dest) {   // short fade between town, zones and the boss arena
   };
 }
 document.getElementById('pclose').onclick = () => panel.hidden = true;
-document.getElementById('home').onclick = () => go('town');
-document.getElementById('hud').onclick = () => panel.hidden ? openHero() : panel.hidden = true;
-const ahB = document.getElementById('ah');
-ahB.onclick = () => { autoHunt = !autoHunt; ahB.classList.toggle('on', autoHunt); };
+panel.onclick = e => { if (e.target === panel) panel.hidden = true; };
+
+// --- hero console (desktop) / top bar and skill row (phone); layout from tools/hud-style-clean.html
+const $ = id => document.getElementById(id);
+const SKC = { Q: '#e8eef8', W: '#6fe6ea', E: '#ffae66', R: '#8cc4ff', T: '#6fe6ea', F: '#c9a2ff', D: '#7fe08e', SQ: '#ffae66', SW: '#e8eef8', M: '#f2b84b', A: '#7fe08e', H: '#f2b84b' };
+const GLY = {   // our own line glyphs, one stroke weight
+  Q: '<path class="ln" d="M14.5 4H20v5.5L10 19.5 4.5 14zM7 16.5l-3 3M5 13l6 6"/>',
+  W: '<path class="ln" d="M4 4l16 16M20 4L4 20M4 4h4M4 4v4M20 4h-4M20 4v4"/>',
+  E: '<path class="ln" d="M13 2L5 13h6l-1 9 8-11h-6z"/>',
+  R: '<path class="ln" d="M3 19C8 8 14 5 21 4c-5 3-9 8-11 16"/>',
+  T: '<path class="ln" d="M12 3v12M6 5l6 10M18 5l-6 10M8 17h8M12 17v4"/>',
+  F: '<path class="ln" d="M12 2l6 10-6 10-6-10z"/><circle class="ln" cx="12" cy="12" r="2"/>',
+  D: '<path class="ln" d="M3 6h18M5 10h14M7 14h10M9 18h6"/>',
+  SQ: '<circle class="ln" cx="15" cy="15" r="5"/><path class="ln" d="M3 3l8 8M7 2l6 6M2 7l6 6"/>',
+  SW: '<path class="ln" d="M3 9c3-5 6-5 9 0s6 5 9 0M3 16c3-5 6-5 9 0s6 5 9 0"/>',
+  M: '<path class="ln" d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
+  A: '<path class="ln" d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"/>',
+  H: '<circle class="ln" cx="12" cy="8" r="4"/><path class="ln" d="M4 21c1-4.5 4-7 8-7s7 2.5 8 7"/>',
+};
+let fxOn = true;
+const cmd = $('cmd'), skB = {};
+function cbtn(id, letter = true) {
+  const b = document.createElement('button'); b.className = 'cb'; b.style.setProperty('--c', SKC[id]);
+  b.innerHTML = `<svg viewBox="0 0 24 24">${GLY[id]}</svg>${letter ? `<span class="hk">${id}</span>` : ''}<span class="pips"></span>`;
+  cmd.appendChild(b); return b;
+}
+for (const s of SKILLS) skB[s.id] = cbtn(s.id);
+const lockB = document.createElement('button'); lockB.className = 'cb lockchip'; cmd.appendChild(lockB);
+const autoB = cbtn('A', false), heroB = cbtn('H', false);
+autoB.classList.add('auto'); autoB.insertAdjacentHTML('beforeend', '<span class="lbl">Auto</span>'); heroB.dataset.h = 1;
+function drawSkills() {
+  let off = 0;
+  for (const s of SKILLS) { const lv = save.skills[s.id] || 0; skB[s.id].classList.toggle('locked', !lv); skB[s.id].querySelector('.pips').innerHTML = '<i></i>'.repeat(lv); if (!lv) off++; }
+  lockB.innerHTML = `<svg viewBox="0 0 24 24"><rect class="ln" x="5" y="11" width="14" height="10" rx="2"/><path class="ln" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>+${off}`; lockB.hidden = !off;
+}
+function drawItems() {
+  $('items').innerHTML = save.slots.map(s => { const it = ITEMS[s.i]; return `<button class="item ${it.cost ? 'boss' : ''}" title="${it.name}${s.p ? ' +' + s.p : ''} · ${fmt(itemAtk(s))} attack"><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg>${s.p ? `<small>+${s.p}</small>` : ''}</button>`; }).join('');
+}
+function drawBossHp() {
+  const p = Math.max(0, boss.hp / boss.max * 100);
+  $('hpfill').style.width = p + '%'; $('hpv').textContent = `${fmt(Math.max(0, boss.hp))} / ${fmt(boss.max)}`; $('hpp').textContent = p.toFixed(1) + '%';
+}
+function procUI(s, d) {   // the skill's button flashes; its damage rises above the console, stacked so two never share a line
+  const b = skB[s.id]; b.classList.remove('fire'); void b.offsetWidth; b.classList.add('fire');
+  const p = $('procs'), r = b.getBoundingClientRect(); if (!r.width) return;
+  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = fmt(d); n.style.setProperty('--c', SKC[s.id]);
+  n.style.left = Math.min(innerWidth - 44, Math.max(44, r.left + r.width / 2)) - p.getBoundingClientRect().left + 'px'; n.style.bottom = 6 + p.children.length % 3 * 24 + 'px';
+  p.appendChild(n); setTimeout(() => n.remove(), 900);
+}
+// tooltips: hover on desktop, long-press on touch
+const tip = $('tip'); let tipped = null, lp, held = false;
+function tipFor(b) {
+  if (b === autoB) return [`Auto hunt · ${autoHunt ? 'on' : 'off'}`, '', 'Your hero walks to the next monster by itself.'];
+  if (b === heroB) return ['Hero', '', 'Stats, gear and skills.'];
+  const s = SKILLS.find(s => skB[s.id] === b), lv = save.skills[s.id] || 0;
+  return [`${s.name}${lv ? ' · level ' + lv : ''}`, lv ? `${s.id === 'Q' ? 'Every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'} · ${fmt(s.coef)}× attack` : `Locked · ticket from ${ticketName(s)}`, s.note || ''];
+}
+function showTip(b) {
+  const [h, c, t] = tipFor(b); tip.querySelector('h3').textContent = h; tip.querySelector('.cost').textContent = c; tip.querySelector('p').textContent = t;
+  document.documentElement.style.setProperty('--conH', $('console').offsetHeight + 'px'); tip.hidden = false; tipped = b;
+}
+function hideTip() { tip.hidden = true; tipped = null; }
+for (const b of [...Object.values(skB), autoB, heroB]) {
+  b.addEventListener('pointerenter', e => e.pointerType === 'mouse' && showTip(b));
+  b.addEventListener('pointerleave', e => e.pointerType === 'mouse' && hideTip());
+  b.addEventListener('pointerdown', e => { held = false; if (e.pointerType !== 'mouse') lp = setTimeout(() => { held = true; showTip(b); }, 450); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(lp));
+}
+cmd.oncontextmenu = e => e.preventDefault();
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.cb')) hideTip(); if (!e.target.closest('#acts,#actsBtn')) $('acts').classList.remove('open'); });
+$('cmdw').onclick = e => { if (e.target.closest('.auto,[data-h]')) return; if (held) return held = false; openHero('skills'); };
+autoB.onclick = () => { autoHunt = !autoHunt; autoB.classList.toggle('on', autoHunt); autoB.querySelector('.lbl').textContent = autoHunt ? 'Auto' : 'Paused'; if (tipped === autoB) showTip(autoB); };
+autoB.querySelector('.lbl').textContent = 'Paused';
+heroB.onclick = () => openHero('hero');
+$('face').onclick = $('chip').onclick = () => openHero('hero');
+$('items').onclick = () => openHero('gear');
+$('aTown').onclick = () => go('town');
+$('aBoss').onclick = () => openArena();
+$('aFx').onclick = () => { fxOn = !fxOn; $('aFx').classList.toggle('on', fxOn); };
+$('actsBtn').onclick = () => $('acts').classList.toggle('open');
+fit();
+// portrait: one snapshot of the knight's face, used by the console and the phone's hero chip
+function portrait() {
+  const f = hero.face, bg = scene.background, fog = scene.fog, src = renderer.domElement;
+  hero.face = Math.PI / 2; place(hero); hero.mixer.update(0);
+  scene.background = new THREE.Color(0x1d232c); scene.fog = null; townGroup.visible = fieldGroup.visible = false;
+  let h = src.height * 0.9, w = h * 104 / 140; if (w > src.width * 0.9) { w = src.width * 0.9; h = w * 140 / 104; }
+  const pc = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(Math.atan(0.75 / 5)) * src.height / h) * 180 / Math.PI, src.width / src.height, 0.5, 50);
+  pc.position.set(hero.x, 1.25, hero.z + 5); pc.lookAt(hero.x, 1.05, hero.z);
+  renderer.render(scene, pc);
+  const c = document.createElement('canvas'); c.width = 208; c.height = 280;
+  c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 208, 280);
+  $('face').style.backgroundImage = $('pf').style.backgroundImage = `url(${c.toDataURL('image/jpeg', 0.85)})`;
+  scene.background = bg; scene.fog = fog; hero.face = f; place(hero);
+}
 
 // --- input: tap a building, gate or monster; otherwise walk there
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
@@ -543,7 +855,8 @@ function frame() {
     if (p >= 1) { scene.remove(f.obj); release(f.obj); if (f.obj.userData.particle) liveParticles--; fxList.splice(i, 1); }
   }
   intro = Math.min(1, intro + dt / 2.2); const swoop = 1 + 2.2 * Math.pow(1 - intro, 3);   // opening: camera swoops down to the knight
-  const base = Math.min(1.9, Math.max(1, 0.95 / camera.aspect)), zoom = (where === 'town' ? Math.min(camera.aspect < 1 ? 3.3 : 2.6, base * 1.9) : where === 'boss' ? base * 1.35 : base) * swoop;   // portrait phones, the town and the arena see more
+  const base = Math.min(1.9, Math.max(1, 0.95 / camera.aspect)); let zoom = (where === 'town' ? Math.min(camera.aspect < 1 ? 3.3 : 2.6, base * 1.9) : where === 'boss' ? base * 1.35 : base) * swoop;   // portrait phones, the town and the arena see more
+  zoom *= viewK;   // the console takes part of the screen; see as much as before
   const oz = where === 'town' ? (camera.aspect < 1 ? -4.5 : -2.5) : 0;   // in town, look a little north so the gates fit
   camera.position.set(hero.x + R(-shake, shake), 12.5 * zoom, hero.z + oz + 10 * zoom + R(-shake, shake));
   camera.lookAt(hero.x, 0, hero.z + oz);
@@ -586,7 +899,7 @@ function update(dt) {
     anim(m, 'idle'); place(m);   // field monsters stay where they spawn, like the original map
   }
   mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); return false; } return true; });
-  if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) spawnBoss(); document.getElementById('hpfill').style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
+  if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) spawnBoss(); drawBossHp(); }
   else if (zone && (respawnT -= dt) <= 0) { respawnT = 3; while (mobs.filter(m => !m.dead).length < MAX) spawn(); }
   if (h.spot && h.tx == null) { const s = h.spot; h.spot = null; act(s); }
   if (fresh && zone && !kills && (hintRing -= dt) <= 0) {   // first-time hint: a ring under the nearest monster until the first kill
@@ -607,7 +920,7 @@ function update(dt) {
   buildTown(); window.spots = spots;   // for console testing
   hero = makeUnit('hero', 1.7);
   Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null });
-  anim(hero, 'idle'); place(hero);
+  anim(hero, 'idle'); place(hero); portrait();
   enter('town'); drawLevel();
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 800);
   document.getElementById('title').animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 3200, delay: 300, fill: 'both' });
