@@ -78,8 +78,8 @@ const ZONES = [
   ['Old Temple 1x', 'slime', null, 100, 1, 1, 22, null],
   ['Old Temple 5x', 'slime', 0xd8f0ff, 500, 5, 5, 30, null],
   ['Old Temple 20x', 'slime', 0xfff0b0, 2000, 20, 20, 40, null],
-  ['Iron Quarry 1x', 'orc', 0xffffff, 5000, 0, 40, 50, { lvl: 10 }],
-  ['Iron Quarry 5x', 'orc', 0xb8c0d0, 25000, 0, 200, 250, { lvl: 10 }],
+  ['Iron Quarry 1x', 'snake', null, 5000, 0, 40, 50, { lvl: 10 }],
+  ['Iron Quarry 5x', 'snake', 0xffd8c0, 25000, 0, 200, 250, { lvl: 10 }],
 ].map(([name, mob, tint, hp, sure, roll, xp, req]) => ({ name, mob, tint, hp, sure, roll, xp, req }));
 // Bosses 1-3 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
 const BOSSES = [
@@ -207,13 +207,13 @@ const later = (sec, fn) => setTimeout(fn, sec * 1000);
 
 // --- models
 const loader = new GLTFLoader(), models = {};
-const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire', slime: 'bosses/slime', slimeKing: 'bosses/slime-king' };
+const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire', slime: 'bosses/slime', slimeKing: 'bosses/slime-king', snake: 'bosses/snake' };
 const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
 const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/wall-doorway-round', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
 
 const toonRamp = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
 toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
-const TOON = new Set(['slime', 'slimeKing']);   // our Blender models (tools/blender/) get cel shading
+const TOON = new Set(['slime', 'slimeKing', 'snake']);   // our Blender models (tools/blender/) get cel shading
 function makeUnit(key, height, tint) {
   const src = models[key], obj = cloneSkinned(src.scene), mats = [];
   obj.traverse(o => {
@@ -251,7 +251,7 @@ function removeUnit(u) { scene.remove(u.root); for (const m of u.mats) m.dispose
 let hero, mobs = [];
 function spawn(lo = 10, hi = 99) {
   let x, z, d; do { x = R(2, W - 2); z = R(2, H - 2); d = Math.hypot(x - hero.x, z - hero.z); } while (d < lo || d > hi);
-  const m = makeUnit(zone.mob, zone.mob === 'orc' ? 1.6 : zone.mob === 'slime' ? 0.9 + 0.2 * ZONES.indexOf(zone) : 1.35, zone.tint);
+  const m = makeUnit(zone.mob, zone.mob === 'snake' ? 1.3 + 0.25 * (ZONES.indexOf(zone) - 3) : zone.mob === 'slime' ? 0.9 + 0.2 * ZONES.indexOf(zone) : 1.35, zone.tint);
   Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
