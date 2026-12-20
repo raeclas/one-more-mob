@@ -97,24 +97,25 @@ const ODDS = p => p < 3 ? 1 : p < 7 ? 0.3 : p < 10 ? 0.12 : p < 15 ? 0.018 : 0.0
 const tri = n => n * (n + 1) / 2;
 const itemAtk = s => ITEMS[s.i].atk * (1 + 0.02182 * (tri(Math.min(s.p, 20)) + 8 * tri(Math.max(0, s.p - 10))));
 // Omniblade (the map's Sword God): every skill is a passive that rolls on each basic hit. Damage = skill level x attack x coefficient.
-// The original teaches skills through boss tickets; here they unlock by level (starting value) until tickets exist.
+// A new hero knows only Q. Boss n's ticket (comes with its main drop) teaches the next slot: boss 1 W, boss 2 E, boss 3 R...
+// The first ticket learns the skill at level 1; each later copy has a 5% chance to raise it, up to level 7.
 const SKILLS = [
-  { id: 'Q', name: 'Light Sword Mastery', lvl: 1, chance: 1, coef: 1 },
-  { id: 'W', name: 'Iron Cutter', lvl: 5, chance: 0.03, coef: 500, note: 'all damage +1% for 4s, stacking' },
-  { id: 'E', name: 'Overdrive', lvl: 10, chance: 0.02, coef: 150, note: 'basic hits x2 for 4s' },
-  { id: 'R', name: 'Draw Slash', lvl: 20, chance: 0.03, coef: 4000 },
-  { id: 'T', name: 'Phantom Sword Dance', lvl: 30, chance: 0.02, coef: 12000 },
-  { id: 'F', name: 'Mind Blade', lvl: 45, chance: 0.02, coef: 16000 },
-  { id: 'D', name: 'Storm Form', lvl: 60, chance: 0.012, coef: 42000 },
-  { id: 'SQ', name: 'Meteor Fall', lvl: 80, chance: 0.005, coef: 2e5 },
-  { id: 'SW', name: 'Formless Cut', lvl: 100, chance: 0.005, coef: 3.2e5 },
-  { id: 'M', name: 'Heavenly Emperor Flash', lvl: 120, chance: 0.05, coef: 1.1e7, cd: 300 },
+  { id: 'Q', name: 'Light Sword Mastery', chance: 1, coef: 1 },
+  { id: 'W', name: 'Iron Cutter', chance: 0.03, coef: 500, note: 'all damage +1% for 4s, stacking' },
+  { id: 'E', name: 'Overdrive', chance: 0.02, coef: 150, note: 'basic hits x2 for 4s' },
+  { id: 'R', name: 'Draw Slash', chance: 0.03, coef: 4000 },
+  { id: 'T', name: 'Phantom Sword Dance', chance: 0.02, coef: 12000 },
+  { id: 'F', name: 'Mind Blade', chance: 0.02, coef: 16000 },
+  { id: 'D', name: 'Storm Form', chance: 0.012, coef: 42000 },
+  { id: 'SQ', name: 'Meteor Fall', chance: 0.005, coef: 2e5 },
+  { id: 'SW', name: 'Formless Cut', chance: 0.005, coef: 3.2e5 },
+  { id: 'M', name: 'Heavenly Emperor Flash', chance: 0.05, coef: 1.1e7, cd: 300 },
 ];
 
 // --- save
 const params = new URLSearchParams(location.search), KEY = 'omm3d2';
 if (params.has('new')) localStorage.removeItem(KEY);
-const save = Object.assign({ lvl: 1, xp: 0, gold: 0, slots: Array.from({ length: 6 }, () => ({ i: 0, p: 0 })), used: [], streak: [0, 0, 0], boss: 0 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = Object.assign({ lvl: 1, xp: 0, gold: 0, slots: Array.from({ length: 6 }, () => ({ i: 0, p: 0 })), used: [], streak: [0, 0, 0], boss: 0, skills: { Q: 1 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const fresh = !save.used.length;
 const store = () => localStorage.setItem(KEY, JSON.stringify(save));
 addEventListener('pagehide', store); document.addEventListener('visibilitychange', () => document.hidden && store());
@@ -124,7 +125,14 @@ const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
 const attack = () => 10 + intel() + save.slots.reduce((t, s) => t + itemAtk(s), 0);
 const speed = () => 1 + Math.min(4, agi() * 0.001);
 const interval = () => 0.5 / speed();   // the hero's base attack cooldown is 0.5 s
-const known = () => SKILLS.filter(s => save.lvl >= s.lvl);
+const known = () => SKILLS.filter(s => save.skills[s.id]);
+const ticketOf = b => SKILLS[b + 1];
+function ticket(b) {   // returns what the ticket did, for the drop banner
+  const s = ticketOf(b), lv = save.skills[s.id] || 0;
+  if (!lv) { save.skills[s.id] = 1; return `New skill: ${s.name}!`; }
+  if (lv < 7 && Math.random() < 0.05) { save.skills[s.id] = lv + 1; return `${s.name} rose to level ${lv + 1}!`; }
+  return lv >= 7 ? `${s.name} is at level 7, its top` : `${s.name} ticket: no rise this time`;
+}
 const isOpen = z => !z.req || save.lvl >= z.req.lvl;
 let autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
 let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutStacks = [], mReady = 0;
@@ -275,10 +283,10 @@ function bossDown() {
   const B = BOSSES[save.boss], b = boss; bossT = 2.5;
   juice(0.3, 0.9, 400); levelBeam(b.x, b.z); burst('spark_06', b.x, 3, b.z, 60, 0xffb040, 9, 1.2, 1.2);
   if (Math.random() < B.drop) {
-    save.streak[save.boss] = 0;
+    save.streak[save.boss] = 0; const tk = ticket(save.boss);
     const it = ITEMS[B.item], slot = weakest(it.atk);
-    if (slot >= 0) { save.slots[slot] = { i: B.item, p: 0 }; banner(`${it.name}!`, `Equipped, +${fmt(it.atk)} attack. Enhance it at the forge.`); }
-    else banner(`${it.name}!`, 'Your slots already hold better gear.');
+    if (slot >= 0) { save.slots[slot] = { i: B.item, p: 0 }; banner(`${it.name}!`, `Equipped, +${fmt(it.atk)} attack · ${tk}`); }
+    else banner(`${it.name}!`, `Your slots hold better gear · ${tk}`);
     burst('star_06', b.x, 3, b.z, 50, 0xfff0a0, 7, 1, 1.6); flash(600, 0.6);
   } else { save.streak[save.boss]++; num(b.x, 7.5, b.z, `No drop · streak ${save.streak[save.boss]}`, 'gold', 1.6); }
   store(); drawLevel();
@@ -301,8 +309,7 @@ function banner(big, small) {
   b.animate([{ opacity: 0, transform: 'translate(-50%,-30%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translate(-50%,-60%)' }], { duration: 2600, easing: 'ease-out' });
 }
 function levelUp() {
-  const s = SKILLS.find(k => k.lvl === save.lvl);
-  banner(`Level ${save.lvl}`, s ? `New skill: ${s.name}` : '');
+  banner(`Level ${save.lvl}`);
   levelBeam(hero.x, hero.z); shake = Math.max(shake, 0.3); store();
 }
 function drawLevel() {
@@ -336,7 +343,7 @@ function strike(tg) {   // one basic attack
   cutStacks = cutStacks.filter(t => t > now);
   const atk = attack(), dmgUp = 1 + 0.01 * cutStacks.length;
   burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 4, 0xfff0c0, 4, 0.45, 0.3);
-  hurt(tg, atk * 2 * (overT > now ? 2 : 1) * dmgUp * R(0.95, 1.05));   // the hit plus Light Sword Mastery (1x attack)
+  hurt(tg, atk * (1 + save.skills.Q) * (overT > now ? 2 : 1) * dmgUp * R(0.95, 1.05));   // the hit plus Light Sword Mastery (1x attack)
   for (const s of known()) {
     if (s.id === 'Q' || Math.random() >= s.chance) continue;
     if (s.cd) { if (now < mReady) continue; mReady = now + s.cd; }
@@ -344,7 +351,7 @@ function strike(tg) {   // one basic attack
     if (s.id === 'E') overT = now + 4;
     PROC[s.id](tg.x, tg.z);
     const tier = SKILLS.indexOf(s);
-    later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, s.coef * atk * dmgUp, tier >= 3 ? 'huge' : 'big', s.name));
+    later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, s.coef * atk * save.skills[s.id] * dmgUp, tier >= 3 ? 'huge' : 'big', s.name));
   }
   stop = Math.max(stop, 0.02);
 }
@@ -440,7 +447,7 @@ function enhance(n) {   // the original's walk-on pads: 1, 10 or 30 attempts in 
 }
 function openArena() {
   show(`<h3>Boss arena</h3><p>Pick a boss. It comes back after each kill until you leave.</p>` + BOSSES.map((B, i) =>
-    `<div class="row"><span>${B.name} <em>drops ${ITEMS[B.item].name} · ${Math.round(B.drop * 100)}%${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}</em></span><button data-boss="${i}">Fight</button></div>`).join(''));
+    `<div class="row"><span>${B.name} <em>drops ${ITEMS[B.item].name} + ${ticketOf(i).name} ticket · ${Math.round(B.drop * 100)}%${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}</em></span><button data-boss="${i}">Fight</button></div>`).join(''));
   pbody.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => { save.boss = +b.dataset.boss; go('boss'); });
 }
 function openHero() {
@@ -450,7 +457,7 @@ function openHero() {
     <div class="row"><span>Agility ${agi()}</span><em>+${+((sp - 1) * 100).toFixed(1)}% attack speed</em></div>
     <div class="row"><span>Attack ${fmt(attack())}</span><em>${(1 / interval()).toFixed(2)} hits a second</em></div>
     <h4>Gear</h4>${slotsHtml()}
-    <h4>Skills: each rolls on every hit</h4>` + SKILLS.map(s => `<div class="row ${save.lvl >= s.lvl ? '' : 'locked'}"><span>${s.id} · ${s.name}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${save.lvl >= s.lvl ? '' : 'Level ' + s.lvl}</em></div>`).join(''));
+    <h4>Skills: each rolls on every hit</h4>` + SKILLS.map(s => `<div class="row ${save.skills[s.id] ? '' : 'locked'}"><span>${s.id} · ${s.name}${save.skills[s.id] ? ' · level ' + save.skills[s.id] : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${save.skills[s.id] ? '' : `Ticket: ${BOSSES[SKILLS.indexOf(s) - 1]?.name || 'boss ' + SKILLS.indexOf(s)}`}</em></div>`).join(''));
 }
 function enter(dest) {
   for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null;
