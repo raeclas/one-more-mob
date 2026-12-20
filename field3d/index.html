@@ -97,7 +97,8 @@ const ODDS = p => p < 3 ? 1 : p < 7 ? 0.3 : p < 10 ? 0.12 : p < 15 ? 0.018 : 0.0
 const tri = n => n * (n + 1) / 2;
 const itemAtk = s => ITEMS[s.i].atk * (1 + 0.02182 * (tri(Math.min(s.p, 20)) + 8 * tri(Math.max(0, s.p - 10))));
 // Omniblade (the map's Sword God): every skill is a passive that rolls on each basic hit. Damage = skill level x attack x coefficient.
-// A new hero knows only Q. Boss n's ticket (comes with its main drop) teaches the next slot: boss 1 W, boss 2 E, boss 3 R...
+// A new hero knows only Q. Boss n's ticket (comes with its main drop) is for slot n: boss 1 Q (a raise only), boss 2 W, boss 3 E,
+// boss 4 R, 5 T, 6 F, 7-9 D. SQ, SW and M come from special bosses (not built).
 // The first ticket learns the skill at level 1; each later copy has a 5% chance to raise it, up to level 7.
 const SKILLS = [
   { id: 'Q', name: 'Light Sword Mastery', chance: 1, coef: 1 },
@@ -126,7 +127,7 @@ const attack = () => 10 + intel() + save.slots.reduce((t, s) => t + itemAtk(s), 
 const speed = () => 1 + Math.min(4, agi() * 0.001);
 const interval = () => 0.5 / speed();   // the hero's base attack cooldown is 0.5 s
 const known = () => SKILLS.filter(s => save.skills[s.id]);
-const ticketOf = b => SKILLS[b + 1];
+const ticketOf = b => SKILLS[Math.min(b, 6)];
 function ticket(b) {   // returns what the ticket did, for the drop banner
   const s = ticketOf(b), lv = save.skills[s.id] || 0;
   if (!lv) { save.skills[s.id] = 1; return `New skill: ${s.name}!`; }
@@ -457,7 +458,7 @@ function openHero() {
     <div class="row"><span>Agility ${agi()}</span><em>+${+((sp - 1) * 100).toFixed(1)}% attack speed</em></div>
     <div class="row"><span>Attack ${fmt(attack())}</span><em>${(1 / interval()).toFixed(2)} hits a second</em></div>
     <h4>Gear</h4>${slotsHtml()}
-    <h4>Skills: each rolls on every hit</h4>` + SKILLS.map(s => `<div class="row ${save.skills[s.id] ? '' : 'locked'}"><span>${s.id} · ${s.name}${save.skills[s.id] ? ' · level ' + save.skills[s.id] : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${save.skills[s.id] ? '' : `Ticket: ${BOSSES[SKILLS.indexOf(s) - 1]?.name || 'boss ' + SKILLS.indexOf(s)}`}</em></div>`).join(''));
+    <h4>Skills: each rolls on every hit</h4>` + SKILLS.map(s => `<div class="row ${save.skills[s.id] ? '' : 'locked'}"><span>${s.id} · ${s.name}${save.skills[s.id] ? ' · level ' + save.skills[s.id] : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${save.skills[s.id] ? '' : `Ticket: ${BOSSES[SKILLS.indexOf(s)]?.name || (SKILLS.indexOf(s) <= 6 ? 'boss ' + (SKILLS.indexOf(s) + 1) : 'special boss')}`}</em></div>`).join(''));
 }
 function enter(dest) {
   for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null;
