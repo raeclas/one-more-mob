@@ -83,14 +83,14 @@ const ZONES = [
 ].map(([name, mob, tint, hp, sure, roll, xp, req]) => ({ name, mob, tint, hp, sure, roll, xp, req }));
 // Bosses 1-3 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
 const BOSSES = [
-  { name: 'Hellmaw', mob: 'orc', tint: 0xff7050, hp: 2.5e7, drop: 0.04, item: 3 },
+  { name: 'Slime King', mob: 'slime', tint: null, hp: 2.5e7, drop: 0.04, item: 3, h: 4.2, r: 2.6 },   // our own model, made in Blender (tools/blender/slime_king.py)
   { name: 'The Glutton', mob: 'zombie', tint: 0xb0ff90, hp: 1.8e9, drop: 0.03, item: 4 },
   { name: 'Pale Saint', mob: 'vampire', tint: 0xfff0c0, hp: 3.7e10, drop: 0.02, item: 5 },
 ];
 // Beginner shop (1 / 30 / 100 attack, first one free) and one weapon per boss (tiers 6-8: 450 x1.52 per tier).
 const ITEMS = [
   { name: 'Training Sword', atk: 1, price: 0 }, { name: 'Iron Sword', atk: 30, price: 500 }, { name: 'Knight Blade', atk: 100, price: 5000 },
-  { name: 'Hellmaw Fang', atk: 450, cost: 2e4 }, { name: "Glutton's Cleaver", atk: 684, cost: 9e4 }, { name: "Saint's Edge", atk: 1040, cost: 3e5 },
+  { name: 'Royal Jelly Blade', atk: 450, cost: 2e4 }, { name: "Glutton's Cleaver", atk: 684, cost: 9e4 }, { name: "Saint's Edge", atk: 1040, cost: 3e5 },
 ];
 // Enhancing: +0..+20, a failure costs only the gold. +10 is about x2.2 base, +20 about x15.4 base.
 const ODDS = p => p < 3 ? 1 : p < 7 ? 0.3 : p < 10 ? 0.12 : p < 15 ? 0.018 : 0.0045;
@@ -207,7 +207,7 @@ const later = (sec, fn) => setTimeout(fn, sec * 1000);
 
 // --- models
 const loader = new GLTFLoader(), models = {};
-const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire' };
+const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire', slime: 'bosses/slime-king' };
 const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
 const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/wall-doorway-round', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
 
@@ -246,8 +246,8 @@ function spawn(lo = 10, hi = 99) {
 }
 function spawnBoss() {
   for (const m of mobs) removeUnit(m); mobs = [];
-  const B = BOSSES[save.boss], b = makeUnit(B.mob, 5.5, B.tint);
-  boss = Object.assign(b, { x: C.x, z: C.z - 7, face: Math.PI / 2, hp: B.hp, max: B.hp, r: 1.8, t: 0, born: 1, still: true });
+  const B = BOSSES[save.boss], b = makeUnit(B.mob, B.h || 5.5, B.tint);
+  boss = Object.assign(b, { x: C.x, z: C.z - 5.5, face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true });
   place(boss); anim(boss, 'idle'); mobs.push(boss);
   document.getElementById('bossname').textContent = B.name;
 }
