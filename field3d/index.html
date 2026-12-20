@@ -8,115 +8,126 @@
 html,body{margin:0;height:100%;background:#10140c;overflow:hidden;font-family:"Zen Kaku Gothic New",system-ui,sans-serif;color:#f3ead8;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block}
 [hidden]{display:none!important}
-#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;font-weight:900;font-size:15px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;font-weight:900;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.85);cursor:pointer}
 #xpbox{width:min(180px,40vw);height:6px;margin-top:4px;border:1px solid #e2c47a;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden}
 #xpfill{height:100%;width:0;background:#ffd24a;transition:width .2s}
+#stats{font-size:13px;margin-top:4px;opacity:.9}
 #fps{opacity:.6;font-size:12px;margin-top:4px}
-#title{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(34px,9vw,64px);letter-spacing:.04em;color:#f3ead8;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
+#place{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-weight:900;font-size:15px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
+#title{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(34px,9vw,64px);letter-spacing:.04em;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
 #banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;font-weight:900;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none;white-space:nowrap}
 #banner b{display:block;font-size:40px;color:#ffd24a}#banner span{font-size:17px}
-#hint{position:fixed;left:10px;top:calc(78px + env(safe-area-inset-top));font-weight:900;font-size:17px;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:none;transition:opacity .6s;white-space:nowrap}
-button.new::after,button.pop::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#ffd24a}
-@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-button.pop{animation:pop .45s ease-out}
+#hint{position:fixed;left:10px;top:calc(84px + env(safe-area-inset-top));font-weight:900;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.85);pointer-events:none;transition:opacity .6s;max-width:70vw}
 #pick{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;display:flex;gap:6px}
-#bars{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;gap:6px;padding:0 8px}
-#bar,#bar2{display:flex;justify-content:center;gap:8px}
-#bar2{gap:5px;overflow-x:auto;justify-content:safe center;scrollbar-width:none;touch-action:pan-x}
-#bar2 button{font-size:12px;padding:6px 8px;min-width:54px;flex:none;border-color:#9ab8e8}
-button{font:inherit;font-weight:900;font-size:14px;border:2px solid #e2c47a;background:rgba(14,16,10,.85);color:#f3ead8;padding:10px 12px;position:relative;overflow:hidden;cursor:pointer;border-radius:6px;touch-action:manipulation}
+#bars{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:8px}
+button{font:inherit;font-weight:900;font-size:14px;border:2px solid #e2c47a;background:rgba(14,16,10,.85);color:#f3ead8;padding:10px 12px;position:relative;cursor:pointer;border-radius:6px;touch-action:manipulation}
 button.on{background:#e2c47a;color:#14110a}
-button .cd{position:absolute;left:0;top:0;bottom:0;background:rgba(243,234,216,.3);pointer-events:none}
-.skill{min-width:64px;min-height:48px}
-#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.num{position:absolute;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);transform:translate(-50%,-50%);white-space:nowrap;font-size:14px}
-.num.big{color:#ffe9a8;font-size:19px}.num.huge{color:#ffb347;font-size:28px}
-#combo{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);font-weight:900;font-size:46px;color:#ffd24a;text-shadow:0 2px 4px rgba(0,0,0,.7);opacity:0;pointer-events:none}
-#flash{position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none}
-#bossbar{position:fixed;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,80vw);text-align:center;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);font-weight:900}
-#hpbox{height:14px;margin-top:4px;border:2px solid #e2c47a;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden}
-#hpfill{height:100%;background:#b8321f;width:100%}
-#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#10140c;transition:opacity .8s}
-#stats{font-size:13px;margin-top:4px;opacity:.9}
-#place{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-weight:900;font-size:15px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
-#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+button:disabled{opacity:.45;cursor:default}
+#fx,#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.num{position:absolute;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);transform:translate(-50%,-50%);white-space:nowrap;font-size:14px;text-align:center}
+.num.big{color:#ffe9a8;font-size:20px}.num.huge{color:#ffb347;font-size:30px}.num.gold{color:#ffd24a;font-size:16px}
+.num i{display:block;font-style:normal;font-size:12px;color:#f3ead8}
 .tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font-weight:900;font-size:15px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9)}
 .tag small{display:block;font-size:12px;color:#ffb0a0}.tag.open small{color:#bfe8a0}
+#flash{position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none}
 #fade{position:fixed;inset:0;background:#10140c;opacity:0;pointer-events:none}
-#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:78vh;overflow:auto;background:rgba(20,18,12,.96);border:2px solid #e2c47a;border-radius:8px;padding:14px 16px 12px;box-sizing:border-box}
-#panel h3{margin:0 0 6px;font-size:20px}#panel p{margin:6px 0;font-size:13px;opacity:.85;line-height:1.4}
+#bossbar{position:fixed;top:calc(40px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,62vw);text-align:center;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);font-weight:900}
+#hpbox{height:14px;margin-top:4px;border:2px solid #e2c47a;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden}
+#hpfill{height:100%;background:#b8321f;width:100%}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,94vw);max-height:80vh;overflow:auto;background:rgba(20,18,12,.96);border:2px solid #e2c47a;border-radius:8px;padding:14px 16px 12px;box-sizing:border-box;touch-action:pan-y}
+#panel h3{margin:0 0 6px;font-size:20px}#panel h4{margin:12px 0 4px;font-size:14px;opacity:.8}#panel p{margin:6px 0;font-size:13px;opacity:.85;line-height:1.4}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0 10px}
 .slots div{border:1px solid #6b5d3a;border-radius:5px;padding:5px;font-size:11px;text-align:center}
+.slots div.sel{border-color:#ffd24a;background:rgba(255,210,74,.12)}
 .row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #3a3424;font-size:14px}.row span{flex:1}.row em{font-style:normal;opacity:.7;font-size:12px}
-.row button{padding:7px 10px;font-size:13px;min-width:78px}button:disabled{opacity:.45;cursor:default}
+.row button{padding:7px 10px;font-size:13px;min-width:64px}
+.row.locked{opacity:.45}
 table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table.odds td{padding:3px 4px;border-top:1px solid #3a3424}table.odds td+td{text-align:right}
 #pclose{display:block;margin:10px 0 0 auto}
-@media (max-width:600px){.skill{min-width:58px;min-height:56px}button{font-size:13px;padding:9px 10px}}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#10140c;transition:opacity .8s}
+@media (max-width:600px){button{font-size:13px;padding:9px 10px}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
-<div id="fx"></div><div id="combo"></div><div id="flash"></div>
-<div id="tags"></div>
-<div id="hud"><span id="lvl">Level 1</span><div id="xpbox"><div id="xpfill"></div></div><div id="stats"></div><div id="fps"></div></div><div id="place"></div>
-<div id="pick"><button id="next" hidden>Next boss</button><button id="home" hidden>Town</button></div>
+<div id="fx"></div><div id="tags"></div><div id="flash"></div>
+<div id="hud"><span id="lvl">Level 1</span><div id="xpbox"><div id="xpfill"></div></div><div id="stats"></div><div id="fps"></div></div>
+<div id="place"></div>
+<div id="pick"><button id="home" hidden>Town</button></div>
 <div id="title">One More Mob</div><div id="banner"></div><div id="hint" style="opacity:0"></div>
 <div id="bossbar" hidden><div id="bossname"></div><div id="hpbox"><div id="hpfill"></div></div></div>
-<div id="bars"><div id="bar2"></div><div id="bar">
-  <button class="skill" data-k="q" hidden>Sweep<span class="cd"></span></button>
-  <button class="skill" data-k="w" hidden>Burst<span class="cd"></span></button>
-  <button class="skill" data-k="e" hidden>Stroke<span class="cd"></span></button>
-  <button id="ah" hidden>Auto<br>hunt</button>
-  <button id="as" hidden>Auto<br>skill</button>
-</div></div>
+<div id="bars" hidden><button id="ah">Auto hunt</button></div>
 <div id="panel" hidden><div id="pbody"></div><button id="pclose">Close</button></div>
 <div id="fade"></div>
 <div id="load">Loading…</div>
 <script type="module">
-// One More Mob in 3D: start in town, gear up at the shop, pick a gate (EXPERIENCE.md, "start in the hub"). All numbers are starting values.
+// One More Mob in 3D. Start in town, gear up, pick a gate. Hero, fields and bosses follow the original map's
+// numbers (REFERENCE-MAP.md, HEROES-REFERENCE.md); values marked "starting value" are ours.
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';
-import { makeTextures, makeSkills } from './effects.js';
+import { makeTextures } from './effects.js';
 
 const PHONE = matchMedia('(pointer: coarse)').matches;
 const W = 56, H = 42, MAX = PHONE ? 60 : 90, C = { x: W / 2, z: H / 2 };
 const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const sk = { q: { cd: 3, t: 0, locked: true }, w: { cd: 6, t: 0, locked: true }, e: { cd: 14, t: 0, locked: true } };
-// Boss ladder: Kenney monsters scaled up and tinted. HP grows 3x a step and regenerates 3% a second.
-const BOSSES = [['Orc Chief', 'orc', 0xffffff], ['Grave Keeper', 'zombie', 0xb8ffb0], ['Bone King', 'skeleton', 0xfff0c0], ['Night Lord', 'vampire', 0xff9090], ['Pale Wraith', 'ghost', 0xa0c8ff], ['Blood Orc', 'orc', 0xff6050]];
-const bossHp = n => 5e4 * Math.pow(3, n), REGEN = 0.03;
-// Hunting zones. Each area has three steps (HP x5, then x4), like the original's 1x / 5x / 20x. req is the gate's entry rule.
+const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
+
+// --- the original map's rules
+// Fields 1-5: HP x5 / x4 / x2.5 / x5; gold is a 20% roll (fields 1-3 also pay it for sure); a 15% Money Bag pays 60x the roll.
 const ZONES = [
-  ['Meadow 1x', 'zombie', 0xffffff, 40, 1, 1, null],
-  ['Meadow 5x', 'zombie', 0xc8ffb8, 200, 5, 3, { lvl: 5 }],
-  ['Meadow 20x', 'zombie', 0x98ff98, 800, 20, 8, { lvl: 10 }],
-  ['Bone Hollow 1x', 'skeleton', 0xffffff, 4e3, 40, 20, { lvl: 15 }],
-  ['Bone Hollow 5x', 'skeleton', 0xfff0c0, 2e4, 200, 50, { lvl: 20 }],
-  ['Bone Hollow 20x', 'skeleton', 0xffd890, 8e4, 800, 120, { lvl: 30 }],
-  ['Orc Ridge 1x', 'orc', 0xffffff, 4e5, 1500, 300, { atk: 300 }],
-  ['Orc Ridge 5x', 'orc', 0xff9a80, 2e6, 7500, 700, { atk: 1000 }],
-  ['Night Moor 1x', 'ghost', 0xa0c8ff, 1e7, 3e4, 2000, { atk: 5000 }],
-].map(([name, mob, tint, hp, gold, xp, req]) => ({ name, mob, tint, hp, gold, xp, req }));
-// Beginner shop: the first item is free, the next two cost gold. Up to 6 of each, one per slot.
-const ITEMS = [{ name: 'Training Sword', atk: 1, price: 0 }, { name: 'Iron Sword', atk: 30, price: 500 }, { name: 'Knight Blade', atk: 100, price: 5000 }];
-let autoHunt = false, autoSkill = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
-let fxNext = 0, where = 'town', zone = null, bossIdx = 0, boss = null, bossT = 0;
-// Progress: level, xp toward the next level, saved between visits. ?new starts over.
-const params = new URLSearchParams(location.search);
-if (params.has('new')) localStorage.removeItem('omm3d');
-const save = Object.assign({ lvl: 1, xp: 0, gold: 0, slots: [0, 0, 0, 0, 0, 0], used: [] }, JSON.parse(localStorage.getItem('omm3d') || '{}'));
-const fresh = save.lvl === 1 && !save.xp && !save.used.length;   // first visit: show the hints
-const store = () => localStorage.setItem('omm3d', JSON.stringify(save));
+  ['Old Temple 1x', 'zombie', 0xffffff, 100, 1, 1, 22, null],
+  ['Old Temple 5x', 'zombie', 0xc8ffb8, 500, 5, 5, 30, null],
+  ['Old Temple 20x', 'zombie', 0x98ff98, 2000, 20, 20, 40, null],
+  ['Iron Quarry 1x', 'orc', 0xffffff, 5000, 0, 40, 50, { lvl: 10 }],
+  ['Iron Quarry 5x', 'orc', 0xb8c0d0, 25000, 0, 200, 250, { lvl: 10 }],
+].map(([name, mob, tint, hp, sure, roll, xp, req]) => ({ name, mob, tint, hp, sure, roll, xp, req }));
+// Bosses 1-3 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
+const BOSSES = [
+  { name: 'Hellmaw', mob: 'orc', tint: 0xff7050, hp: 2.5e7, drop: 0.04, item: 3 },
+  { name: 'The Glutton', mob: 'zombie', tint: 0xb0ff90, hp: 1.8e9, drop: 0.03, item: 4 },
+  { name: 'Pale Saint', mob: 'vampire', tint: 0xfff0c0, hp: 3.7e10, drop: 0.02, item: 5 },
+];
+// Beginner shop (1 / 30 / 100 attack, first one free) and one weapon per boss (tiers 6-8: 450 x1.52 per tier).
+const ITEMS = [
+  { name: 'Training Sword', atk: 1, price: 0 }, { name: 'Iron Sword', atk: 30, price: 500 }, { name: 'Knight Blade', atk: 100, price: 5000 },
+  { name: 'Hellmaw Fang', atk: 450, cost: 2e4 }, { name: "Glutton's Cleaver", atk: 684, cost: 9e4 }, { name: "Saint's Edge", atk: 1040, cost: 3e5 },
+];
+// Enhancing: +0..+20, a failure costs only the gold. +10 is about x2.2 base, +20 about x15.4 base.
+const ODDS = p => p < 3 ? 1 : p < 7 ? 0.3 : p < 10 ? 0.12 : p < 15 ? 0.018 : 0.0045;
+const tri = n => n * (n + 1) / 2;
+const itemAtk = s => ITEMS[s.i].atk * (1 + 0.02182 * (tri(Math.min(s.p, 20)) + 8 * tri(Math.max(0, s.p - 10))));
+// Omniblade (the map's Sword God): every skill is a passive that rolls on each basic hit. Damage = skill level x attack x coefficient.
+// The original teaches skills through boss tickets; here they unlock by level (starting value) until tickets exist.
+const SKILLS = [
+  { id: 'Q', name: 'Light Sword Mastery', lvl: 1, chance: 1, coef: 1 },
+  { id: 'W', name: 'Iron Cutter', lvl: 5, chance: 0.03, coef: 500, note: 'all damage +1% for 4s, stacking' },
+  { id: 'E', name: 'Overdrive', lvl: 10, chance: 0.02, coef: 150, note: 'basic hits x2 for 4s' },
+  { id: 'R', name: 'Draw Slash', lvl: 20, chance: 0.03, coef: 4000 },
+  { id: 'T', name: 'Phantom Sword Dance', lvl: 30, chance: 0.02, coef: 12000 },
+  { id: 'F', name: 'Mind Blade', lvl: 45, chance: 0.02, coef: 16000 },
+  { id: 'D', name: 'Storm Form', lvl: 60, chance: 0.012, coef: 42000 },
+  { id: 'SQ', name: 'Meteor Fall', lvl: 80, chance: 0.005, coef: 2e5 },
+  { id: 'SW', name: 'Formless Cut', lvl: 100, chance: 0.005, coef: 3.2e5 },
+  { id: 'M', name: 'Heavenly Emperor Flash', lvl: 120, chance: 0.05, coef: 1.1e7, cd: 300 },
+];
+
+// --- save
+const params = new URLSearchParams(location.search), KEY = 'omm3d2';
+if (params.has('new')) localStorage.removeItem(KEY);
+const save = Object.assign({ lvl: 1, xp: 0, gold: 0, slots: Array.from({ length: 6 }, () => ({ i: 0, p: 0 })), used: [], streak: [0, 0, 0], boss: 0 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const fresh = !save.used.length;
+const store = () => localStorage.setItem(KEY, JSON.stringify(save));
 addEventListener('pagehide', store); document.addEventListener('visibilitychange', () => document.hidden && store());
-const need = l => Math.round(5 * Math.pow(1.45, l - 1));    // kills to the next level
-const attack = () => 10 + (save.lvl - 1) + save.slots.reduce((t, i) => t + ITEMS[i].atk, 0);   // like the original: levels add +1, gear adds the rest
-const power = () => attack() / 16;   // skill and hit numbers are written for attack 16
-const isOpen = z => !z.req || (z.req.lvl ? save.lvl >= z.req.lvl : attack() >= z.req.atk);
-const fmt = n => n < 1e4 ? Math.round(n).toLocaleString('en') : n < 1e6 ? +(n / 1e3).toFixed(1) + 'K' : n < 1e9 ? +(n / 1e6).toFixed(1) + 'M' : n < 1e12 ? +(n / 1e9).toFixed(1) + 'B' : n.toExponential(1).replace('+', '');
-// What each level unlocks. q/w/e and effect ids are skills; hunt/skill are buttons.
-const FXORDER = ['chain', 'frost', 'blades', 'meteor', 'breath', 'arcane', 'judgment', 'quake', 'void', 'poison', 'tornado', 'hole'];
-const UNLOCKS = { 2: 'q', 3: 'hunt', 4: 'w', 5: 'skill', 6: 'e' };
-FXORDER.forEach((id, i) => UNLOCKS[7 + i] = id);
+// Hero stats: each level gives +1 intelligence (+1 attack) and +1 agility (+0.1% attack speed, up to +400%).
+const need = l => 20 * l;   // starting value: early levels come fast, like the original
+const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
+const attack = () => 10 + intel() + save.slots.reduce((t, s) => t + itemAtk(s), 0);
+const speed = () => 1 + Math.min(4, agi() * 0.001);
+const interval = () => 0.5 / speed();   // the hero's base attack cooldown is 0.5 s
+const known = () => SKILLS.filter(s => save.lvl >= s.lvl);
+const isOpen = z => !z.req || save.lvl >= z.req.lvl;
+let autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
+let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutStacks = [], mReady = 0;
 
 // --- renderer, scene, camera
 const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
@@ -157,10 +168,10 @@ function groundFx(t, x, z, s0, s1, color, dur, { spin = 0, rot = 0, y = 0.06, fa
   const m = new THREE.Mesh(groundGeo, glowMat(tex[t], color)); m.position.set(x, y, z); m.rotation.y = rot;
   return addFx(m, dur, (o, p, dt) => { const s = s0 + (s1 - s0) * (1 - Math.pow(1 - p, 3)); o.scale.set(s, 1, s); o.rotation.y += spin * dt; o.material.opacity = Math.min(1, p / fadeIn) * (1 - p); });
 }
-function stripFx(t, x, z, angle, len, width, color, dur, grow = 0.25) {
+function stripFx(t, x, z, angle, len, width, color, dur, grow = 0.25, y = 0.1) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0), glowMat(tex[t], color));
-  m.position.set(x, 0.1, z); m.rotation.y = -angle;
-  return addFx(m, dur, (o, p) => { o.scale.set(len * Math.min(1, p / grow), 1, width * (1 - p * 0.6)); o.material.opacity = 1 - Math.max(0, (p - grow) / (1 - grow)); o.geometry && 0; });
+  m.position.set(x, y, z); m.rotation.y = -angle;
+  return addFx(m, dur, (o, p) => { o.scale.set(len * Math.min(1, p / grow), 1, width * (1 - p * 0.6)); o.material.opacity = 1 - Math.max(0, (p - grow) / (1 - grow)); });
 }
 function spriteFx(t, x, y, z, sx, sy, color, dur, { rise = 0, grow = 1 } = {}) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[t], color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -183,12 +194,13 @@ function decal(x, z, size) {
   m.position.set(x, 0.02 + decals.length * 1e-4 % 0.01, z); m.rotation.y = R(0, 6.28); m.scale.set(size, 1, size); scene.add(m); decals.push(m);
   if (decals.length > 60) { const d = decals.shift(); scene.remove(d); d.material.dispose(); }
 }
+const later = (sec, fn) => setTimeout(fn, sec * 1000);
 
 // --- models
 const loader = new GLTFLoader(), models = {};
-const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', skeleton: 'graveyard/character-skeleton', zombie: 'graveyard/character-zombie', ghost: 'graveyard/character-ghost', vampire: 'graveyard/character-vampire' };
+const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire' };
 const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
-const MOBS = ['orc', 'skeleton', 'zombie', 'ghost', 'vampire'];
+const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/wall-doorway-round', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
 
 function makeUnit(key, height, tint) {
   const src = models[key], obj = cloneSkinned(src.scene), mats = [];
@@ -201,18 +213,16 @@ function makeUnit(key, height, tint) {
   scene.add(root);
   return { root, obj, mixer, actions, mats, cur: null, x: 0, z: 0, face: 0, hit: 0, dead: false };
 }
-function anim(u, name, once = false) {
+function anim(u, name, once = false, rate = 1) {
   if (u.cur === name && !once) return;
   const a = u.actions[name]; if (!a) return;
   const prev = u.actions[u.cur];
-  a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = once; a.timeScale = name === 'attack-melee-right' ? 1.6 : 1;
-  if (prev && prev !== a) { prev.fadeOut(0.1); a.fadeIn(0.1); }
+  a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = once; a.timeScale = rate;
+  if (prev && prev !== a) { prev.fadeOut(0.08); a.fadeIn(0.08); }
   a.play(); u.cur = name;
 }
 function place(u) { u.root.position.set(u.x, 0, u.z); u.root.rotation.y = Math.PI / 2 - u.face; }
-function tint(u, c, dur = 0.35) { for (const m of u.mats) m.emissive && m.emissive.setHex(c).multiplyScalar(0.6); u.hit = Math.max(u.hit, dur); }
-function release(o) {   // free GPU memory of a finished effect; shared geometry, materials and cloned props are kept
-  if (o.userData.keep) return;
+function release(o) {   // free GPU memory of a finished effect; shared geometry is kept
   o.traverse(c => { if (c.material && !c.material.userData.shared) c.material.dispose(); if (c.geometry && !c.geometry.userData.shared && !c.isSprite) c.geometry.dispose(); });
 }
 function flashUnit(u, on) { for (const m of u.mats) m.emissive && m.emissive.setScalar(on ? 0.9 : 0); }
@@ -221,56 +231,64 @@ function removeUnit(u) { scene.remove(u.root); for (const m of u.mats) m.dispose
 let hero, mobs = [];
 function spawn(lo = 10, hi = 99) {
   let x, z, d; do { x = R(2, W - 2); z = R(2, H - 2); d = Math.hypot(x - hero.x, z - hero.z); } while (d < lo || d > hi);
-  const m = makeUnit(zone.mob, 1.35, zone.tint);
-  Object.assign(m, { type: zone.mob, x, z, face: R(0, 6.28), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0, scale: 1 });
+  const m = makeUnit(zone.mob, zone.mob === 'orc' ? 1.6 : 1.35, zone.tint);
+  Object.assign(m, { x, z, face: R(0, 6.28), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
 function spawnBoss() {
   for (const m of mobs) removeUnit(m); mobs = [];
-  const [name, key, tint] = BOSSES[bossIdx], b = makeUnit(key, 5.5, tint);
-  boss = Object.assign(b, { type: 'boss', x: W / 2, z: H / 2 - 7, face: Math.PI / 2, hp: bossHp(bossIdx), max: bossHp(bossIdx), r: 1.8, t: 0, born: 1, scale: 1, still: true });
+  const B = BOSSES[save.boss], b = makeUnit(B.mob, 5.5, B.tint);
+  boss = Object.assign(b, { x: C.x, z: C.z - 7, face: Math.PI / 2, hp: B.hp, max: B.hp, r: 1.8, t: 0, born: 1, still: true });
   place(boss); anim(boss, 'idle'); mobs.push(boss);
-  document.getElementById('bossname').textContent = name;
+  document.getElementById('bossname').textContent = B.name;
 }
 
 // --- feedback
-const fxl = document.getElementById('fx'), nums = [], tmpV = new THREE.Vector3();
-function num(x, y, z, d, big) {
-  if (nums.length > 60) return;
-  const el = document.createElement('div'); el.className = 'num' + (big === 2 ? ' huge' : big ? ' big' : ''); el.textContent = fmt(d); fxl.appendChild(el);
-  nums.push({ el, x: x + R(-0.4, 0.4), y, z, t: 0 });
+const fxl = document.getElementById('fx'), nums = [], tmpV = new THREE.Vector3(), hint = document.getElementById('hint');
+function num(x, y, z, text, cls = '', life = 0.8) {
+  if (nums.length > 60 && !cls) return;
+  const el = document.createElement('div'); el.className = 'num ' + cls; el.innerHTML = text; fxl.appendChild(el);
+  nums.push({ el, x: x + R(-0.4, 0.4), y, z, t: 0, life });
 }
-function combo(n) {
-  const c = document.getElementById('combo'); c.textContent = '×' + n;
-  c.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 0, transform: 'translate(-50%,-90%) scale(1)' }], { duration: 1200, easing: 'ease-out' });
-}
+function flash(ms, o = 0.4) { document.getElementById('flash').animate([{ opacity: o }, { opacity: 0 }], { duration: ms }); }
+function juice(st, sh, fl) { stop = Math.max(stop, st); shake = Math.max(shake, sh); if (fl) flash(fl); }
 function levelBeam(x, z) {
   spriteFx('light_02', x, 7, z, 3.2, 16, 0xffd24a, 1.4);
   groundFx('magic_05', x, z, 2, 7, 0xffc040, 1.4, { spin: 2 });
   burst('star_06', x, 1, z, 24, 0xffe9a0, 5, 0.7, 1.2);
 }
-function juice(st, sh, flash, n) {
-  stop = Math.max(stop, st); shake = Math.max(shake, sh);
-  if (flash) document.getElementById('flash').animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: flash });
-  if (n >= 4) combo(n);
-  if (n >= 10) levelBeam(hero.x, hero.z);
-}
-function hurt(m, d, big) {
+function hurt(m, d, cls = '', label = '') {
   if (m.dead) return false;
-  d *= power(); m.hp -= d; num(m.x, m.still ? 6 : 2, m.z, d, big); m.hit = 0.08; flashUnit(m, true);
+  m.hp -= d; num(m.x, m.still ? 6 : 2, m.z, (label ? `<i>${label}</i>` : '') + fmt(d), cls, cls ? 1.1 : 0.8); m.hit = 0.08; flashUnit(m, true);
   if (m.hp > 0) return false;
   m.dead = true; m.deadT = 0; kills++; flashUnit(m, false); anim(m, 'die', true);
-  if (m === boss) soul(m, 30 * Math.pow(2, bossIdx), 500 * Math.pow(2, bossIdx)); else soul(m, zone.xp, zone.gold);
-  if (m === boss) { bossT = 3; juice(0.3, 0.9, 400, 0); levelBeam(m.x, m.z); burst('spark_06', m.x, 3, m.z, 60, 0xffb040, 9, 1.2, 1.2); }
-  else { burst('smoke_04', m.x, 0.6, m.z, 4, 0x606060, 1.2, 1.2, 0.8); decal(m.x, m.z, R(1.4, 2)); }
+  if (m === boss) bossDown(); else reward(m);
+  burst('smoke_04', m.x, 0.6, m.z, 4, 0x606060, 1.2, 1.2, 0.8); if (!m.still) decal(m.x, m.z, R(1.4, 2));
   return true;
 }
-const live = r => mobs.filter(m => !m.dead && dist(m, hero) < r);
+function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, a 15% Money Bag worth 60x the roll
+  let g = zone.sure + (Math.random() < 0.2 ? zone.roll : 0);
+  if (Math.random() < 0.15) { const bag = zone.roll * 60; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
+  soul(m, zone.xp, g);
+}
+function bossDown() {
+  const B = BOSSES[save.boss], b = boss; bossT = 2.5;
+  juice(0.3, 0.9, 400); levelBeam(b.x, b.z); burst('spark_06', b.x, 3, b.z, 60, 0xffb040, 9, 1.2, 1.2);
+  if (Math.random() < B.drop) {
+    save.streak[save.boss] = 0;
+    const it = ITEMS[B.item], slot = weakest(it.atk);
+    if (slot >= 0) { save.slots[slot] = { i: B.item, p: 0 }; banner(`${it.name}!`, `Equipped, +${fmt(it.atk)} attack. Enhance it at the forge.`); }
+    else banner(`${it.name}!`, 'Your slots already hold better gear.');
+    burst('star_06', b.x, 3, b.z, 50, 0xfff0a0, 7, 1, 1.6); flash(600, 0.6);
+  } else { save.streak[save.boss]++; num(b.x, 7.5, b.z, `No drop · streak ${save.streak[save.boss]}`, 'gold', 1.6); }
+  store(); drawLevel();
+}
+function weakest(atk) { let j = -1; save.slots.forEach((s, n) => { if (itemAtk(s) < atk && (j < 0 || itemAtk(s) < itemAtk(save.slots[j]))) j = n; }); return j; }
 
-// --- growth: a light flies from each kill into the knight and fills the level bar
+// --- growth: a light flies from each kill into the knight; the gold and xp land when it arrives
 function soul(m, xp, gold) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.p_glow, color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const x0 = m.x, y0 = m.still ? 4 : 1.2, z0 = m.z, lift = R(1.5, 3); s.scale.set(0.9, 0.9, 1);
+  const x0 = m.x, y0 = 1.2, z0 = m.z, lift = R(1.5, 3); s.scale.set(0.9, 0.9, 1);
   addFx(s, R(0.45, 0.7), (o, p) => { o.position.set(x0 + (hero.x - x0) * p * p, y0 + Math.sin(p * Math.PI) * lift + (1 - y0) * p, z0 + (hero.z - z0) * p * p); if (p >= 1 && !o.userData.done) { o.userData.done = true; save.gold += gold; gain(xp); } });
 }
 function gain(xp) {
@@ -278,111 +296,60 @@ function gain(xp) {
   while (save.xp >= need(save.lvl)) { save.xp -= need(save.lvl); save.lvl++; levelUp(); }
   drawLevel();
 }
-const NAMES = { q: 'Sweep', w: 'Burst', e: 'Stroke', hunt: 'Auto hunt', skill: 'Auto skill' };
+function banner(big, small) {
+  const b = document.getElementById('banner'); b.innerHTML = `<b>${big}</b>` + (small ? `<span>${small}</span>` : '');
+  b.animate([{ opacity: 0, transform: 'translate(-50%,-30%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translate(-50%,-60%)' }], { duration: 2600, easing: 'ease-out' });
+}
 function levelUp() {
-  const what = UNLOCKS[save.lvl], b = document.getElementById('banner');
-  b.innerHTML = `<b>Level ${save.lvl}</b>` + (what ? `<span>New: ${NAMES[what] || FX[what].name}</span>` : '');
-  b.animate([{ opacity: 0, transform: 'translate(-50%,-30%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translate(-50%,-60%)' }], { duration: 2200, easing: 'ease-out' });
-  levelBeam(hero.x, hero.z); shake = Math.max(shake, 0.3);
-  if (what) unlock(what, true);
-  store();
+  const s = SKILLS.find(k => k.lvl === save.lvl);
+  banner(`Level ${save.lvl}`, s ? `New skill: ${s.name}` : '');
+  levelBeam(hero.x, hero.z); shake = Math.max(shake, 0.3); store();
 }
-function buttonFor(w) { return w === 'hunt' ? ahB : w === 'skill' ? asB : document.querySelector(`[data-k="${KEYOF[w] || w}"]`); }
-function unlock(w, fresh) {
-  const k = KEYOF[w] || w; if (sk[k]) sk[k].locked = false;
-  const b = buttonFor(w); b.hidden = false;
-  if (!save.used.includes(w)) b.classList.add(fresh ? 'pop' : 'new');   // pulses until first used
-}
-function used(w) { if (save.used.includes(w)) return; save.used.push(w); const b = buttonFor(w); if (b) b.classList.remove('new', 'pop'); store(); }
 function drawLevel() {
   document.getElementById('lvl').textContent = 'Level ' + save.lvl;
   document.getElementById('xpfill').style.width = Math.min(100, save.xp / need(save.lvl) * 100) + '%';
   document.getElementById('stats').textContent = `Gold ${fmt(save.gold)} · Attack ${fmt(attack())}`;
-  for (const g of spots) if (g.zone) { const o = isOpen(g.zone); g.el.classList.toggle('open', o); g.glow.visible = o; }   // open gates glow, locked ones stay dark
+  for (const g of spots) if (g.zone) { const o = isOpen(g.zone); g.el.classList.toggle('open', o); g.glow.visible = o; }
 }
 
-// --- skills
-function cast(k) {
-  const s = sk[k]; if (!s || s.locked || s.t > 0 || !hero) return; s.t = s.cd; let n = 0; const h = hero; used(s.fx ? s.fx.id : k);
-  anim(h, 'attack-melee-right', true); h.lock = 0.35;
-  if (s.fx) return s.fx.cast();
-  if (k === 'q') {
-    const near = live(20).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (near) h.face = Math.atan2(near.z - h.z, near.x - h.x);
-    for (const m of live(4.6)) { let da = Math.atan2(m.z - h.z, m.x - h.x) - h.face; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 1.15) { burst('spark_04', m.x, 0.8, m.z, 5, 0xffc060, 4, 0.5, 0.4); if (hurt(m, R(45, 60), 1)) n++; } }
-    groundFx('slash_02', h.x + Math.cos(h.face) * 2, h.z + Math.sin(h.face) * 2, 4, 8, 0xffa040, 0.35, { rot: -h.face - Math.PI / 2, y: 0.8 });
-    groundFx('slash_03', h.x + Math.cos(h.face) * 2, h.z + Math.sin(h.face) * 2, 3, 6, 0xffffff, 0.25, { rot: -h.face - Math.PI / 2, y: 0.9 });
-    juice(0.06, 0.25, 0, n);
-  } else if (k === 'w') {
-    groundFx('circle_05', h.x, h.z, 1, 14, 0x60c8ff, 0.5);
-    groundFx('magic_03', h.x, h.z, 6, 9, 0x4090ff, 0.9, { spin: 3 });
-    spriteFx('flare_01', h.x, 1, h.z, 6, 6, 0x9fdcff, 0.4, { grow: 2 });
-    burst('spark_06', h.x, 0.8, h.z, PHONE ? 30 : 50, 0x8fd8ff, 11, 0.6, 0.6);
-    for (const m of live(6)) if (hurt(m, R(60, 80), 1)) n++;
-    juice(0.09, 0.45, 120, n);
-  } else {
-    let best = -1, bestA = h.face;
-    for (let i = 0; i < 24; i++) {
-      const a = i / 24 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
-      const cnt = live(40).filter(m => { const dx = m.x - h.x, dz = m.z - h.z, al = dx * c + dz * sn; return al > -5 && al < 36 && Math.abs(-dx * sn + dz * c) < 2.3; }).length;
-      if (cnt > best) { best = cnt; bestA = a; }
-    }
-    const c = Math.cos(bestA), sn = Math.sin(bestA); h.face = bestA;
-    groundFx('magic_01', h.x, h.z, 3, 8, 0xffc040, 1.2, { spin: 4 });
-    stripFx('light_02', h.x - c * 6, h.z - sn * 6, bestA, 44, 4.5, 0xffa030, 0.9);
-    stripFx('light_02', h.x - c * 6, h.z - sn * 6, bestA, 44, 1.6, 0xffffff, 0.6);
-    for (let i = 0; i < 14; i++) setTimeout(() => { const d = -4 + i * 3, x = h.x + c * d, z = h.z + sn * d; spriteFx('flare_01', x, 0.8, z, 4, 4, 0xff9a30, 0.5, { grow: 1.6 }); if (i % 2 === 0) burst('spark_04', x, 0.5, z, 6, 0xffc060, 6, 0.6, 0.5); }, i * 25);
-    for (const m of live(44)) {
-      const dx = m.x - h.x, dz = m.z - h.z, al = dx * c + dz * sn;
-      if (al > -6 && al < 38 && Math.abs(-dx * sn + dz * c) < 2.4) { if (m.hp <= 380) n++; setTimeout(() => hurt(m, R(380, 450), 2), Math.max(0, al) * 9); }
-    }
-    juice(0.16, 0.8, 220, n);
+// --- Omniblade's skills: each known passive rolls on every basic hit
+const PROC = {
+  W(x, z) { groundFx('slash_02', x, z, 2.5, 4, 0x80e0ff, 0.3, { rot: R(0, 6), y: 1 }); groundFx('slash_03', x, z, 2, 3.5, 0xffffff, 0.25, { rot: R(0, 6), y: 1.1 }); burst('spark_04', x, 1, z, 6, 0xbfefff, 5, 0.5, 0.4); },
+  E(x, z) { groundFx('magic_05', hero.x, hero.z, 2, 3.5, 0xff9030, 0.6, { spin: 4 }); spriteFx('flare_01', x, 1, z, 3, 3, 0xffa040, 0.3, { grow: 1.5 }); },
+  R(x, z) {
+    const a = Math.atan2(z - hero.z, x - hero.x), c = Math.cos(a), s = Math.sin(a);
+    stripFx('light_02', x - c * 6, z - s * 6, a, 12, 3.5, 0x9fd0ff, 0.45, 0.2, 0.9); stripFx('light_02', x - c * 6, z - s * 6, a, 12, 1.2, 0xffffff, 0.35, 0.2, 1);
+    burst('spark_04', x, 1, z, 14, 0xdff4ff, 8, 0.5, 0.45); juice(0.04, 0.2);
+  },
+  T(x, z) { for (let i = 0; i < 6; i++) later(i * 0.06, () => { groundFx(i % 2 ? 'slash_02' : 'slash_03', x + R(-0.6, 0.6), z + R(-0.6, 0.6), 2, 4.5, i % 2 ? 0x70e8ff : 0xffffff, 0.25, { rot: R(0, 6), y: R(0.6, 1.6) }); burst('spark_04', x, 1, z, 3, 0xbfefff, 6, 0.5, 0.3); }); juice(0.05, 0.25); },
+  F(x, z) { spriteFx('light_02', x, 5, z, 2.5, 12, 0xc080ff, 0.7); groundFx('p_runes', x, z, 2, 4.5, 0xb070ff, 0.8, { spin: 2 }); burst('p_glow', x, 1, z, 14, 0xd090ff, 6, 0.6, 0.6); juice(0.06, 0.3); },
+  D(x, z) { groundFx('twirl_02', x, z, 1, 7, 0x40e0c0, 0.7, { spin: 8 }); groundFx('circle_05', x, z, 1, 8, 0x80ffe0, 0.5); burst('spark_06', x, 1, z, 30, 0x80ffe0, 9, 0.6, 0.6); juice(0.08, 0.45, 100); },
+  SQ(x, z) {
+    const m = spriteFx('flare_01', x, 18, z, 3, 3, 0xffa040, 0.35);
+    addFx(new THREE.Group(), 0.35, (o, p) => { m.position.y = 18 * (1 - p); });
+    later(0.35, () => { groundFx('circle_05', x, z, 1, 10, 0xffa040, 0.6); spriteFx('flare_01', x, 1.5, z, 7, 7, 0xffc060, 0.5, { grow: 1.5 }); burst('spark_06', x, 1, z, 40, 0xffb040, 10, 0.8, 0.8); decal(x, z, 5); juice(0.12, 0.7, 150); });
+  },
+  SW(x, z) { flash(200, 0.5); for (const a of [0.6, 2.2]) { stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 2.2, 0xffffff, 0.5, 0.15, 1.2); stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 5, 0xffd890, 0.6, 0.15, 1.1); } burst('star_06', x, 1, z, 30, 0xfff0c0, 9, 0.7, 0.8); juice(0.14, 0.8); },
+  M(x, z) { flash(400, 0.7); spriteFx('light_02', x, 10, z, 6, 26, 0xffd24a, 1.6); groundFx('magic_01', x, z, 3, 12, 0xffc040, 1.6, { spin: 2 }); burst('star_06', x, 2, z, 60, 0xffe9a0, 10, 1, 1.4); juice(0.3, 1); },
+};
+function strike(tg) {   // one basic attack
+  cutStacks = cutStacks.filter(t => t > now);
+  const atk = attack(), dmgUp = 1 + 0.01 * cutStacks.length;
+  burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 4, 0xfff0c0, 4, 0.45, 0.3);
+  hurt(tg, atk * 2 * (overT > now ? 2 : 1) * dmgUp * R(0.95, 1.05));   // the hit plus Light Sword Mastery (1x attack)
+  for (const s of known()) {
+    if (s.id === 'Q' || Math.random() >= s.chance) continue;
+    if (s.cd) { if (now < mReady) continue; mReady = now + s.cd; }
+    if (s.id === 'W') cutStacks.push(now + 4);
+    if (s.id === 'E') overT = now + 4;
+    PROC[s.id](tg.x, tg.z);
+    const tier = SKILLS.indexOf(s);
+    later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, s.coef * atk * dmgUp, tier >= 3 ? 'huge' : 'big', s.name));
   }
+  stop = Math.max(stop, 0.02);
 }
-
-// --- input
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
-renderer.domElement.addEventListener('pointerdown', e => {
-  e.preventDefault(); if (!hero || busy) return;
-  if (!panel.hidden) { panel.hidden = true; return; }
-  hero.spot = null;
-  if (where === 'town') {   // tap a building or a gate: walk there, then open it
-    let best = null, bd = PHONE ? 70 : 56;
-    for (const s of spots) {
-      tmpV.set(s.x, 1.5, s.z).project(camera);
-      let d = Math.hypot((tmpV.x + 1) / 2 * innerWidth - e.clientX, (1 - tmpV.y) / 2 * innerHeight - e.clientY);
-      const r = s.el.getBoundingClientRect(); if (e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) d = 0;   // the name counts too
-      if (d < bd) { bd = d; best = s; }
-    }
-    if (best) { hero.spot = best; hero.target = null; hero.tx = best.ax; hero.tz = best.az; groundFx('circle_03', best.ax, best.az, 1.4, 0.4, 0xffd24a, 0.35); return; }
-  }
-  let hit = null, hd = PHONE ? 48 : 36;
-  for (const m of mobs) {
-    if (m.dead) continue; tmpV.set(m.x, m.still ? 2.5 : 0.7, m.z).project(camera);
-    const d = Math.hypot((tmpV.x + 1) / 2 * innerWidth - e.clientX, (1 - tmpV.y) / 2 * innerHeight - e.clientY);
-    if (d < (m.still ? hd * 3 : hd) && (!hit || d < hit.d)) hit = { m, d };
-  }
-  if (hit) { hero.target = hit.m; hero.tx = null; return; }
-  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
-});
-renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-const FX = makeSkills({ scene, camera, tex, addFx, burst, groundFx, spriteFx, decal, hurt, juice, tint, PHONE, after: (sec, fn) => setTimeout(fn, sec * 1000),
-  get hero() { return hero; }, mobs: () => mobs, get rockModels() { return ['rock_largeA', 'rock_smallA', 'rock_smallC'].map(p => models[p].scene); } });
-const FXKEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='], KEYOF = {};
-FXORDER.forEach((id, i) => {
-  const k = FXKEYS[i]; KEYOF[id] = k; FX[id].id = id; sk[k] = { cd: FX[id].cd, t: 0, fx: FX[id], locked: true };
-  document.getElementById('bar2').insertAdjacentHTML('beforeend', `<button class="skill" data-k="${k}" hidden>${FX[id].name}<span class="cd"></span></button>`);
-});
-const ahB = document.getElementById('ah'), asB = document.getElementById('as'), hint = document.getElementById('hint');
-function toggle(w) { used(w); if (w === 'hunt') autoHunt = !autoHunt; else autoSkill = !autoSkill; ahB.classList.toggle('on', autoHunt); asB.classList.toggle('on', autoSkill); }
-ahB.onclick = () => toggle('hunt'); asB.onclick = () => toggle('skill');
-document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => cast(b.dataset.k)));
-document.getElementById('home').onclick = () => go('town');
-document.getElementById('next').onclick = () => { bossIdx = (bossIdx + 1) % BOSSES.length; spawnBoss(); };
-window.cast = cast; window.toggle = toggle; window.sk = sk; window.gain = gain; window.go = go; window.save = save; window.drawLevel = drawLevel;   // for console testing
 
 // --- town: shop, forge and the gates
-const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/banner-green', 'town/wall-doorway-round', 'town/pillar-stone', 'town/cart', 'town/hedge', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
 const townGroup = new THREE.Group(), fieldGroup = new THREE.Group(), spots = [], panel = document.getElementById('panel'), pbody = document.getElementById('pbody');
 scene.add(townGroup, fieldGroup);
 let busy = false;
@@ -401,15 +368,13 @@ function buildTown() {
   plaza.position.set(C.x, 0.01, C.z); townGroup.add(plaza);
   put('town/fountain-round', C.x, C.z, 2);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.4; put('town/lantern', C.x + Math.cos(a) * 9, C.z + Math.sin(a) * 9, 1.5); }
-  // Shop (left) and forge (right)
   put('town/stall-red', C.x - 5.5, C.z + 2, 2.4); put('town/banner-red', C.x - 7.5, C.z + 3.2, 2); put('dungeon/chest', C.x - 3.8, C.z + 3.4, 1.3, 0.3);
   spot('shop', C.x - 5.5, C.z + 2, C.x - 5.5, C.z + 4.5, 3.6, 'Shop');
   put('town/stall-green', C.x + 5.5, C.z + 2, 2.4); put('dungeon/barrel', C.x + 7.4, C.z + 3.2, 1.4); put('dungeon/weapon-sword', C.x + 3.9, C.z + 3.6, 1.6, 0.8); put('dungeon/shield-round', C.x + 7.1, C.z + 1, 1.6, -0.4);
   spot('forge', C.x + 5.5, C.z + 2, C.x + 5.5, C.z + 4.5, 3.6, 'Forge');
-  // Zone gates in an arc across the north of the square; the boss arena gate on its own to the east
-  ZONES.forEach((z, i) => {
-    const a = Math.PI + (i + 0.5) / ZONES.length * Math.PI, gx = C.x + Math.cos(a) * 15, gz = C.z - 0.5 + Math.sin(a) * 9.5;
-    gate(gx, gz, `${z.name}<small>${z.req ? (z.req.lvl ? 'Level ' + z.req.lvl : 'Attack ' + fmt(z.req.atk)) : 'Open'}</small>`, { zone: z, zi: i });
+  ZONES.forEach((z, i) => {   // zone gates in an arc across the north; the boss arena to the south
+    const a = Math.PI * 1.15 + (i + 0.5) / ZONES.length * Math.PI * 0.7, gx = C.x + Math.cos(a) * 11, gz = C.z - 0.5 + Math.sin(a) * 10.5;
+    gate(gx, gz, `${z.name}<small>${z.req ? 'Level ' + z.req.lvl : 'Open'}</small>`, { zone: z, zi: i });
   });
   gate(C.x, C.z + 12, 'Boss arena<small>Open</small>', { boss: true });
   for (let i = 0; i < 26; i++) { const a = R(0, 6.28), r = R(19, 26); put('town/tree-high-round', C.x + Math.cos(a) * r, C.z + Math.sin(a) * r, R(2.4, 3.4), R(0, 6)); }
@@ -423,39 +388,69 @@ function gate(x, z, html, extra) {
   const s = spot('gate', x, z, x + Math.sin(ry) * 1.2, z + Math.cos(ry) * 1.2, 3.8, html, extra); s.glow = glow;
   if (extra.boss) s.el.classList.add('open');
 }
-function say(text) { hint.textContent = text; hint.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => hint.style.opacity = 0, 4000); }
+function say(text, ms = 4000) { hint.textContent = text; hint.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => hint.style.opacity = 0, ms); }
+function used(w) { if (!save.used.includes(w)) { save.used.push(w); store(); } }
 function act(s) {
   used('town'); hint.style.opacity = 0;
   if (s.kind === 'shop') return openShop();
   if (s.kind === 'forge') return openForge();
-  if (s.boss) return go('boss');
+  if (s.boss) return openArena();
   if (isOpen(s.zone)) return go(s.zi);
   s.el.animate([{ transform: 'translate(-50%,-100%)' }, { transform: 'translate(-46%,-100%)' }, { transform: 'translate(-54%,-100%)' }, { transform: 'translate(-50%,-100%)' }], { duration: 300 });
-  say(`Locked: needs ${s.zone.req.lvl ? 'level ' + s.zone.req.lvl : 'attack ' + fmt(s.zone.req.atk)}`);
+  say(`Locked: needs level ${s.zone.req.lvl}`);
 }
+const slotsHtml = (sel = -1) => `<div class="slots">${save.slots.map((s, n) => `<div data-slot="${n}" class="${n === sel ? 'sel' : ''}">${ITEMS[s.i].name}${s.p ? ' +' + s.p : ''}<br>${fmt(itemAtk(s))}</div>`).join('')}</div>`;
+function show(html) { pbody.innerHTML = html; panel.hidden = false; panel.scrollTop = 0; }
 function openShop() {
-  const slots = save.slots.map(i => `<div>${ITEMS[i].name}<br>+${ITEMS[i].atk}</div>`).join('');
-  const rows = ITEMS.map((it, i) => {
-    const room = save.slots.some(j => ITEMS[j].atk < it.atk), cost = it.price ? fmt(it.price) + ' gold' : 'Free';
-    const label = !room ? 'All 6 slots' : cost;
+  const rows = ITEMS.slice(0, 3).map((it, i) => {
+    const room = weakest(it.atk) >= 0, label = !room ? 'Equipped' : it.price ? fmt(it.price) + ' gold' : 'Free';
     return `<div class="row"><span>${it.name} <em>+${it.atk} attack</em></span><button data-buy="${i}" ${!room || save.gold < it.price ? 'disabled' : ''}>${label}</button></div>`;
   }).join('');
-  pbody.innerHTML = `<h3>Shop</h3><p>Your 6 slots</p><div class="slots">${slots}</div>${rows}<p>Gold ${fmt(save.gold)}. A new item replaces your weakest one.</p>`;
+  show(`<h3>Shop</h3><p>Your 6 slots</p>${slotsHtml()}${rows}<p>Gold ${fmt(save.gold)}. A new item replaces your weakest one.</p>`);
   pbody.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(+b.dataset.buy));
-  panel.hidden = false;
 }
 function buy(i) {
-  const it = ITEMS[i]; let j = -1;
-  save.slots.forEach((k, n) => { if (ITEMS[k].atk < it.atk && (j < 0 || ITEMS[k].atk < ITEMS[save.slots[j]].atk)) j = n; });
+  const it = ITEMS[i], j = weakest(it.atk);
   if (j < 0 || save.gold < it.price) return;
-  save.gold -= it.price; save.slots[j] = i; store(); drawLevel(); openShop();
+  save.gold -= it.price; save.slots[j] = { i, p: 0 }; store(); drawLevel(); openShop();
   burst('star_06', hero.x, 1.2, hero.z, 12, 0xffe9a0, 4, 0.5, 0.8);
 }
+let forgeSel = -1, forgeMsg = '';
 function openForge() {
-  pbody.innerHTML = `<h3>Forge</h3><p>Gear from the bosses can be enhanced here, up to +20. A failed attempt never lowers an item; it only costs the gold.</p>
-    <table class="odds"><tr><td>+0 to +2</td><td>100%</td></tr><tr><td>+3 to +6</td><td>30%</td></tr><tr><td>+7 to +9</td><td>12%</td></tr><tr><td>+10 to +14</td><td>1.8%</td></tr><tr><td>+15 to +19</td><td>0.45%</td></tr></table>
-    <div class="row"><span>No boss gear yet</span><button disabled>×1</button><button disabled>×10</button><button disabled>×30</button></div>`;
-  panel.hidden = false;
+  const can = save.slots.map((s, n) => ITEMS[s.i].cost ? n : -1).filter(n => n >= 0);
+  if (!can.includes(forgeSel)) forgeSel = can[0] ?? -1;
+  const odds = `<table class="odds"><tr><td>+0 to +2</td><td>100%</td></tr><tr><td>+3 to +6</td><td>30%</td></tr><tr><td>+7 to +9</td><td>12%</td></tr><tr><td>+10 to +14</td><td>1.8%</td></tr><tr><td>+15 to +19</td><td>0.45%</td></tr></table>`;
+  let body = `<h3>Forge</h3><p>Boss gear can be enhanced up to +20. A failed attempt never lowers the item; it only costs the gold.</p>`;
+  if (forgeSel < 0) body += `${odds}<div class="row"><span>No boss gear yet</span><button disabled>×1</button><button disabled>×10</button><button disabled>×30</button></div>`;
+  else {
+    const s = save.slots[forgeSel], it = ITEMS[s.i], max = s.p >= 20;
+    body += `<p>Tap a boss item to pick it.</p>${slotsHtml(forgeSel)}<p><b>${it.name} +${s.p}</b> · ${fmt(itemAtk(s))} attack${max ? '' : ` · next: ${Math.round(ODDS(s.p) * 1000) / 10}% · ${fmt(it.cost)} gold each`}</p>
+      <div class="row"><span>Gold ${fmt(save.gold)}</span>${[1, 10, 30].map(n => `<button data-try="${n}" ${max || save.gold < it.cost ? 'disabled' : ''}>×${n}</button>`).join('')}</div>${forgeMsg ? `<p>${forgeMsg}</p>` : ''}${odds}`;
+  }
+  show(body);
+  pbody.querySelectorAll('[data-slot]').forEach(d => d.onclick = () => { if (ITEMS[save.slots[+d.dataset.slot].i].cost) { forgeSel = +d.dataset.slot; forgeMsg = ''; openForge(); } });
+  pbody.querySelectorAll('[data-try]').forEach(b => b.onclick = () => enhance(+b.dataset.try));
+}
+function enhance(n) {   // the original's walk-on pads: 1, 10 or 30 attempts in a row at a flat cost
+  const s = save.slots[forgeSel], it = ITEMS[s.i], from = s.p; let tries = 0, wins = 0;
+  while (tries < n && s.p < 20 && save.gold >= it.cost) { save.gold -= it.cost; tries++; if (Math.random() < ODDS(s.p)) { s.p++; wins++; } }
+  forgeMsg = wins ? `${tries} ${tries > 1 ? 'tries' : 'try'}: +${from} → <b>+${s.p}</b>` : `${tries} ${tries > 1 ? 'tries' : 'try'}, no luck. Still +${s.p}.`;
+  if (wins) { burst('star_06', hero.x, 1.5, hero.z, 20 + wins * 5, 0xffe9a0, 6, 0.7, 1); if (s.p >= 10) flash(300, 0.4); }
+  store(); drawLevel(); openForge();
+}
+function openArena() {
+  show(`<h3>Boss arena</h3><p>Pick a boss. It comes back after each kill until you leave.</p>` + BOSSES.map((B, i) =>
+    `<div class="row"><span>${B.name} <em>drops ${ITEMS[B.item].name} · ${Math.round(B.drop * 100)}%${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}</em></span><button data-boss="${i}">Fight</button></div>`).join(''));
+  pbody.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => { save.boss = +b.dataset.boss; go('boss'); });
+}
+function openHero() {
+  const sp = speed();
+  show(`<h3>Omniblade · Level ${save.lvl}</h3>
+    <div class="row"><span>Intelligence ${intel()}</span><em>+${intel()} attack</em></div>
+    <div class="row"><span>Agility ${agi()}</span><em>+${+((sp - 1) * 100).toFixed(1)}% attack speed</em></div>
+    <div class="row"><span>Attack ${fmt(attack())}</span><em>${(1 / interval()).toFixed(2)} hits a second</em></div>
+    <h4>Gear</h4>${slotsHtml()}
+    <h4>Skills: each rolls on every hit</h4>` + SKILLS.map(s => `<div class="row ${save.lvl >= s.lvl ? '' : 'locked'}"><span>${s.id} · ${s.name}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${save.lvl >= s.lvl ? '' : 'Level ' + s.lvl}</em></div>`).join(''));
 }
 function enter(dest) {
   for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null;
@@ -465,11 +460,10 @@ function enter(dest) {
   document.getElementById('tags').hidden = where !== 'town';
   document.getElementById('bars').hidden = where === 'town';
   document.getElementById('home').hidden = where === 'town';
-  document.getElementById('next').hidden = document.getElementById('bossbar').hidden = where !== 'boss';
+  document.getElementById('bossbar').hidden = where !== 'boss';
   document.getElementById('place').textContent = where === 'zone' ? zone.name : '';
   Object.assign(hero, { target: null, tx: null, spot: null });
-  if (where === 'town') { hero.x = C.x; hero.z = C.z + 5; }
-  else { hero.x = C.x; hero.z = C.z; }
+  hero.x = C.x; hero.z = where === 'town' ? C.z + 5 : C.z;
   if (where === 'boss') spawnBoss();
   if (where === 'zone') { for (let i = 0; i < MAX; i++) spawn(i < 6 ? 5 : 10, i < 6 ? 10 : 99); if (fresh && !kills) say(PHONE ? 'Tap a monster' : 'Click a monster'); }
   for (const g of decals.splice(0)) { scene.remove(g); g.material.dispose(); }
@@ -483,6 +477,38 @@ function go(dest) {   // short fade between town, zones and the boss arena
   };
 }
 document.getElementById('pclose').onclick = () => panel.hidden = true;
+document.getElementById('home').onclick = () => go('town');
+document.getElementById('hud').onclick = () => panel.hidden ? openHero() : panel.hidden = true;
+const ahB = document.getElementById('ah');
+ahB.onclick = () => { autoHunt = !autoHunt; ahB.classList.toggle('on', autoHunt); };
+
+// --- input: tap a building, gate or monster; otherwise walk there
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+const screenDist = (x, y, z, e) => { tmpV.set(x, y, z).project(camera); return Math.hypot((tmpV.x + 1) / 2 * innerWidth - e.clientX, (1 - tmpV.y) / 2 * innerHeight - e.clientY); };
+renderer.domElement.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (!hero || busy) return;
+  if (!panel.hidden) { panel.hidden = true; return; }
+  hero.spot = null;
+  if (where === 'town') {
+    let best = null, bd = PHONE ? 70 : 56;
+    for (const s of spots) {
+      let d = screenDist(s.x, 1.5, s.z, e);
+      const r = s.el.getBoundingClientRect(); if (e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) d = 0;   // the name counts too
+      if (d < bd) { bd = d; best = s; }
+    }
+    if (best) { hero.spot = best; hero.target = null; hero.tx = best.ax; hero.tz = best.az; groundFx('circle_03', best.ax, best.az, 1.4, 0.4, 0xffd24a, 0.35); return; }
+  }
+  let hit = null; const hd = PHONE ? 48 : 36;
+  for (const m of mobs) {
+    if (m.dead) continue; const d = screenDist(m.x, m.still ? 2.5 : 0.7, m.z, e);
+    if (d < (m.still ? hd * 3 : hd) && (!hit || d < hit.d)) hit = { m, d };
+  }
+  if (hit) { hero.target = hit.m; hero.tx = null; return; }
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
+});
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero;   // for console testing
 
 // --- loop
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
@@ -490,7 +516,6 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); now += dt;
   fpsT += dt; fpsN++; if (fpsT >= 1 && params.has('debug')) { document.getElementById('fps').textContent = fpsN + ' fps'; fpsT = 0; fpsN = 0; }
-  for (const k in sk) sk[k].t = Math.max(0, sk[k].t - dt);
   shake = Math.max(0, shake - dt * 2.5);
   if (stop > 0) stop -= dt; else update(dt);
   for (let i = fxList.length - 1; i >= 0; i--) {
@@ -498,51 +523,45 @@ function frame() {
     if (p >= 1) { scene.remove(f.obj); release(f.obj); if (f.obj.userData.particle) liveParticles--; fxList.splice(i, 1); }
   }
   intro = Math.min(1, intro + dt / 2.2); const swoop = 1 + 2.2 * Math.pow(1 - intro, 3);   // opening: camera swoops down to the knight
-  const fit = Math.min(1.9, Math.max(1, 0.95 / camera.aspect)), zoom = (where === 'town' ? Math.min(2.6, fit * 1.9) : fit) * swoop;   // portrait phones and the town see more
-  const oz = where === 'town' ? -2.5 : 0;   // in town, look a little north so the gates fit
+  const base = Math.min(1.9, Math.max(1, 0.95 / camera.aspect)), zoom = (where === 'town' ? Math.min(camera.aspect < 1 ? 3.3 : 2.6, base * 1.9) : where === 'boss' ? base * 1.35 : base) * swoop;   // portrait phones, the town and the arena see more
+  const oz = where === 'town' ? (camera.aspect < 1 ? -4.5 : -2.5) : 0;   // in town, look a little north so the gates fit
   camera.position.set(hero.x + R(-shake, shake), 12.5 * zoom, hero.z + oz + 10 * zoom + R(-shake, shake));
   camera.lookAt(hero.x, 0, hero.z + oz);
   renderer.render(scene, camera);
   for (let i = nums.length - 1; i >= 0; i--) {
     const n = nums[i]; n.t += dt; tmpV.set(n.x, n.y + n.t * 2.5, n.z).project(camera);
-    n.el.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; n.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px'; n.el.style.opacity = Math.max(0, 1 - n.t / 0.8);
-    if (n.t > 0.8) { n.el.remove(); nums.splice(i, 1); }
+    n.el.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; n.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px'; n.el.style.opacity = Math.max(0, 1 - n.t / n.life);
+    if (n.t > n.life) { n.el.remove(); nums.splice(i, 1); }
   }
   if (where === 'town') for (const s of spots) {   // names over the buildings and gates
     tmpV.set(s.x, s.tagY, s.z).project(camera);
-    s.el.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; s.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px';
+    const hw = s.el.offsetWidth / 2 + 4; s.el.style.left = Math.min(innerWidth - hw, Math.max(hw, (tmpV.x + 1) / 2 * innerWidth)) + 'px'; s.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px';
   }
 }
 function update(dt) {
   const h = hero;
   if (h.target && h.target.dead) h.target = null;
-  if (autoHunt && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
+  if (autoHunt && where !== 'town' && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
   const goal = h.target || (h.tx != null ? { x: h.tx, z: h.tz } : null);
   let moving = false; h.lock -= dt; h.atk -= dt;
   if (goal && h.lock <= 0) {
     const dx = goal.x - h.x, dz = goal.z - h.z, d = Math.hypot(dx, dz), reach = h.target ? h.target.r + 0.9 : 0.1;
     if (d > 0.01) h.face = Math.atan2(dz, dx);
-    if (d > reach) { const s = Math.min(d - reach, 6.5 * dt); h.x += dx / d * s; h.z += dz / d * s; moving = true; } else if (!h.target) h.tx = null;
+    if (d > reach + 0.02) { const s = Math.min(d - reach, 6.5 * dt); h.x += dx / d * s; h.z += dz / d * s; moving = true; } else if (!h.target) h.tx = null;
   }
   if (h.target && dist(h.target, h) <= h.target.r + 1.1 && h.atk <= 0 && h.lock <= 0) {
-    h.atk = 0.55; h.lock = 0.3; anim(h, 'attack-melee-right', true); const tg = h.target;
-    burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 5, 0xfff0c0, 4, 0.45, 0.35); hurt(tg, R(14, 20), 0); stop = Math.max(stop, 0.03);
-    if (Math.random() < 0.12) { let n = 0; groundFx('twirl_02', tg.x, tg.z, 1, 5, 0xff8a3a, 0.45, { spin: 6 }); burst('spark_06', tg.x, 0.6, tg.z, 14, 0xffb347, 6, 0.5, 0.5); for (const m of mobs) if (!m.dead && dist(m, tg) < 2.4 && hurt(m, R(28, 36), 1)) n++; juice(0.04, 0.2, 0, n); }
+    const iv = interval(); h.atk = iv; h.lock = Math.min(0.3, iv * 0.6);
+    anim(h, 'attack-melee-right', true, 1.6 * speed()); strike(h.target);
   }
   if (h.lock <= 0) anim(h, moving ? 'sprint' : 'idle');
-  if (autoSkill) {
-    if (where === 'boss') { if (boss && !boss.dead && dist(boss, h) < 7) for (const k of ['w', 'e', 'q', ...FXKEYS]) cast(k); }
-    else { if (live(4.6).length >= 2) cast('q'); if (live(6).length >= 4) cast('w'); if (live(30).length >= 8) cast('e'); if (live(10).length >= 3 && now > fxNext) { fxNext = now + 1.2; const ready = FXKEYS.filter(k => !sk[k].locked && sk[k].t <= 0); if (ready.length) cast(ready[Math.floor(Math.random() * ready.length)]); } }
-  }
   if (where === 'town') { const dx = h.x - C.x, dz = h.z - C.z, d = Math.hypot(dx, dz); if (d > 16.5) { h.x = C.x + dx / d * 16.5; h.z = C.z + dz / d * 16.5; } }   // stay on the square
   h.mixer.update(dt); place(h);
   for (const m of mobs) {
-    m.mixer.update(m.frozen > 0 ? 0 : dt);
+    m.mixer.update(dt);
     if (m.dead) { m.deadT += dt; if (m.deadT > 1.2) m.root.position.y = -(m.deadT - 1.2) * 1.2; continue; }
     if (m.hit > 0 && (m.hit -= dt) <= 0) flashUnit(m, false);
-    if (m.frozen > 0) { m.frozen -= dt; place(m); continue; }
     m.t += dt;
-    if (m.still) { m.hp = Math.min(m.max, m.hp + m.max * REGEN * dt); m.face = Math.atan2(h.z - m.z, h.x - m.x); place(m); continue; }
+    if (m.still) { m.face = Math.atan2(h.z - m.z, h.x - m.x); place(m); continue; }
     if (m.born < 0.25) { m.born += dt; m.root.scale.setScalar(Math.min(1, m.born / 0.25)); }
     const d = dist(m, h), near = d < 12, sp = near ? 1.4 : 0.5;
     const ax = near ? (h.x - m.x) / d : Math.cos(m.t * 0.7), az = near ? (h.z - m.z) / d : Math.sin(m.t * 0.9);
@@ -554,10 +573,9 @@ function update(dt) {
   else if (zone && (respawnT -= dt) <= 0) { respawnT = 3; while (mobs.filter(m => !m.dead).length < MAX) spawn(); }
   if (h.spot && h.tx == null) { const s = h.spot; h.spot = null; act(s); }
   if (fresh && zone && !kills && (hintRing -= dt) <= 0) {   // first-time hint: a ring under the nearest monster until the first kill
-    hintRing = 0.9; const n = live(99).sort((a, b) => dist(a, h) - dist(b, h))[0];
+    hintRing = 0.9; const n = mobs.filter(m => !m.dead).sort((a, b) => dist(a, h) - dist(b, h))[0];
     if (n) groundFx('circle_03', n.x, n.z, 2.6, 1.2, 0xffd24a, 0.8);
   }
-  document.querySelectorAll('[data-k]').forEach(b => { const s = sk[b.dataset.k]; b.querySelector('.cd').style.width = (s.t / s.cd * 100) + '%'; });
 }
 
 // --- start
@@ -569,15 +587,14 @@ function update(dt) {
     let x, z; do { x = R(-14, W + 14); z = R(-14, H + 14); } while (big && Math.hypot(x - W / 2, z - H / 2) < 9);
     const o = models[p].scene.clone(); o.position.set(x, 0, z); o.rotation.y = R(0, 6.28); o.scale.setScalar(big ? R(2.2, 3.4) : R(1.4, 2.4)); fieldGroup.add(o);
   }
-  buildTown(); window.spots = spots; window.hero = () => hero;   // for console testing
+  buildTown(); window.spots = spots;   // for console testing
   hero = makeUnit('hero', 1.7);
   Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null });
   anim(hero, 'idle'); place(hero);
-  for (let l = 2; l <= save.lvl; l++) if (UNLOCKS[l]) unlock(UNLOCKS[l], false);
   enter('town'); drawLevel();
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 800);
   document.getElementById('title').animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 3200, delay: 300, fill: 'both' });
-  if (fresh) setTimeout(() => say(PHONE ? 'Tap the shop, the forge or a gate' : 'Click the shop, the forge or a gate'), 2600);
+  if (fresh) setTimeout(() => say(PHONE ? 'Tap the shop, the forge or a gate' : 'Click the shop, the forge or a gate', 6000), 2600);
   frame();
 })().catch(err => { document.getElementById('load').textContent = 'Could not load: ' + err.message; console.error(err); });
 </script>
