@@ -75,15 +75,15 @@ const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en')
 // --- the original map's rules
 // Fields 1-5: HP x5 / x4 / x2.5 / x5; gold is a 20% roll (fields 1-3 also pay it for sure); a 15% Money Bag pays 60x the roll.
 const ZONES = [
-  ['Old Temple 1x', 'zombie', 0xffffff, 100, 1, 1, 22, null],
-  ['Old Temple 5x', 'zombie', 0xc8ffb8, 500, 5, 5, 30, null],
-  ['Old Temple 20x', 'zombie', 0x98ff98, 2000, 20, 20, 40, null],
+  ['Old Temple 1x', 'slime', null, 100, 1, 1, 22, null],
+  ['Old Temple 5x', 'slime', 0xd8f0ff, 500, 5, 5, 30, null],
+  ['Old Temple 20x', 'slime', 0xfff0b0, 2000, 20, 20, 40, null],
   ['Iron Quarry 1x', 'orc', 0xffffff, 5000, 0, 40, 50, { lvl: 10 }],
   ['Iron Quarry 5x', 'orc', 0xb8c0d0, 25000, 0, 200, 250, { lvl: 10 }],
 ].map(([name, mob, tint, hp, sure, roll, xp, req]) => ({ name, mob, tint, hp, sure, roll, xp, req }));
 // Bosses 1-3 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
 const BOSSES = [
-  { name: 'Slime King', mob: 'slime', tint: null, hp: 2.5e7, drop: 0.04, item: 3, h: 4.2, r: 2.6 },   // our own model, made in Blender (tools/blender/slime_king.py)
+  { name: 'Slime King', mob: 'slimeKing', tint: null, hp: 2.5e7, drop: 0.04, item: 3, h: 4.2, r: 2.6 },   // our own model, made in Blender (tools/blender/slime_king.py)
   { name: 'The Glutton', mob: 'zombie', tint: 0xb0ff90, hp: 1.8e9, drop: 0.03, item: 4 },
   { name: 'Pale Saint', mob: 'vampire', tint: 0xfff0c0, hp: 3.7e10, drop: 0.02, item: 5 },
 ];
@@ -207,13 +207,24 @@ const later = (sec, fn) => setTimeout(fn, sec * 1000);
 
 // --- models
 const loader = new GLTFLoader(), models = {};
-const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire', slime: 'bosses/slime-king' };
+const PATHS = { hero: 'dungeon/character-human', orc: 'dungeon/character-orc', zombie: 'graveyard/character-zombie', vampire: 'graveyard/character-vampire', slime: 'bosses/slime', slimeKing: 'bosses/slime-king' };
 const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
 const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/wall-doorway-round', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
 
+const toonRamp = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
+toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
+const TOON = new Set(['slime', 'slimeKing']);   // our Blender models (tools/blender/) get cel shading
 function makeUnit(key, height, tint) {
   const src = models[key], obj = cloneSkinned(src.scene), mats = [];
-  obj.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (tint) o.material.color.multiply(new THREE.Color(tint)); mats.push(o.material); o.frustumCulled = false; } });
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    if (o.material.name === 'Outline') { o.material = new THREE.MeshBasicMaterial({ color: o.material.color }); mats.push(o.material); return; }   // inverted-hull outline: flat, never tinted or flashed
+    const m = o.material;
+    o.material = TOON.has(key) ? new THREE.MeshToonMaterial({ name: m.name, color: m.color, map: m.map, vertexColors: m.vertexColors, emissive: m.emissive, gradientMap: toonRamp }) : m.clone();
+    if (tint) o.material.color.multiply(new THREE.Color(tint));
+    mats.push(o.material);
+  });
   const box = new THREE.Box3().setFromObject(src.scene), sc = height / Math.max(0.01, box.max.y - box.min.y);
   const root = new THREE.Group(); obj.scale.setScalar(sc); root.add(obj);
   const sh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.scale.set(height * 0.8, 1, height * 0.8); sh.position.y = 0.03; root.add(sh);
@@ -234,14 +245,14 @@ function place(u) { u.root.position.set(u.x, 0, u.z); u.root.rotation.y = Math.P
 function release(o) {   // free GPU memory of a finished effect; shared geometry is kept
   o.traverse(c => { if (c.material && !c.material.userData.shared) c.material.dispose(); if (c.geometry && !c.geometry.userData.shared && !c.isSprite) c.geometry.dispose(); });
 }
-function flashUnit(u, on) { for (const m of u.mats) m.emissive && m.emissive.setScalar(on ? 0.9 : 0); }
+function flashUnit(u, on) { for (const m of u.mats) if (m.emissive && m.name !== 'Ruby' && m.name !== 'Sapphire') m.emissive.setScalar(on ? 0.9 : 0); }
 function removeUnit(u) { scene.remove(u.root); for (const m of u.mats) m.dispose(); u.mixer.stopAllAction(); }
 
 let hero, mobs = [];
 function spawn(lo = 10, hi = 99) {
   let x, z, d; do { x = R(2, W - 2); z = R(2, H - 2); d = Math.hypot(x - hero.x, z - hero.z); } while (d < lo || d > hi);
-  const m = makeUnit(zone.mob, zone.mob === 'orc' ? 1.6 : 1.35, zone.tint);
-  Object.assign(m, { x, z, face: R(0, 6.28), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
+  const m = makeUnit(zone.mob, zone.mob === 'orc' ? 1.6 : zone.mob === 'slime' ? 0.9 + 0.2 * ZONES.indexOf(zone) : 1.35, zone.tint);
+  Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
 function spawnBoss() {
@@ -571,10 +582,7 @@ function update(dt) {
     m.t += dt;
     if (m.still) { m.face = Math.atan2(h.z - m.z, h.x - m.x); place(m); continue; }
     if (m.born < 0.25) { m.born += dt; m.root.scale.setScalar(Math.min(1, m.born / 0.25)); }
-    const d = dist(m, h), near = d < 12, sp = near ? 1.4 : 0.5;
-    const ax = near ? (h.x - m.x) / d : Math.cos(m.t * 0.7), az = near ? (h.z - m.z) / d : Math.sin(m.t * 0.9);
-    if (d > m.r + 1) { m.x += ax * sp * dt; m.z += az * sp * dt; m.face = Math.atan2(az, ax); anim(m, 'walk'); } else anim(m, 'idle');
-    place(m);
+    anim(m, 'idle'); place(m);   // field monsters stay where they spawn, like the original map
   }
   mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); return false; } return true; });
   if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) spawnBoss(); document.getElementById('hpfill').style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
