@@ -207,6 +207,8 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
     <button class="act" id="aTown"><svg viewBox="0 0 24 24"><use href="#i-town"/></svg>Town</button>
     <button class="act" id="aBoss"><svg viewBox="0 0 24 24"><use href="#i-skull"/></svg>Bosses</button>
     <button class="act on" id="aFx"><svg viewBox="0 0 24 24"><use href="#i-fx"/></svg>Effects</button>
+    <button class="act" id="aSpeed"><svg viewBox="0 0 24 24"><use href="#i-speed"/></svg>Speed ×1</button>
+    <button class="act" id="aWipe"><svg viewBox="0 0 24 24"><use href="#i-skull"/></svg>Wipe save</button>
   </div>
   <button id="face" aria-label="Open hero"></button>
   <div id="who">
@@ -382,7 +384,8 @@ const save = Object.assign({ lvl: 1, xp: 0, gold: 0, eq: [...Array.from({ length
 if (save.slots) { save.eq = [...save.slots.map(o => ({ k: o.i < 3 ? 's' + o.i : `b${o.i - 2}.3`, p: o.p })), null, null, null]; delete save.slots; }   // old saves: one weapon per boss became the set's Blade
 save.bag = Array.from({ length: BAG }, (_, i) => save.bag[i] || null);
 const fresh = !save.used.length;
-const store = () => localStorage.setItem(KEY, JSON.stringify(save));
+let wiped = false;
+const store = () => wiped || localStorage.setItem(KEY, JSON.stringify(save));
 addEventListener('pagehide', store); document.addEventListener('visibilitychange', () => document.hidden && store());
 // Hero stats: each level gives +1 intelligence (+1 attack) and +1 agility (+0.1% attack speed, up to +400%).
 const need = l => l < 2 ? 200 : 150 * (l + 1);   // the map's hero EXP curve (war3mapMisc: 200 for level 2, then +150 per level); cap 5,000
@@ -412,7 +415,7 @@ function ticket(b) {   // returns what the ticket did, for the drop banner
 }
 const isOpen = z => !z.req || (z.req.under ? save.lvl < z.req.under : save.lvl >= z.req.lvl && attack() >= (z.req.atk || 0));
 const lockText = z => z.req.under ? `below level ${z.req.under}` : [z.req.lvl && `level ${fmt(z.req.lvl)}`, z.req.atk && `${fmt(z.req.atk)} attack`].filter(Boolean).join(' and ');
-let autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
+let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
 let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutStacks = [], mReady = 0;
 
 // --- renderer, scene, camera
@@ -953,6 +956,14 @@ $('items').onclick = () => openHero('gear');
 $('aTown').onclick = () => go('town');
 $('aBoss').onclick = () => openArena();
 $('aFx').onclick = () => { fxOn = !fxOn; $('aFx').classList.toggle('on', fxOn); };
+// Dev tools (test build): game speed runs the game update several times a frame; wipe asks for a second tap.
+const SPEEDS = [1, 2, 5, 10, 50];
+$('aSpeed').onclick = () => { gameSpeed = SPEEDS[(SPEEDS.indexOf(gameSpeed) + 1) % SPEEDS.length]; $('aSpeed').lastChild.textContent = 'Speed ×' + gameSpeed; $('aSpeed').classList.toggle('on', gameSpeed > 1); };
+let wipeT = 0;
+$('aWipe').onclick = () => {
+  if (performance.now() - wipeT > 3000) { wipeT = performance.now(); $('aWipe').lastChild.textContent = 'Tap again'; setTimeout(() => $('aWipe').lastChild.textContent = 'Wipe save', 3000); return; }
+  wiped = true; localStorage.removeItem(KEY); location.reload();
+};
 $('actsBtn').onclick = () => $('acts').classList.toggle('open');
 fit();
 // portrait: one snapshot of the knight's face, used by the console and the phone's hero chip
@@ -1005,7 +1016,7 @@ function frame() {
   const dt = Math.min(0.05, clock.getDelta()); now += dt;
   fpsT += dt; fpsN++; if (fpsT >= 1 && params.has('debug')) { document.getElementById('fps').textContent = fpsN + ' fps'; fpsT = 0; fpsN = 0; }
   shake = Math.max(0, shake - dt * 2.5);
-  if (stop > 0) stop -= dt; else update(dt);
+  if (stop > 0) stop -= dt; else for (let i = 0; i < gameSpeed; i++) { if (i) now += dt; update(dt); }
   for (let i = fxList.length - 1; i >= 0; i--) {
     const f = fxList[i]; f.t += dt; const p = Math.min(1, f.t / f.dur); f.step(f.obj, p, dt);
     if (p >= 1) { scene.remove(f.obj); release(f.obj); if (f.obj.userData.particle) liveParticles--; fxList.splice(i, 1); }
