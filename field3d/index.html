@@ -330,7 +330,8 @@ const tri = n => n * (n + 1) / 2;
 const grow = ([b, s1, s2], p) => b + tri(Math.min(p, 20)) * s1 + tri(Math.max(0, Math.min(p, 20) - 10)) * s2;   // the map's enhance curve
 // Enhancing: +0..+20, a failure costs only the gold. Tier 13 and up (boss 8+) has lower odds, as in the map.
 const ODDS = (p, t) => (t >= 13 ? [1, 0.24, 0.09, 0.012, 0.003] : [1, 0.3, 0.12, 0.018, 0.0045])[p < 3 ? 0 : p < 7 ? 1 : p < 10 ? 2 : p < 15 ? 3 : 4];
-const SHOP = [{ name: 'Training Sword', atk: 1, price: 1 }, { name: 'Iron Sword', atk: 30, price: 500 }, { name: 'Knight Blade', atk: 100, price: 5000 }];
+// Shop swords forge too (map: XgPwedhHkz6, cost Aw8WvmYIYN): attack + tri(+) x step, + tri(+ past 10) x 8 x step; normal odds.
+const SHOP = [{ name: 'Training Sword', atk: 1, step: 1, cost: 21, price: 1 }, { name: 'Iron Sword', atk: 30, step: 3, cost: 66, price: 500 }, { name: 'Knight Blade', atk: 100, step: 7, cost: 350, price: 5000 }];
 // Each boss drops one piece of its 5-piece set (our names; the map's numbers). Piece order follows the map:
 // skill + all damage, attack %, extra skill hit (20% a hit), critical (35% a hit), basic-attack damage.
 const SETS = ['Royal Jelly', 'Tidecaller', 'Molehill', 'Tyrant', 'Volt', 'Starbite', 'Eclipse', 'Transcendent Starbite', 'Transcendent Eclipse',
@@ -346,7 +347,7 @@ const CHARMS = [
 ];
 // An item is { k, p }: k 's0'-'s2' shop, 'b<boss>.<piece>' boss gear, 'c<n>' talisman or insignia; p is its +.
 function info(it) {
-  if (it.k[0] === 's') { const d = SHOP[+it.k.slice(1)]; return { name: d.name, slot: 'n', kind: 'shop', icon: 'Blade', st: { atk: d.atk } }; }
+  if (it.k[0] === 's') { const d = SHOP[+it.k.slice(1)], q = Math.min(it.p, 20); return { name: d.name + (it.p ? ' +' + it.p : ''), slot: 'n', kind: 'shop', icon: 'Blade', tier: 0, cost: d.cost, st: { atk: d.atk + tri(q) * d.step + tri(Math.max(0, q - 10)) * 8 * d.step } }; }
   if (it.k[0] === 'c') { const d = CHARMS[+it.k.slice(1)]; return { name: `${d.name} +${it.p}`, slot: d.slot, kind: 'charm', icon: d.slot, st: d.st(it.p) }; }
   const [b, pc] = it.k.slice(1).split('.').map(Number), tier = b + 5, T = TIER[tier - 6], st = { atk: grow(T[0], it.p) };
   if (pc === 0) { st.skill = grow(T[1], it.p); st.all = grow(T[2], it.p); }
@@ -385,7 +386,7 @@ if (save.slots) { save.eq = [...save.slots.map(o => ({ k: o.i < 3 ? 's' + o.i : 
 save.bag = Array.from({ length: BAG }, (_, i) => save.bag[i] || null);
 const fresh = !save.used.length;
 let wiped = false;
-const store = () => wiped || localStorage.setItem(KEY, JSON.stringify(save));
+const store = () => { if (wiped) return; save.away = awayMark(); localStorage.setItem(KEY, JSON.stringify(save)); };
 addEventListener('pagehide', store); document.addEventListener('visibilitychange', () => document.hidden && store());
 // Hero stats: each level gives +1 intelligence (+1 attack) and +1 agility (+0.1% attack speed, up to +400%).
 const need = l => l < 2 ? 200 : 150 * (l + 1);   // the map's hero EXP curve (war3mapMisc: 200 for level 2, then +150 per level); cap 5,000
@@ -583,10 +584,34 @@ function hurt(m, d, cls = '', label = '', color = '') {
   burst('smoke_04', m.x, 0.6, m.z, 4, 0x606060, 1.2, 1.2, 0.8); if (!m.still) decal(m.x, m.z, R(1.4, 2));
   return true;
 }
+// --- time away: measure what hunting the current field really earns (area skills, walking between monsters and respawns
+// are all already in it), then pay that rate for the time away, up to 12 hours.
+const AWAY_WIN = 300, AWAY_MIN = 30, AWAY_CAP = 12 * 3600;
+let earn = [], huntT = 0;   // recent field kills { t, g, x } in game seconds; game seconds spent in this field
+function awayMark() {
+  const span = Math.min(huntT, AWAY_WIN), a = { t: Date.now() };
+  if (where !== 'zone' || span < AWAY_MIN) return a;
+  earn = earn.filter(e => e.t >= now - AWAY_WIN);
+  return Object.assign(a, { z: zone.name, g: earn.reduce((s, e) => s + e.g, 0) / span, x: earn.reduce((s, e) => s + e.x, 0) / span });
+}
+function payAway() {
+  const a = save.away; save.away = null;
+  if (!a || !a.g && !a.x) return;
+  const sec = Math.min(AWAY_CAP, (Date.now() - a.t) / 1000); if (sec < 60) return;
+  const g = a.g * sec, x = save.lvl >= MAXLV ? 0 : a.x * sec, lv0 = save.lvl;
+  save.gold += g; save.xp += x;
+  while (save.lvl < MAXLV && save.xp >= need(save.lvl)) { save.xp -= need(save.lvl); save.lvl++; }
+  drawLevel(); localStorage.setItem(KEY, JSON.stringify(save));
+  const h = Math.floor(sec / 3600), mn = Math.floor(sec % 3600 / 60);
+  show(`<h3>While you were away</h3><p>${h ? h + ' h ' : ''}${mn} min in ${a.z}. Your hero kept hunting at the pace you had there.</p>
+    <div class="row"><span>Gold</span><b>+${fmt(g)}</b></div>${x ? `<div class="row"><span>EXP</span><b>+${fmt(x)}</b></div>` : ''}
+    ${save.lvl > lv0 ? `<div class="row"><span>Level</span><b>${lv0} → ${save.lvl}</b></div>` : ''}`);
+}
+document.addEventListener('visibilitychange', () => !document.hidden && payAway());
 function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, a 15% Money Bag worth 60x the roll
   let g = zone.sure + (Math.random() < 0.2 ? zone.roll : 0);
   if (Math.random() < zone.bag) { const bag = zone.roll * 60; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
-  soul(m, zone.xp, g);
+  soul(m, zone.xp, g); earn.push({ t: now, g, x: zone.xp });
 }
 function bossDown() {
   const B = BOSSES[save.boss], b = boss; bossT = 2.5;
@@ -757,7 +782,7 @@ let pick = null, gearMsg = '', delArm = false;
 const fits = (it, w, i) => w === 'bag' || info(it).slot === EQ[i];
 function cell(w, i, mode) {
   const it = save[w][i], f = it && info(it), on = mode === 'forge' ? forgeSel && forgeSel.w === w && forgeSel.i === i : pick && pick.w === w && pick.i === i;
-  const dim = mode === 'forge' && (!f || f.kind !== 'boss');
+  const dim = mode === 'forge' && (!f || !f.cost);
   return `<button class="cell ${f ? f.kind : ''} ${on ? 'on' : ''} ${dim ? 'dim' : ''}" data-w="${w}" data-i="${i}" title="${f ? f.name : ''}">${f ? `<svg viewBox="0 0 24 24">${ICON[f.icon]}</svg>${f.boss ? `<i>${f.boss}</i>` : ''}${it.p ? `<small>+${it.p}</small>` : ''}`
     : w === 'eq' && EQ[i] !== 'n' ? `<span class="sl">${EQNAME[EQ[i]]}</span>` : ''}</button>`;
 }
@@ -782,7 +807,7 @@ function wireGear(mode) {
 function changed() { store(); drawLevel(); }
 function tapCell(w, i, mode) {
   const it = save[w][i];
-  if (mode === 'forge') { if (it && info(it).kind === 'boss') { forgeSel = { w, i }; forgeMsg = ''; } return openForge(true); }
+  if (mode === 'forge') { if (it && info(it).cost) { forgeSel = { w, i }; forgeMsg = ''; } return openForge(true); }
   gearMsg = ''; delArm = false;
   if (!pick) { if (it) pick = { w, i }; return openHero('gear', true); }
   if (pick.w === w && pick.i === i) { pick = null; return openHero('gear', true); }
@@ -805,14 +830,14 @@ function gearAct(a) {
 let forgeSel = null, forgeMsg = '';
 function openForge(keep) {
   const it = forgeSel && save[forgeSel.w][forgeSel.i], f = it && info(it);
-  if (!f || f.kind !== 'boss') forgeSel = null;
+  if (!f || !f.cost) forgeSel = null;
   const hi = f && f.tier >= 13, o = hi ? ['24%', '9%', '1.2%', '0.3%'] : ['30%', '12%', '1.8%', '0.45%'];
   const odds = `<table class="odds"><tr><td>+0 to +2</td><td>100%</td></tr><tr><td>+3 to +6</td><td>${o[0]}</td></tr><tr><td>+7 to +9</td><td>${o[1]}</td></tr><tr><td>+10 to +14</td><td>${o[2]}</td></tr><tr><td>+15 to +19</td><td>${o[3]}</td></tr></table>`;
-  let body = `<h3>Forge</h3><p>Boss gear can be enhanced up to +20, equipped or in the bag. A failed attempt never lowers the item; it only costs the gold.</p>`;
-  if (!forgeSel) body += `<div class="detail"><b>Tap a boss item below</b></div>`;
+  let body = `<h3>Forge</h3><p>Shop swords and boss gear can be enhanced up to +20, equipped or in the bag. A failed attempt never lowers the item; it only costs the gold.</p>`;
+  if (!forgeSel) body += `<div class="detail"><b>Tap a sword or boss item below</b></div>`;
   else {
     const max = it.p >= 20;
-    body += `<div class="detail"><b>${f.name}</b> <em>tier ${f.tier}${max ? '' : ` · next: ${Math.round(ODDS(it.p, f.tier) * 1000) / 10}% · ${fmt(f.cost)} gold each`}</em>${statLines(f.st)}
+    body += `<div class="detail"><b>${f.name}</b> <em>${f.tier ? 'tier ' + f.tier : 'shop'}${max ? '' : ` · next: ${Math.round(ODDS(it.p, f.tier) * 1000) / 10}% · ${fmt(f.cost)} gold each`}</em>${statLines(f.st)}
       <div class="btns"><span>Gold ${fmt(save.gold)}</span>${[1, 10, 30].map(n => `<button data-try="${n}" ${max || save.gold < f.cost ? 'disabled' : ''}>×${n}</button>`).join('')}</div>${forgeMsg ? `<p>${forgeMsg}</p>` : ''}</div>`;
   }
   show(body + odds + gearHtml('forge'), keep);
@@ -847,7 +872,7 @@ function openHero(t = 'hero', keep) {
   if (t === 'gear') wireGear();
 }
 function enter(dest) {
-  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null;
+  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0;
   where = dest === 'town' || dest === 'boss' ? dest : 'zone'; if (where === 'zone') zone = ZONES[dest];
   scene.fog.near = where === 'town' ? 60 : 30; scene.fog.far = where === 'town' ? 110 : 62;
   townGroup.visible = where === 'town'; fieldGroup.visible = where !== 'town';
@@ -1040,7 +1065,7 @@ function frame() {
   }
 }
 function update(dt) {
-  const h = hero;
+  const h = hero; if (where === 'zone') huntT += dt;
   if (h.target && h.target.dead) h.target = null;
   if (autoHunt && where !== 'town' && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
   const goal = h.target || (h.tx != null ? { x: h.tx, z: h.tz } : null);
@@ -1090,7 +1115,7 @@ function update(dt) {
   hero = makeUnit('hero', 1.7);
   Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null });
   anim(hero, 'idle'); place(hero); portrait();
-  enter('town'); drawLevel();
+  enter('town'); drawLevel(); payAway();
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 800);
   document.getElementById('title').animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 3200, delay: 300, fill: 'both' });
   if (fresh) setTimeout(() => say(PHONE ? 'Tap the shop, the forge or a gate' : 'Click the shop, the forge or a gate', 6000), 2600);
