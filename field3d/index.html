@@ -126,11 +126,12 @@ button:disabled{opacity:.45;cursor:default}
 .bag{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:6px}
 .cell{position:relative;aspect-ratio:1;min-width:0;padding:0;display:grid;place-items:center;border-radius:5px;color:var(--dim)}
 .cell svg{width:60%;height:60%}
-.cell.shop{color:var(--ink)}.cell.boss{color:var(--acc);border-color:#7a6230}.cell.charm{color:#c9a2ff;border-color:#5a4a80}
+.cell.shop{color:var(--ink)}.cell.boss{color:var(--acc);border-color:#7a6230}.cell.charm{color:#c9a2ff;border-color:#5a4a80}.cell.special{color:#7fe0ff;border-color:#2f6a80}
 .cell.on{outline:2px solid var(--acc);outline-offset:-1px;background:#f2b84b2e}
 .cell.dim{opacity:.35}.cell.lock{opacity:.3;border-style:dashed}
 .cell i{position:absolute;left:3px;top:1px;font-size:9px;font-style:normal;font-weight:400;color:var(--dim)}
 .cell small{position:absolute;right:3px;bottom:1px;font-size:10px;color:var(--acc)}
+.cell .lk{position:absolute;right:2px;top:2px;width:11px;height:11px;color:var(--dim)}.cell .lk svg{width:11px;height:11px}
 .cell .sl{font-size:9px;font-weight:400;line-height:1.1}
 .detail{padding:9px 10px;margin:6px 0 4px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;font-size:13px}
 .detail b{font:var(--head);font-size:15px}.detail em{font-style:normal;color:var(--dim);font-size:12px}
@@ -207,6 +208,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
     <button class="act" id="aTown"><svg viewBox="0 0 24 24"><use href="#i-town"/></svg>Town</button>
     <button class="act" id="aBoss"><svg viewBox="0 0 24 24"><use href="#i-skull"/></svg>Bosses</button>
     <button class="act on" id="aFx"><svg viewBox="0 0 24 24"><use href="#i-fx"/></svg>Effects</button>
+    <button class="act" id="aLog"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg>Log</button>
     <button class="act" id="aSpeed"><svg viewBox="0 0 24 24"><use href="#i-speed"/></svg>Speed ×1</button>
     <button class="act" id="aWipe"><svg viewBox="0 0 24 24"><use href="#i-skull"/></svg>Wipe save</button>
   </div>
@@ -331,6 +333,12 @@ const tri = n => n * (n + 1) / 2;
 const grow = ([b, s1, s2], p) => b + tri(Math.min(p, 20)) * s1 + tri(Math.max(0, Math.min(p, 20) - 10)) * s2;   // the map's enhance curve
 // Enhancing: +0..+20, a failure costs only the gold. Tier 13 and up (boss 8+) has lower odds, as in the map.
 const ODDS = (p, t) => (t >= 13 ? [1, 0.24, 0.09, 0.012, 0.003] : [1, 0.3, 0.12, 0.018, 0.0045])[p < 3 ? 0 : p < 7 ? 1 : p < 10 ? 2 : p < 15 ? 3 : 4];
+// Special bosses: own list, fixed x1, a cooldown after each kill, gear for the special slots (map S1-S6; only S1 so far).
+// S1 (map: Face Collector Bernardo): 2e13 HP, 2.25% gear drop (1 of 3), a separate 1.875% ticket for Special Q, 15 min cooldown.
+const SPECIAL = [{ name: 'Mask Collector', mob: 'orc', tint: 0xb090ff, hp: 2e13, drop: 0.0225, tk: 0.01875, skill: 'SQ', cd: 900, h: 5.4, r: 2, set: 'Hollow' }];
+// Their pieces (map I031 / I032 / I039): attack 3,417 + 114 / 911 steps, and a separate x(1 + %) on skill or basic damage. Tier 101:
+// 8.2T gold a try at the tier 13+ odds. The staff is for another class only, as in the map (Overmind only).
+const XPIECES = [{ name: 'Ring', slot: 'sr', icon: 'Ring', st: 'skillx' }, { name: 'Pendant', slot: 'sn', icon: 'Orb', st: 'basicx' }, { name: 'Staff', slot: 'sw', icon: 'Blade', only: 'the Overmind class' }];
 // Shop swords forge too (map: XgPwedhHkz6, cost Aw8WvmYIYN): attack + tri(+) x step, + tri(+ past 10) x 8 x step; normal odds.
 const SHOP = [{ name: 'Training Sword', atk: 1, step: 1, cost: 21, price: 1 }, { name: 'Iron Sword', atk: 30, step: 3, cost: 66, price: 500 }, { name: 'Knight Blade', atk: 100, step: 7, cost: 350, price: 5000 }];
 // Each boss drops one piece of its 5-piece set (our names; the map's numbers). Piece order follows the map:
@@ -349,6 +357,11 @@ const CHARMS = [
 // An item is { k, p }: k 's0'-'s2' shop, 'b<boss>.<piece>' boss gear, 'c<n>' talisman or insignia; p is its +.
 function info(it) {
   if (it.k[0] === 's') { const d = SHOP[+it.k.slice(1)], q = Math.min(it.p, 20); return { name: d.name + (it.p ? ' +' + it.p : ''), slot: 'n', kind: 'shop', icon: 'Blade', tier: 0, cost: d.cost, st: { atk: d.atk + tri(q) * d.step + tri(Math.max(0, q - 10)) * 8 * d.step } }; }
+  if (it.k[0] === 'x') {
+    const [n, pc] = it.k.slice(1).split('.').map(Number), X = XPIECES[pc], S = SPECIAL[n - 1], st = { atk: grow([3417, 114, 911], it.p) };
+    if (X.st) st[X.st] = grow([0.01, 0.001, 0.001], it.p);
+    return { name: `${S.set} ${X.name}${it.p ? ' +' + it.p : ''}`, slot: X.slot, kind: 'special', icon: X.icon, only: X.only, tier: 101, cost: 8.2e12, st };
+  }
   if (it.k[0] === 'c') { const d = CHARMS[+it.k.slice(1)]; return { name: `${d.name} +${it.p}`, slot: d.slot, kind: 'charm', icon: d.slot, st: d.st(it.p) }; }
   const [b, pc] = it.k.slice(1).split('.').map(Number), tier = b + 5, T = TIER[tier - 6], st = { atk: grow(T[0], it.p) };
   if (pc === 0) { st.skill = grow(T[1], it.p); st.all = grow(T[2], it.p); }
@@ -357,19 +370,19 @@ function info(it) {
 }
 const pct = v => '+' + (v < 0.1 ? +(v * 100).toFixed(2) : v < 10 ? +(v * 100).toFixed(1) : fmt(v * 100)) + '%';
 const STAT = {
-  atk: ['Attack', v => '+' + fmt(v)], atkpct: ['Attack bonus', pct], skill: ['Skill damage', pct], all: ['All damage', pct], allx: ['All damage, separate', pct],
+  atk: ['Attack', v => '+' + fmt(v)], atkpct: ['Attack bonus', pct], skill: ['Skill damage', pct], all: ['All damage', pct], allx: ['All damage, separate', pct], skillx: ['Skill damage, separate', pct], basicx: ['Basic attack damage, separate', pct],
   basic: ['Basic attack damage', pct], crit: ['Critical hit (35% a hit)', v => '×' + +v.toFixed(2)], proc: ['Extra skill hit (20% a hit)', v => fmt(v) + '× attack'],
   rts: ['R, T, SQ skill level', v => '+' + v], fds: ['F, D, SW skill level', v => '+' + v],
 };
-const EQ = ['n', 'n', 'n', 'n', 'n', 'n', 'tal', 'tal', 'ins'], EQNAME = { tal: 'Talisman', ins: 'Insignia' }, BAG = 88;
+const EQ = ['n', 'n', 'n', 'n', 'n', 'n', 'tal', 'tal', 'ins', 'sw', 'sn', 'sr'], EQNAME = { tal: 'Talisman', ins: 'Insignia', sw: 'Special weapon', sn: 'Special necklace', sr: 'Special ring' }, BAG = 88;
 // Omniblade (the map's Sword God): every skill is a passive that rolls on each basic hit. Damage = skill level x attack x coefficient.
 // A new hero knows only Q. Boss n's ticket (comes with its main drop) is for slot n: boss 1 Q (a raise only), boss 2 W, boss 3 E,
-// boss 4 R, 5 T, 6 F, 7-9 D. SQ, SW and M come from special bosses (not built).
+// boss 4 R, 5 T, 6 F, 7-9 D. SQ comes from the Mask Collector (special boss 1); SW and M from special bosses not built yet.
 // The first ticket learns the skill at level 1; each later copy has a 5% chance to raise it, up to level 7.
 const SKILLS = [
   { id: 'Q', name: 'Light Sword Mastery', chance: 1, coef: 1 },
-  { id: 'W', name: 'Iron Cutter', chance: 0.03, coef: 500, note: 'all damage +1% for 4s, stacking' },
-  { id: 'E', name: 'Overdrive', chance: 0.02, coef: 150, note: 'basic hits x2 for 4s' },
+  { id: 'W', name: 'Iron Cutter', chance: 0.03, coef: 500, note: 'all damage +1% for 4s; a new proc refreshes it, no stacking' },
+  { id: 'E', name: 'Overdrive', chance: 0.02, coef: 150, note: 'for 4s each basic hit adds this skill damage; max attack speed +15%' },
   { id: 'R', name: 'Draw Slash', chance: 0.03, coef: 4000 },
   { id: 'T', name: 'Phantom Sword Dance', chance: 0.02, coef: 12000 },
   { id: 'F', name: 'Mind Blade', chance: 0.02, coef: 16000 },
@@ -385,6 +398,8 @@ if (params.has('new')) localStorage.removeItem(KEY);
 const save = Object.assign({ lvl: 1, xp: 0, gold: 0, eq: [...Array.from({ length: 6 }, () => ({ k: 's0', p: 0 })), null, null, null], bag: [], used: [], streak: [], boss: 0, skills: { Q: 1 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 if (save.slots) { save.eq = [...save.slots.map(o => ({ k: o.i < 3 ? 's' + o.i : `b${o.i - 2}.3`, p: o.p })), null, null, null]; delete save.slots; }   // old saves: one weapon per boss became the set's Blade
 save.bag = Array.from({ length: BAG }, (_, i) => save.bag[i] || null);
+save.eq = Array.from({ length: EQ.length }, (_, i) => save.eq[i] || null);
+save.spT = save.spT || SPECIAL.map(() => 0);   // special boss cooldowns, game seconds left
 const fresh = !save.used.length;
 let wiped = false;
 const store = () => { if (wiped) return; save.away = awayMark(); localStorage.setItem(KEY, JSON.stringify(save)); };
@@ -395,21 +410,26 @@ const MAXLV = 5000;
 const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
 // Equipped stats combined the way the map does (deob.j aE6mjsSSlVg): attack %, and the radiant talisman's all damage, multiply
 // item by item; skill %, all %, basic %, crit damage and extra-hit coefficient add up; talisman skill levels don't add (the last one counts).
-const MUL = { atkpct: 1, allx: 1 }, SET = { rts: 1, fds: 1 };
+const MUL = { atkpct: 1, allx: 1, skillx: 1, basicx: 1 }, SET = { rts: 1, fds: 1 };
 function gear() {
-  const g = { atk: 0, atkpct: 0, skill: 0, all: 0, allx: 0, basic: 0, crit: 0, proc: 0, rts: 0, fds: 0 };
+  const g = { atk: 0, atkpct: 0, skill: 0, all: 0, allx: 0, basic: 0, crit: 0, proc: 0, rts: 0, fds: 0, skillx: 0, basicx: 0 };
   for (const it of save.eq) if (it) for (const [k, v] of Object.entries(info(it).st)) g[k] = MUL[k] ? (1 + g[k]) * (1 + v) - 1 : SET[k] ? v : g[k] + v;
   return g;
 }
 const attack = (g = gear()) => (10 + intel() + (save.perm || 0) + g.atk + 1) * (1 + g.atkpct) - 1;   // the map: (base + gear + 1) x (1 + attack %) - 1
 const lvOf = (s, g) => { const l = save.skills[s.id] || 0; return l && l + (/^(R|T|SQ)$/.test(s.id) ? g.rts : /^(F|D|SW)$/.test(s.id) ? g.fds : 0); };
+// Item level (map v1ZWEH3PMD8, wbSsy8Bpnw): each boss piece in the 6 normal slots counts (tier - 6) x 30 + 1 + its +, with +20 as 29.
+// Boss n needs (n - 1) x 180 - 30 (J5AwCDf8). A real rule of the world, shown like a gate's level requirement.
+const itemLevel = () => save.eq.slice(0, 6).reduce((s, it) => { const f = it && info(it); return s + (f && f.kind === 'boss' ? (f.tier - 6) * 30 + 1 + (it.p >= 20 ? 29 : it.p) : 0); }, 0);
+const bossNeed = i => Math.max(0, i * 180 - 30);
 const addBag = it => { const i = save.bag.indexOf(null); if (i < 0) return false; save.bag[i] = it; return true; };
-const speed = () => 1 + Math.min(4, agi() * 0.001);
+const speed = () => 1 + Math.min(overT > now ? 4.15 : 4, agi() * 0.001);   // Overdrive raises the +400% cap by 15%
 const interval = () => 0.5 / speed();   // the hero's base attack cooldown is 0.5 s
 const known = () => SKILLS.filter(s => save.skills[s.id]);
 const ticketOf = b => b < 9 ? SKILLS[Math.min(b, 6)] : null;   // the map's tickets stop after boss 9
-function ticket(b) {   // returns what the ticket did, for the drop banner
-  const s = ticketOf(b); if (!s) return '';
+const ticket = b => learn(ticketOf(b));
+function learn(s) {   // returns what the ticket did, for the drop banner
+  if (!s) return '';
   const lv = save.skills[s.id] || 0;
   if (!lv) { save.skills[s.id] = 1; return `New skill: ${s.name}!`; }
   if (lv < 7 && Math.random() < 0.05) { save.skills[s.id] = lv + 1; return `${s.name} rose to level ${lv + 1}!`; }
@@ -418,7 +438,7 @@ function ticket(b) {   // returns what the ticket did, for the drop banner
 const isOpen = z => !z.req || (z.req.under ? save.lvl < z.req.under : save.lvl >= z.req.lvl && attack() >= (z.req.atk || 0));
 const lockText = z => z.req.under ? `below level ${z.req.under}` : [z.req.lvl && `level ${fmt(z.req.lvl)}`, z.req.atk && `${fmt(z.req.atk)} attack`].filter(Boolean).join(' and ');
 let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
-let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutStacks = [], mReady = 0;
+let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutT = 0, mReady = 0;
 
 // --- renderer, scene, camera
 const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
@@ -546,14 +566,15 @@ function spawn(lo = 10, hi = 99) {
   Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
+const curB = () => save.boss >= 100 ? SPECIAL[save.boss - 100] : BOSSES[save.boss];
 function spawnBoss() {
   for (const m of mobs) removeUnit(m); mobs = [];
-  sel = null; const B = BOSSES[save.boss], V = VER[B.ver || 0], b = makeUnit(B.mob, (B.h || 5.5) * (V ? V.size : 1), V && V.tint);
+  sel = null; const B = curB(), V = VER[B.ver || 0], b = makeUnit(B.mob, (B.h || 5.5) * (V ? V.size : 1), V ? V.tint : B.tint);
   if (V) {   // Nightmare / Transcendent: a slowly turning glow ring under the boss
     const ring = new THREE.Mesh(groundGeo, glowMat(tex.magic_05, V.ring)); ring.position.y = 0.08; ring.scale.set(9, 1, 9); ring.material.opacity = 0.75;
     ring.onBeforeRender = () => { ring.rotation.y += 0.004; }; b.root.add(ring); b.mats.push(ring.material);
   }
-  boss = Object.assign(b, { x: C.x, z: C.z - 4.5, face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true });
+  boss = Object.assign(b, { x: C.x, z: C.z - 4.5, face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true, t0: now });
   place(boss); anim(boss, 'idle'); mobs.push(boss);
 }
 
@@ -614,33 +635,85 @@ document.addEventListener('visibilitychange', () => !document.hidden && payAway(
 // chance to add a fixed amount for that field, x40 / x30 while below the previous area's cap; none once the area's cap is reached.
 const PERM = { 11: 1, 12: 5, 13: 20, 14: 50, 15: 2, 16: 10, 17: 40, 18: 200, 19: 6, 20: 30, 21: 60, 22: 120, 23: 600 };
 const permCap = f => f >= 19 ? 2.6e6 : f >= 15 ? 6e5 : f >= 11 ? 1.2e5 : 0;
-const permBoost = f => f >= 15 && f <= 17 && save.perm < 1.2e5 ? 40 : f >= 19 && f <= 20 && save.perm < 6e5 ? 30 : 1;
-function permRoll() {
-  const f = ZONES.indexOf(zone) + 1; if (!PERM[f] || Math.random() >= 0.025) return 0;
+// A field boss makes 15 rolls and adds them at once; the map checks its cap and catch-up with > / <= instead of >= / <.
+const under = (t, fb) => fb ? save.perm <= t : save.perm < t;
+const permBoost = (f, fb) => f >= 15 && f <= 17 && under(1.2e5, fb) ? 40 : f >= 19 && f <= 20 && under(6e5, fb) ? 30 : 1;
+const permRoll = () => Math.random() < 0.025 ? permAdd(1) : 0;
+function permAdd(n, fb) {
+  const f = ZONES.indexOf(zone) + 1; if (!PERM[f] || !n) return 0;
   save.perm = save.perm || 0;
-  if (save.perm >= permCap(f)) { if (!permRoll.told) { permRoll.told = true; say('This field can no longer raise permanent attack', 6000); } return 0; }
-  const a = PERM[f] * permBoost(f); save.perm += a;
+  if (!under(permCap(f), fb)) { if (!fb && !permRoll.told) { permRoll.told = true; say('This field can no longer raise permanent attack', 6000); } return 0; }
+  const a = PERM[f] * n * permBoost(f, fb); save.perm += a;
   num(hero.x, 3, hero.z, '+' + fmt(a) + ' permanent attack', 'gold', 1.1); burst('star_06', hero.x, 1.5, hero.z, 10, 0xffd070, 4, 0.5, 0.8); drawLevel();
   return a;
 }
 function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, a rare Money Bag worth 60x/40x/20x the roll
+  if (m.fb) {   // field boss (map f6Kge0mna): the roll x20 (x10 from field 19) for sure, 15x EXP, 15 permanent-attack rolls
+    const g = zone.roll * fbX(), x = zone.xp * 15; let n = 0; for (let i = 0; i < 15; i++) if (Math.random() < 0.025) n++;
+    num(m.x, m.h + 1, m.z, 'Field boss +' + fmt(g) + ' gold', 'gold', 1.6); burst('star_06', m.x, 2, m.z, 40, 0xffe08a, 7, 0.9, 1.2); juice(0.1, 0.4, 0);
+    const pa = permAdd(n, true); soul(m, x, g); earn.push({ t: now, g, x, a: pa }); logKill(g, x, pa, true); fbT = FB_RESPAWN; return;
+  }
   let g = zone.sure + (Math.random() < 0.2 ? zone.roll : 0);
   if (Math.random() < zone.bag) { const bag = zone.roll * zone.bagX; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
-  soul(m, zone.xp, g); earn.push({ t: now, g, x: zone.xp, a: permRoll() });
+  const pa = permRoll(); soul(m, zone.xp, g); earn.push({ t: now, g, x: zone.xp, a: pa }); logKill(g, zone.xp, pa, false);
+}
+// --- hunting log (the map's -huntstart / -huntlog): field kills, field bosses, gold, EXP and permanent attack since it started
+const newLog = () => ({ t0: Date.now(), kills: 0, fb: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl });
+if (!save.log) save.log = newLog();
+function logKill(g, x, a, fb) { const L = save.log; L.kills++; if (fb) L.fb++; L.gold += g; L.xp += x; L.perm += a; }
+function openLog() {
+  const L = save.log, h = Math.max(1 / 3600, (Date.now() - L.t0) / 3.6e6), g = gear(), B = curB(), ch = CHARM[save.boss], f = where === 'zone' ? zone : null;
+  const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`, per = v => `${fmt(v)} <em>(${fmt(v / h)} an hour)</em>`;
+  const bt = save.btimes && save.btimes[save.boss];
+  show(`<h3>Hunting log</h3><p>Since ${new Date(L.t0).toLocaleString()} · ${h >= 1 ? Math.floor(h) + ' h ' : ''}${Math.floor(h * 60 % 60)} min.</p>
+    ${row('Monsters', per(L.kills))}${row('Field bosses', per(L.fb))}${row('Gold', per(L.gold))}${row('EXP', per(L.xp))}${row('Levels', `${L.lv0} → ${save.lvl}`)}${row('Permanent attack', '+' + fmt(L.perm))}
+    <div class="btns"><button data-newlog>Start a new log</button></div>
+    <h4>Rates</h4>${row('Attack', fmt(attack(g)))}${row('Attacks a second', (1 / interval()).toFixed(2))}
+    ${row('Critical hit', g.crit > 0 ? `35% · ×${+g.crit.toFixed(2)}` : 'none')}${row('Extra skill hit', g.proc > 0 ? `20% · ${fmt(g.proc)}× attack` : 'none')}
+    ${row('Damage bonuses', `basic ${pct(g.basic)} · skill ${pct(g.skill)} · all ${pct(g.all)}${g.allx ? ' · all again ' + pct(g.allx) : ''}${g.skillx ? ' · skill again ' + pct(g.skillx) : ''}${g.basicx ? ' · basic again ' + pct(g.basicx) : ''}`)}
+    ${row('Item level', fmt(itemLevel()))}${row('Permanent attack', fmt(save.perm || 0))}
+    ${f ? row(f.name + ' Money Bag', `${+(f.bag * 100).toFixed(2)}% · ${fmt(f.roll * f.bagX)} gold`) : ''}
+    ${row(B.name + ' drop', `${Math.round(B.drop * 100)}%${ch ? ` · ${CHARMS[ch[0]].name} ${+(ch[1] * 100).toFixed(2)}%` : ''}${save.noGear ? ' · equipment drops off' : ''}`)}
+    ${row(B.name + ' last kills', bt && bt.length ? bt.map(t => t.toFixed(1) + ' s').join(' · ') : 'none yet')}`);
+  pbody.querySelector('[data-newlog]').onclick = () => { save.log = newLog(); store(); openLog(); };
+}
+// --- field bosses: one per field, 10x the field's monster HP, back 150 s after it falls (map timer COwEnzWzQC)
+const FB_RESPAWN = 150, fbX = () => ZONES.indexOf(zone) < 18 ? 20 : 10;
+let fbT = 0;
+function spawnFieldBoss() {
+  spawn(6, 99); const m = mobs[mobs.length - 1];
+  Object.assign(m, { fb: true, hp: zone.hp * 10, max: zone.hp * 10, r: 1.1, h: m.h * 2 }); m.obj.scale.multiplyScalar(2);
+  const ring = new THREE.Mesh(groundGeo, glowMat(tex.magic_05, 0xffc040)); ring.position.y = 0.08; ring.scale.set(4.5, 1, 4.5); ring.material.opacity = 0.7;
+  ring.onBeforeRender = () => { ring.rotation.y += 0.004; }; m.root.add(ring); m.mats.push(ring.material);
+  burst('star_06', m.x, 1.5, m.z, 30, 0xffd070, 5, 0.8, 1.2);
 }
 function bossDown() {
-  const B = BOSSES[save.boss], b = boss; bossT = 2.5;
+  const B = curB(), b = boss; bossT = 2.5;
+  const bt = (save.btimes = save.btimes || [])[save.boss] = (save.btimes[save.boss] || []).slice(-4); bt.push(now - b.t0);   // last 5 clear times (map -bosstime)
   juice(0.3, 0.9, 400); levelBeam(b.x, b.z); burst('spark_06', b.x, 3, b.z, 60, 0xffb040, 9, 1.2, 1.2);
   const bn = save.boss + 1, got = [], ch = CHARM[save.boss];
+  if (B.cd) return specialDown(B, b, got);
   if (Math.random() < B.drop) {
     save.streak[save.boss] = 0; const tk = ticket(save.boss), it = { k: `b${bn}.${Math.floor(Math.random() * 5)}`, p: 0 };
-    got.push([info(it).name + '!', (addBag(it) ? 'In your bag' : 'Your bag is full, it was lost') + (tk ? ' · ' + tk : '')]);
+    if (save.noGear) { if (tk) got.push(['Skill ticket!', tk + ' · equipment drops are off']); }   // map toggle: skip gear, keep tickets and talismans
+    else got.push([info(it).name + '!', (addBag(it) ? 'In your bag' : 'Your bag is full, it was lost') + (tk ? ' · ' + tk : '')]);
   } else { save.streak[save.boss] = (save.streak[save.boss] || 0) + 1; num(b.x, 7.5, b.z, `No drop · streak ${save.streak[save.boss]}`, 'gold', 1.6); }
   if (ch && Math.random() < ch[1]) { const it = { k: 'c' + ch[0], p: 0 }; got.push([info(it).name + '!', addBag(it) ? 'In your bag' : 'Your bag is full, it was lost']); }
   if (got.length) { banner(got.map(g => g[0]).join(' + '), got.map(g => g[1]).join(' · ')); burst('star_06', b.x, 3, b.z, 50, 0xfff0a0, 7, 1, 1.6); flash(600, 0.6); }
   store(); drawLevel();
 }
 
+function specialDown(B, b, got) {   // special boss: 1 of 3 pieces, its own ticket roll, then its cooldown; back to the ladder boss
+  const n = save.boss - 100;
+  if (Math.random() < B.drop) {
+    save.streak[save.boss] = 0; const it = { k: `x${n + 1}.${Math.floor(Math.random() * 3)}`, p: 0 };
+    if (!save.noGear) got.push([info(it).name + '!', addBag(it) ? 'In your bag' : 'Your bag is full, it was lost']);
+  } else { save.streak[save.boss] = (save.streak[save.boss] || 0) + 1; num(b.x, 7.5, b.z, `No drop · streak ${save.streak[save.boss]}`, 'gold', 1.6); }
+  if (Math.random() < B.tk) got.push(['Skill ticket!', learn(SKILLS.find(s => s.id === B.skill))]);
+  if (got.length) { banner(got.map(g => g[0]).join(' + '), got.map(g => g[1]).join(' · ')); burst('star_06', b.x, 3, b.z, 50, 0xfff0a0, 7, 1, 1.6); flash(600, 0.6); }
+  save.spT[n] = B.cd; say(`${B.name} is resting. Back to ${BOSSES[save.lastBoss || 0].name}.`, 4000);
+  store(); drawLevel();
+}
 // --- growth: a light flies from each kill into the knight; the gold and xp land when it arrives
 function soul(m, xp, gold) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.p_glow, color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -692,21 +765,22 @@ const PROC = {
   M(x, z) { flash(400, 0.7); spriteFx('light_02', x, 10, z, 6, 26, 0xffd24a, 1.6); groundFx('magic_01', x, z, 3, 12, 0xffc040, 1.6, { spin: 2 }); burst('star_06', x, 2, z, 60, 0xffe9a0, 10, 1, 1.4); juice(0.3, 1); },
 };
 function strike(tg) {   // one basic attack
-  cutStacks = cutStacks.filter(t => t > now);
-  const g = gear(), atk = attack(g), dmgUp = 1 + 0.01 * cutStacks.length, amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * amp;
+  // Iron Cutter (map tooltip): all damage +1% for 4 s; a new proc refreshes the 4 s, the +1% does not stack.
+  const g = gear(), atk = attack(g), dmgUp = cutT > now ? 1.01 : 1, amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp;
   burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 4, 0xfff0c0, 4, 0.45, 0.3);
   // The map: hit = attack x (1 + basic %) x (1 + all %). Any critical piece gives a 35% chance (it doesn't stack past 35%); a crit hits for
   // hit x (the pieces' critical damage added up), never less than the hit. Plus Light Sword Mastery (1x attack, skill damage).
-  const crit = g.crit > 0 && Math.random() < 0.35, od = (overT > now ? 2 : 1) * dmgUp;
-  hurt(tg, (atk * (1 + g.basic) * amp * (crit ? Math.max(1, g.crit) : 1) + atk * save.skills.Q * sk) * od * R(0.95, 1.05), crit ? 'big' : '', crit ? 'Critical' : '');
+  const crit = g.crit > 0 && Math.random() < 0.35, E = SKILLS[2];
+  hurt(tg, (atk * (1 + g.basic) * (1 + g.basicx) * amp * (crit ? Math.max(1, g.crit) : 1) + atk * save.skills.Q * sk) * dmgUp * R(0.95, 1.05), crit ? 'big' : '', crit ? 'Critical' : '');
+  if (overT > now) later(0.04, () => hurt(tg, E.coef * atk * lvOf(E, g) * sk * dmgUp, '', E.name, SKC.E));   // map: each basic hit in Overdrive adds level x attack x 150
   if (g.proc > 0 && Math.random() < 0.2) later(   // extra skill hit: 20% (cap 20%), attack x the coefficients added up x (1 + skill %) x (1 + all %)
     0.08, () => hurt(tg, atk * g.proc * sk * dmgUp, 'big', 'Extra hit', '#52e5ff'));
   for (const s of known()) {
     if (s.id === 'Q' || Math.random() >= s.chance) continue;
     if (s.cd) { if (now < mReady) continue; mReady = now + s.cd; }
-    if (s.id === 'W') cutStacks.push(now + 4);
-    if (s.id === 'E') overT = now + 4;
+    if (s.id === 'W') cutT = now + 4;
     if (fxOn) PROC[s.id](tg.x, tg.z);
+    if (s.id === 'E') { overT = now + 4; procUI(s, 0); continue; }   // Overdrive itself deals nothing; it powers the next 4 s of hits
     const tier = SKILLS.indexOf(s), d = s.coef * atk * lvOf(s, g) * sk * dmgUp;
     procUI(s, d);
     later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, d, tier >= 3 ? 'huge' : 'big', s.name, SKC[s.id]));
@@ -794,25 +868,25 @@ const ICON = {
   lock: '<rect class="ln" x="6" y="11" width="12" height="9" rx="2"/><path class="ln" d="M9 11V8a3 3 0 0 1 6 0v3"/>',
 };
 let pick = null, gearMsg = '', delArm = false;
-const fits = (it, w, i) => w === 'bag' || info(it).slot === EQ[i];
+const fits = (it, w, i) => w === 'bag' || info(it).slot === EQ[i] && !info(it).only;
 function cell(w, i, mode) {
   const it = save[w][i], f = it && info(it), on = mode === 'forge' ? forgeSel && forgeSel.w === w && forgeSel.i === i : pick && pick.w === w && pick.i === i;
   const dim = mode === 'forge' && (!f || !f.cost);
-  return `<button class="cell ${f ? f.kind : ''} ${on ? 'on' : ''} ${dim ? 'dim' : ''}" data-w="${w}" data-i="${i}" title="${f ? f.name : ''}">${f ? `<svg viewBox="0 0 24 24">${ICON[f.icon]}</svg>${f.boss ? `<i>${f.boss}</i>` : ''}${it.p ? `<small>+${it.p}</small>` : ''}`
+  return `<button class="cell ${f ? f.kind : ''} ${on ? 'on' : ''} ${dim ? 'dim' : ''}" data-w="${w}" data-i="${i}" title="${f ? f.name : ''}">${f ? `<svg viewBox="0 0 24 24">${ICON[f.icon]}</svg>${f.boss ? `<i>${f.boss}</i>` : ''}${it.p ? `<small>+${it.p}</small>` : ''}${it.l ? `<b class="lk"><svg viewBox="0 0 24 24">${ICON.lock}</svg></b>` : ''}`
     : w === 'eq' && EQ[i] !== 'n' ? `<span class="sl">${EQNAME[EQ[i]]}</span>` : ''}</button>`;
 }
 const statLines = st => Object.entries(st).filter(([, v]) => v).map(([k, v]) => `<div class="ln2"><span>${STAT[k][0]}</span><b>${STAT[k][1](v)}</b></div>`).join('');
 function gearHtml(mode) {
   const eq = (a, b) => [...Array(b - a)].map((_, j) => cell('eq', a + j, mode)).join('');
-  const special = ['Special weapon', 'Special necklace', 'Special ring', 'Weapon avatar', 'Aura avatar', 'Clone avatar'].map(n => `<button class="cell lock" disabled title="${n}: from special bosses, not in the game yet"><svg viewBox="0 0 24 24">${ICON.lock}</svg></button>`);
+  const special = ['Weapon avatar', 'Aura avatar', 'Clone avatar'].map(n => `<button class="cell lock" disabled title="${n}: from special bosses, not in the game yet"><svg viewBox="0 0 24 24">${ICON.lock}</svg></button>`);
   let det = '';
   if (mode !== 'forge') {
     const it = pick && save[pick.w][pick.i], f = it && info(it);
-    det = f ? `<div class="detail"><b>${f.name}</b>${f.boss ? ` <em>boss ${f.boss} · tier ${f.tier}</em>` : ''}${statLines(f.st)}
-      <div class="btns">${pick.w === 'bag' ? `<button data-a="equip">Equip</button><button data-a="del" class="${delArm ? 'warn' : ''}">${delArm ? 'Tap again to delete' : 'Delete'}</button>` : `<button data-a="off">Unequip</button>`}<button data-a="cancel">Put back</button></div></div>`
+    det = f ? `<div class="detail"><b>${f.name}</b>${f.boss ? ` <em>boss ${f.boss} · tier ${f.tier}</em>` : f.only ? ` <em>only ${f.only} can use it</em>` : ''}${statLines(f.st)}
+      <div class="btns">${pick.w === 'bag' ? `<button data-a="equip">Equip</button><button data-a="del" class="${delArm ? 'warn' : ''}" ${it.l ? 'disabled' : ''}>${delArm ? 'Tap again to delete' : 'Delete'}</button>` : `<button data-a="off">Unequip</button>`}<button data-a="lock">${it.l ? 'Unlock' : 'Lock'}</button><button data-a="cancel">Put back</button></div></div>`
       : `<div class="detail"><b>Equipped total</b>${statLines(gear()) || '<div class="ln2"><span>Nothing equipped</span></div>'}<p>Tap an item to pick it up, then tap a slot or a bag cell to put it there.${gearMsg ? '<br>' + gearMsg : ''}</p></div>`;
   }
-  return `<h4>Equipped</h4><div class="gearrow">${eq(0, 6)}</div><div class="gearrow">${eq(6, 9)}${special.slice(0, 3).join('')}</div><div class="gearrow">${special.slice(3).join('')}</div>${det}
+  return `<h4>Equipped</h4><div class="gearrow">${eq(0, 6)}</div><div class="gearrow">${eq(6, 12)}</div><div class="gearrow">${special.join('')}</div>${det}
     <h4>Bag · ${save.bag.filter(Boolean).length} / ${BAG}</h4><div class="bag">${save.bag.map((_, i) => cell('bag', i, mode)).join('')}</div>`;
 }
 function wireGear(mode) {
@@ -828,17 +902,19 @@ function tapCell(w, i, mode) {
   if (pick.w === w && pick.i === i) { pick = null; return openHero('gear', true); }
   const a = save[pick.w][pick.i];
   if (it && a.k[0] === 'c' && it.k === a.k && it.p === a.p && it.p < 6) {   // combine two identical talismans
-    save[w][i] = { k: it.k, p: it.p + 1 }; save[pick.w][pick.i] = null; pick = null; gearMsg = `Combined into ${info(save[w][i]).name}.`; changed(); return openHero('gear', true);
+    save[w][i] = Object.assign({ k: it.k, p: it.p + 1 }, it.l || a.l ? { l: 1 } : {}); save[pick.w][pick.i] = null; pick = null; gearMsg = `Combined into ${info(save[w][i]).name}.`; changed(); return openHero('gear', true);
   }
-  if (!fits(a, w, i) || (it && !fits(it, pick.w, pick.i))) { gearMsg = `${info(a).name} doesn't go in that slot.`; return openHero('gear', true); }
+  if (!fits(a, w, i) || (it && !fits(it, pick.w, pick.i))) { gearMsg = info(a).only && w === 'eq' ? `Only ${info(a).only} can use ${info(a).name}.` : `${info(a).name} doesn't go in that slot.`; return openHero('gear', true); }
   save[w][i] = a; save[pick.w][pick.i] = it || null; pick = null; changed(); openHero('gear', true);
 }
 function gearAct(a) {
   const it = save[pick.w][pick.i], f = info(it);
   if (a === 'cancel') pick = null;
-  if (a === 'equip') { const j = save.eq.findIndex((x, n) => !x && EQ[n] === f.slot); if (j < 0) gearMsg = 'All those slots are full: tap one to swap.'; else { save.eq[j] = it; save.bag[pick.i] = null; pick = null; changed(); } }
+  if (a === 'equip' && f.only) gearMsg = `Only ${f.only} can use ${f.name}.`;
+  else if (a === 'equip') { const j = save.eq.findIndex((x, n) => !x && EQ[n] === f.slot); if (j < 0) gearMsg = 'All those slots are full: tap one to swap.'; else { save.eq[j] = it; save.bag[pick.i] = null; pick = null; changed(); } }
   if (a === 'off') { if (addBag(it)) { save.eq[pick.i] = null; pick = null; changed(); } else gearMsg = 'Your bag is full.'; }
-  if (a === 'del') { if (!delArm) delArm = true; else { save.bag[pick.i] = null; pick = null; delArm = false; changed(); } }
+  if (a === 'lock') { if (it.l) delete it.l; else it.l = 1; changed(); }   // a locked item can't be deleted (the map's bag Lock)
+  if (a === 'del' && !it.l) { if (!delArm) delArm = true; else { save.bag[pick.i] = null; pick = null; delArm = false; changed(); } }
   if (a !== 'del') delArm = false;
   openHero('gear', true);
 }
@@ -852,7 +928,7 @@ function openForge(keep) {
   if (!forgeSel) body += `<div class="detail"><b>Tap a sword or boss item below</b></div>`;
   else {
     const max = it.p >= 20;
-    body += `<div class="detail"><b>${f.name}</b> <em>${f.tier ? 'tier ' + f.tier : 'shop'}${max ? '' : ` · next: ${Math.round(ODDS(it.p, f.tier) * 1000) / 10}% · ${fmt(f.cost)} gold each`}</em>${statLines(f.st)}
+    body += `<div class="detail"><b>${f.name}</b> <em>${f.kind === 'special' ? 'special' : f.tier ? 'tier ' + f.tier : 'shop'}${max ? '' : ` · next: ${Math.round(ODDS(it.p, f.tier) * 1000) / 10}% · ${fmt(f.cost)} gold each`}</em>${statLines(f.st)}
       <div class="btns"><span>Gold ${fmt(save.gold)}</span>${[1, 10, 30].map(n => `<button data-try="${n}" ${max || save.gold < f.cost ? 'disabled' : ''}>×${n}</button>`).join('')}</div>${forgeMsg ? `<p>${forgeMsg}</p>` : ''}</div>`;
   }
   show(body + odds + gearHtml('forge'), keep);
@@ -867,11 +943,16 @@ function enhance(n) {   // the original's walk-on pads: 1, 10 or 30 attempts in 
   store(); drawLevel(); openForge(true);
 }
 function openArena() {
-  show(`<h3>Boss arena</h3><p>Pick a boss. It comes back after each kill until you leave.</p>` + BOSSES.map((B, i) =>
-    `<div class="row"><span>${B.name} <em>drops a ${SETS[i]} piece${ticketOf(i) ? ` + ${ticketOf(i).name} ticket` : ''} · ${Math.round(B.drop * 100)}%${CHARM[i] ? ` · ${CHARMS[CHARM[i][0]].name} ${+(CHARM[i][1] * 100).toFixed(2)}%` : ''}${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}</em></span><button data-boss="${i}">Fight</button></div>`).join(''));
+  show(`<h3>Boss arena</h3><p>Pick a boss. It comes back after each kill until you leave. Your item level: <b>${fmt(itemLevel())}</b> (boss gear in the 6 normal slots).</p>
+    <h4>Special bosses</h4>${SPECIAL.map((S, i) => { const t = save.spT[i]; return `<div class="row ${t ? 'locked' : ''}"><span>${S.name} <em>drops a ${S.set} piece · ${+(S.drop * 100).toFixed(2)}% · ${SKILLS.find(s => s.id === S.skill).name} ticket ${+(S.tk * 100).toFixed(3)}%${t ? ` · back in ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : ''}</em></span><button data-sp="${i}" ${t ? 'disabled' : ''}>Fight</button></div>`; }).join('')}
+    <h4>Bosses</h4>
+    <div class="row"><span>Equipment drops <em>off: bosses still give skill tickets and talismans</em></span><button data-nogear>${save.noGear ? 'Off' : 'On'}</button></div>` + BOSSES.map((B, i) =>
+    `<div class="row ${itemLevel() < bossNeed(i) ? 'locked' : ''}"><span>${B.name} <em>drops a ${SETS[i]} piece${ticketOf(i) ? ` + ${ticketOf(i).name} ticket` : ''} · ${Math.round(B.drop * 100)}%${CHARM[i] ? ` · ${CHARMS[CHARM[i][0]].name} ${+(CHARM[i][1] * 100).toFixed(2)}%` : ''}${save.streak[i] ? ` · streak ${save.streak[i]}` : ''}${save.btimes && save.btimes[i] && save.btimes[i].length ? ` · last ${save.btimes[i][save.btimes[i].length - 1].toFixed(1)} s` : ''}${itemLevel() < bossNeed(i) ? ` · needs item level ${fmt(bossNeed(i))}` : ''}</em></span><button data-boss="${i}" ${itemLevel() < bossNeed(i) ? 'disabled' : ''}>Fight</button></div>`).join(''));
   pbody.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => { save.boss = +b.dataset.boss; go('boss'); });
+  pbody.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (save.boss < 100) save.lastBoss = save.boss; save.boss = 100 + +b.dataset.sp; go('boss'); });
+  pbody.querySelector('[data-nogear]').onclick = () => { save.noGear = !save.noGear; store(); openArena(); };
 }
-const ticketName = s => { const i = SKILLS.indexOf(s); return BOSSES[i]?.name || (i <= 6 ? 'boss ' + (i + 1) : 'a special boss'); };
+const ticketName = s => { if (s.id === 'SQ') return SPECIAL[0].name; const i = SKILLS.indexOf(s); return BOSSES[i]?.name || (i <= 6 ? 'boss ' + (i + 1) : 'a special boss'); };
 function openHero(t = 'hero', keep) {
   const tabs = `<div class="tabs">${['hero', 'gear', 'skills'].map(k => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
   const body = t === 'gear' ? gearHtml()
@@ -888,7 +969,7 @@ function openHero(t = 'hero', keep) {
   if (t === 'gear') wireGear();
 }
 function enter(dest) {
-  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0; permRoll.told = false;
+  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0; permRoll.told = false; fbT = 0;
   where = dest === 'town' || dest === 'boss' ? dest : 'zone'; if (where === 'zone') zone = ZONES[dest];
   scene.fog.near = where === 'town' ? 60 : 30; scene.fog.far = where === 'town' ? 110 : 62;
   townGroup.visible = where === 'town'; fieldGroup.visible = where !== 'town';
@@ -955,15 +1036,19 @@ function drawTarget() {
   $('bossbar').hidden = !m; if (!m) return;
   const p = Math.max(0, m.hp / m.max * 100);
   $('hpfill').style.width = p + '%'; $('hpv').textContent = `${fmt(Math.max(0, m.hp))} / ${fmt(m.max)}`; $('hpp').textContent = p.toFixed(1) + '%';
-  if (m === boss) { const B = BOSSES[save.boss], ch = CHARM[save.boss]; $('bossname').textContent = B.name; $('bosstag').textContent = 'Boss ' + (save.boss + 1);
+  if (m === boss && curB().cd) { const B = curB(); $('bossname').textContent = B.name; $('bosstag').textContent = 'Special boss';
+    $('tinfo').textContent = `Drops a ${B.set} piece ${+(B.drop * 100).toFixed(2)}% · ${SKILLS.find(s => s.id === B.skill).name} ticket ${+(B.tk * 100).toFixed(3)}%`; }
+  else if (m === boss) { const B = BOSSES[save.boss], ch = CHARM[save.boss]; $('bossname').textContent = B.name; $('bosstag').textContent = 'Boss ' + (save.boss + 1);
     $('tinfo').textContent = `Drops a ${SETS[save.boss]} piece ${Math.round(B.drop * 100)}%${ch ? ` · ${CHARMS[ch[0]].name} ${+(ch[1] * 100).toFixed(2)}%` : ''}${ticketOf(save.boss) ? ' · skill ticket' : ''}`; }
+  else if (m.fb) { $('bossname').textContent = 'Field boss: ' + MOBNAME[zone.mob]; $('bosstag').textContent = zone.name;
+    $('tinfo').textContent = `${fmt(zone.roll * fbX())} gold · ${zone.xp ? fmt(zone.xp * 15) + ' EXP' : 'no EXP'}${PERM[ZONES.indexOf(zone) + 1] ? ' · 15 permanent attack rolls' : ''} · back 150 s after it falls`; }
   else { $('bossname').textContent = MOBNAME[zone.mob]; $('bosstag').textContent = zone.name;
     $('tinfo').textContent = `${zone.sure ? fmt(zone.sure) + ' gold + ' : ''}${fmt(zone.roll)} gold (20%) · Money Bag ${fmt(zone.roll * zone.bagX)} (${+(zone.bag * 100).toFixed(2)}%) · ${zone.xp ? fmt(zone.xp) + ' EXP' : 'no EXP'}`; }
 }
 function procUI(s, d) {   // the skill's button flashes; its damage rises above the console, stacked so two never share a line
   const b = skB[s.id]; b.classList.remove('fire'); void b.offsetWidth; b.classList.add('fire');
   const p = $('procs'), r = b.getBoundingClientRect(); if (!r.width) return;
-  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = fmt(d); n.style.setProperty('--c', SKC[s.id]);
+  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = d ? fmt(d) : s.name; n.style.setProperty('--c', SKC[s.id]);
   n.style.left = Math.min(innerWidth - 44, Math.max(44, r.left + r.width / 2)) - p.getBoundingClientRect().left + 'px'; n.style.bottom = 6 + p.children.length % 3 * 24 + 'px';
   p.appendChild(n); setTimeout(() => n.remove(), 900);
 }
@@ -996,6 +1081,7 @@ $('face').onclick = $('chip').onclick = () => openHero('hero');
 $('items').onclick = () => openHero('gear');
 $('aTown').onclick = () => go('town');
 $('aBoss').onclick = () => openArena();
+$('aLog').onclick = () => openLog();
 $('aFx').onclick = () => { fxOn = !fxOn; $('aFx').classList.toggle('on', fxOn); };
 // Dev tools (test build): game speed runs the game update several times a frame; wipe asks for a second tap.
 const SPEEDS = [1, 2, 5, 10, 50];
@@ -1048,7 +1134,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero;   // for console testing
+window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero; window.mobs = () => mobs;   // for console testing
 
 // --- loop
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
@@ -1082,6 +1168,7 @@ function frame() {
 }
 function update(dt) {
   const h = hero; if (where === 'zone') huntT += dt;
+  for (let i = 0; i < save.spT.length; i++) if (save.spT[i] > 0) save.spT[i] = Math.max(0, save.spT[i] - dt);
   if (h.target && h.target.dead) h.target = null;
   if (autoHunt && where !== 'town' && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
   const goal = h.target || (h.tx != null ? { x: h.tx, z: h.tz } : null);
@@ -1108,8 +1195,11 @@ function update(dt) {
     anim(m, 'idle'); place(m);   // field monsters stay where they spawn, like the original map
   }
   mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); return false; } return true; });
-  if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) spawnBoss(); }
-  else if (zone && (respawnT -= dt) <= 0) { respawnT = 3; while (mobs.filter(m => !m.dead).length < MAX) spawn(); }
+  if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) { if (curB().cd) save.boss = save.lastBoss || 0; spawnBoss(); } }
+  else if (zone) {
+    if ((respawnT -= dt) <= 0) { respawnT = 3; while (mobs.filter(m => !m.dead).length < MAX) spawn(); }
+    if (!mobs.some(m => m.fb && !m.dead) && (fbT -= dt) <= 0) spawnFieldBoss();
+  }
   drawTarget();
   if (h.spot && h.tx == null) { const s = h.spot; h.spot = null; act(s); }
   if (fresh && zone && !kills && (hintRing -= dt) <= 0) {   // first-time hint: a ring under the nearest monster until the first kill
