@@ -243,7 +243,8 @@ const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en')
 
 // --- the original map's rules
 // The map's first 23 fields in 7 areas (one town gate each). Inside an area HP steps about x5 / x4; gold is a 20% roll
-// (fields 1-3 also pay it for sure); a Money Bag (15%, 80% from field 19) pays 60x the roll. EXP stops after field 14.
+// (fields 1-3 also pay it for sure); a Money Bag (0.15%, 0.8% from field 19: the map rolls 0-100 against 0.15) pays 60x the roll
+// in fields 1-10, 40x in 11-18, 20x from 19 (deob.j DeriqMaLM, Jhifz3O9g0pD, fYkzDU1jGSlA). EXP stops after field 14.
 // req: level and attack gates, as in the map. Fields 3-7 use our elementals: water, earth, fire, lightning, void.
 const ZONES = [
   ['Old Temple', '1x', 'slime', null, 100, 1, 1, 22, { under: 100 }],
@@ -265,11 +266,11 @@ const ZONES = [
   ['Ember Fields', '20x', 'elemFire', 0xd0c8ff, 2e12, 0, 2.8e9, 0, { lvl: 2750, atk: 1.5e5 }],
   ['Ember Fields', '100x', 'elemFire', 0xffffff, 1e13, 0, 1.4e10, 0, { lvl: 2750, atk: 1.8e5 }],
   ['Storm Peaks', '1x', 'elemSpark', null, 3e13, 0, 4.2e10, 0, { lvl: 5000, atk: 5e5 }],
-  ['Storm Peaks', '3x', 'elemSpark', 0xc8ffd0, 1e14, 0, 1.4e11, 0, { lvl: 5000, atk: 5.75e5 }],
+  ['Storm Peaks', '3x', 'elemSpark', 0xc8ffd0, 1e14, 0, 2.1e11, 0, { lvl: 5000, atk: 5.75e5 }],
   ['Storm Peaks', '10x', 'elemSpark', 0xffc8c8, 3e14, 0, 4.2e11, 0, { lvl: 5000, atk: 6.5e5 }],
-  ['The Rift', '1x', 'elemVoid', null, 9e14, 0, 1.3e12, 0, { lvl: 5000, atk: 8e5 }],
+  ['The Rift', '1x', 'elemVoid', null, 9e14, 0, 1.26e12, 0, { lvl: 5000, atk: 8e5 }],
   ['The Rift', '5x', 'elemVoid', 0xffb0d0, 4.5e15, 0, 6.3e12, 0, { lvl: 5000, atk: 1.2e6 }],
-].map(([area, step, mob, tint, hp, sure, roll, xp, req], i) => ({ name: `${area} ${step}`, area, step, mob, tint, hp, sure, roll, xp, req, bag: i >= 18 ? 0.8 : 0.15 }));
+].map(([area, step, mob, tint, hp, sure, roll, xp, req], i) => ({ name: `${area} ${step}`, area, step, mob, tint, hp, sure, roll, xp, req, bag: i >= 18 ? 0.008 : 0.0015, bagX: i < 10 ? 60 : i < 18 ? 40 : 20 }));
 const AREAS = [...new Set(ZONES.map(z => z.area))];
 // Map bosses 1-6 at the original's forced x10 (x10 HP, x10 drop chance). No regen, like the original: a pure HP check.
 // All our own Blender models (tools/blender/): slime_king.py, boss_kraken.py, boss_mole.py, boss_candle.py, boss_rat.py, boss_stareater.py.
@@ -400,7 +401,7 @@ function gear() {
   for (const it of save.eq) if (it) for (const [k, v] of Object.entries(info(it).st)) g[k] = MUL[k] ? (1 + g[k]) * (1 + v) - 1 : SET[k] ? v : g[k] + v;
   return g;
 }
-const attack = (g = gear()) => (10 + intel() + g.atk + 1) * (1 + g.atkpct) - 1;   // the map: (base + gear + 1) x (1 + attack %) - 1
+const attack = (g = gear()) => (10 + intel() + (save.perm || 0) + g.atk + 1) * (1 + g.atkpct) - 1;   // the map: (base + gear + 1) x (1 + attack %) - 1
 const lvOf = (s, g) => { const l = save.skills[s.id] || 0; return l && l + (/^(R|T|SQ)$/.test(s.id) ? g.rts : /^(F|D|SW)$/.test(s.id) ? g.fds : 0); };
 const addBag = it => { const i = save.bag.indexOf(null); if (i < 0) return false; save.bag[i] = it; return true; };
 const speed = () => 1 + Math.min(4, agi() * 0.001);
@@ -592,7 +593,7 @@ function awayMark() {
   const span = Math.min(huntT, AWAY_WIN), a = { t: Date.now() };
   if (where !== 'zone' || span < AWAY_MIN) return a;
   earn = earn.filter(e => e.t >= now - AWAY_WIN);
-  return Object.assign(a, { z: zone.name, g: earn.reduce((s, e) => s + e.g, 0) / span, x: earn.reduce((s, e) => s + e.x, 0) / span });
+  return Object.assign(a, { z: zone.name, g: earn.reduce((s, e) => s + e.g, 0) / span, x: earn.reduce((s, e) => s + e.x, 0) / span, a: earn.reduce((s, e) => s + e.a, 0) / span, cap: permCap(ZONES.indexOf(zone) + 1) });
 }
 function payAway() {
   const a = save.away; save.away = null;
@@ -600,18 +601,32 @@ function payAway() {
   const sec = Math.min(AWAY_CAP, (Date.now() - a.t) / 1000); if (sec < 60) return;
   const g = a.g * sec, x = save.lvl >= MAXLV ? 0 : a.x * sec, lv0 = save.lvl;
   save.gold += g; save.xp += x;
+  const p0 = save.perm || 0, pa = a.a && p0 < a.cap ? Math.min(a.cap, p0 + a.a * sec) - p0 : 0; save.perm = p0 + pa;   // ponytail: capped at the area cap instead of the map's one-step overshoot
   while (save.lvl < MAXLV && save.xp >= need(save.lvl)) { save.xp -= need(save.lvl); save.lvl++; }
   drawLevel(); localStorage.setItem(KEY, JSON.stringify(save));
   const h = Math.floor(sec / 3600), mn = Math.floor(sec % 3600 / 60);
   show(`<h3>While you were away</h3><p>${h ? h + ' h ' : ''}${mn} min in ${a.z}. Your hero kept hunting at the pace you had there.</p>
     <div class="row"><span>Gold</span><b>+${fmt(g)}</b></div>${x ? `<div class="row"><span>EXP</span><b>+${fmt(x)}</b></div>` : ''}
-    ${save.lvl > lv0 ? `<div class="row"><span>Level</span><b>${lv0} → ${save.lvl}</b></div>` : ''}`);
+    ${pa ? `<div class="row"><span>Permanent attack</span><b>+${fmt(pa)}</b></div>` : ''}${save.lvl > lv0 ? `<div class="row"><span>Level</span><b>${lv0} → ${save.lvl}</b></div>` : ''}`);
 }
 document.addEventListener('visibilitychange', () => !document.hidden && payAway());
-function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, a 15% Money Bag worth 60x the roll
+// Permanent attack (map: nP5rPErDigS, NqEKegh6JX6, KzNXWHld2cz, FRBEXFRSDlq, Cd4gBasDzbup): from field 11 each kill has a 2.5%
+// chance to add a fixed amount for that field, x40 / x30 while below the previous area's cap; none once the area's cap is reached.
+const PERM = { 11: 1, 12: 5, 13: 20, 14: 50, 15: 2, 16: 10, 17: 40, 18: 200, 19: 6, 20: 30, 21: 60, 22: 120, 23: 600 };
+const permCap = f => f >= 19 ? 2.6e6 : f >= 15 ? 6e5 : f >= 11 ? 1.2e5 : 0;
+const permBoost = f => f >= 15 && f <= 17 && save.perm < 1.2e5 ? 40 : f >= 19 && f <= 20 && save.perm < 6e5 ? 30 : 1;
+function permRoll() {
+  const f = ZONES.indexOf(zone) + 1; if (!PERM[f] || Math.random() >= 0.025) return 0;
+  save.perm = save.perm || 0;
+  if (save.perm >= permCap(f)) { if (!permRoll.told) { permRoll.told = true; say('This field can no longer raise permanent attack', 6000); } return 0; }
+  const a = PERM[f] * permBoost(f); save.perm += a;
+  num(hero.x, 3, hero.z, '+' + fmt(a) + ' permanent attack', 'gold', 1.1); burst('star_06', hero.x, 1.5, hero.z, 10, 0xffd070, 4, 0.5, 0.8); drawLevel();
+  return a;
+}
+function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, a rare Money Bag worth 60x/40x/20x the roll
   let g = zone.sure + (Math.random() < 0.2 ? zone.roll : 0);
-  if (Math.random() < zone.bag) { const bag = zone.roll * 60; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
-  soul(m, zone.xp, g); earn.push({ t: now, g, x: zone.xp });
+  if (Math.random() < zone.bag) { const bag = zone.roll * zone.bagX; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
+  soul(m, zone.xp, g); earn.push({ t: now, g, x: zone.xp, a: permRoll() });
 }
 function bossDown() {
   const B = BOSSES[save.boss], b = boss; bossT = 2.5;
@@ -863,6 +878,7 @@ function openHero(t = 'hero', keep) {
     : t === 'skills' ? `<p>Each known skill rolls on every hit.</p>` + SKILLS.map(s => { const lv = save.skills[s.id]; return `<div class="row ${lv ? '' : 'locked'}"><svg viewBox="0 0 24 24" style="color:${lv ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}${lv ? ' · level ' + lvOf(s, gear()) : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${lv ? '' : 'Ticket: ' + ticketName(s)}</em></div>`; }).join('')
     : `<div class="row"><span>Attack <em>(base + gear + 1) × (1 + attack %) − 1</em></span><b>${fmt(attack())}</b></div>
       <div class="row"><span>Intelligence <em>+1 attack each</em></span><b>${fmt(intel())}</b></div>
+      <div class="row"><span>Permanent attack <em>2.5% a kill from Stone Hollow</em></span><b>${fmt(save.perm || 0)}</b></div>
       <div class="row"><span>Agility <em>+0.1% attack speed each</em></span><b>${fmt(agi())}</b></div>
       <div class="row"><span>Attack speed</span><b>${(1 / interval()).toFixed(2)} hits/s</b></div>
       <div class="row"><span>Gold</span><b>${fmt(save.gold)}</b></div>`;
@@ -872,7 +888,7 @@ function openHero(t = 'hero', keep) {
   if (t === 'gear') wireGear();
 }
 function enter(dest) {
-  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0;
+  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0; permRoll.told = false;
   where = dest === 'town' || dest === 'boss' ? dest : 'zone'; if (where === 'zone') zone = ZONES[dest];
   scene.fog.near = where === 'town' ? 60 : 30; scene.fog.far = where === 'town' ? 110 : 62;
   townGroup.visible = where === 'town'; fieldGroup.visible = where !== 'town';
@@ -942,7 +958,7 @@ function drawTarget() {
   if (m === boss) { const B = BOSSES[save.boss], ch = CHARM[save.boss]; $('bossname').textContent = B.name; $('bosstag').textContent = 'Boss ' + (save.boss + 1);
     $('tinfo').textContent = `Drops a ${SETS[save.boss]} piece ${Math.round(B.drop * 100)}%${ch ? ` · ${CHARMS[ch[0]].name} ${+(ch[1] * 100).toFixed(2)}%` : ''}${ticketOf(save.boss) ? ' · skill ticket' : ''}`; }
   else { $('bossname').textContent = MOBNAME[zone.mob]; $('bosstag').textContent = zone.name;
-    $('tinfo').textContent = `${zone.sure ? fmt(zone.sure) + ' gold + ' : ''}${fmt(zone.roll)} gold (20%) · Money Bag ${fmt(zone.roll * 60)} (${Math.round(zone.bag * 100)}%) · ${zone.xp ? fmt(zone.xp) + ' EXP' : 'no EXP'}`; }
+    $('tinfo').textContent = `${zone.sure ? fmt(zone.sure) + ' gold + ' : ''}${fmt(zone.roll)} gold (20%) · Money Bag ${fmt(zone.roll * zone.bagX)} (${+(zone.bag * 100).toFixed(2)}%) · ${zone.xp ? fmt(zone.xp) + ' EXP' : 'no EXP'}`; }
 }
 function procUI(s, d) {   // the skill's button flashes; its damage rises above the console, stacked so two never share a line
   const b = skB[s.id]; b.classList.remove('fire'); void b.offsetWidth; b.classList.add('fire');
