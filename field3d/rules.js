@@ -1,5 +1,5 @@
 // One More Mob (field3d): the map's rules as pure functions of the save. No DOM, no Three.js.
-import { SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES, FB_RESPAWN, ZONES, useClass } from './data.js';
+import { CLASSES, SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES, FB_RESPAWN, WHEEL, ZONES, useClass } from './data.js';
 let save;
 export const useSave = s => { save = s; useClass(s.cls); };   // the save is one hero; its class picks the skill table
 export const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
@@ -37,17 +37,31 @@ export const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
 let haste = 0;   // % attack speed from timed skills (Apostle Transformation, Ancient Trigger, Dark Knight's Overdrive); live play only
 export const setHaste = v => { haste = v; };
 export const cdOf = (s, lv) => Array.isArray(s.cd) ? s.cd[0] - s.cd[1] * lv : s.cd;   // some cooldowns shorten with the skill's level
-export const speed = () => 1 + Math.min(400, Math.floor(agi() / 10)) / 100 + gear().aspd + haste / 100;   // agi / 10 = whole percents, no float drift; gear speed is past the +400% cap
-export const interval = () => Math.max(0.1, 0.5 / speed());
+export const durOf = (v, lv) => Array.isArray(v) ? v[0] + v[1] * lv : v;   // a state's seconds; some grow with the skill's level
+// The map gives a hero one of each pair: SQ takes Q's place, SW takes W's (E's for Shaman and Blazing Flower); Vespera keeps all ten.
+export const classOf = () => CLASSES[save.cls] || CLASSES.omni;
+export const swapOf = id => { const e = classOf().swap; return e === null ? null : id === 'Q' ? 'SQ' : id === (e || 'W') ? 'SW' : null; };
+export const usable = s => save.skills[s.id] > 0 && !(save.skills[swapOf(s.id)] > 0);
+export const dotScale = () => { const l = itemLevel(); return l < 330 ? 0.1 : Math.min(1, 0.136 + 0.036 * Math.floor((l - 330) / 180)); };   // Vespera's ticks by item level (VSPLevelDoTScale)
+export const dotEvery = asp => asp >= 1200 ? 0.05 : asp >= 800 ? 0.1 : asp >= 400 ? 0.15 : 0.2;   // seconds between them by attack speed % (VSPPulseDelay)
+export const dotFast = asp => 1 + Math.min(1, Math.max(0, (asp - 1200) / 1000));
+export const orbEvery = lv => Math.max(1, 14 - lv);   // Shaman: basic hits per power orb, fewer with 108 Prayer Beads
+export const speed = () => (1 + Math.min(400, Math.floor(agi() / 10)) / 100 + gear().aspd) * (1 + haste / 100);   // agi / 10 = whole percents, no float drift; gear speed is past the +400% cap, a timed buff multiplies the lot (lBCHs8Xk)
+export const interval = () => Math.max(save.cls === 'vespera' ? 0.02 : 0.1, 0.5 / speed());   // Vespera's floor is lower (VSPRefreshSpeed)
 // Equipped stats combined the way the map does (deob.j aE6mjsSSlVg): attack %, and the radiant talisman's all damage, multiply
 // item by item; skill %, all %, basic %, crit damage and extra-hit coefficient add up; talisman skill levels don't add (the last one counts).
 export const MUL = { atkpct: 1, allx: 1, skillx: 1, basicx: 1 }, SET = { rts: 1, fds: 1 };
-let gearKey = '', gearVal = null;   // cached: equipment changes far less often than hits
+let gearKey = '', gearVal = null;   // cached: equipment and skill levels change far less often than hits
+const permAt = (v, lv, atk) => { const [b, p] = Array.isArray(v[0]) ? v[atk < 1e5 ? 0 : atk < 5e7 ? 1 : 2] : v; return b + p * lv; };
 export function gear() {
-  const key = save.eq.map(it => it ? it.k + '+' + it.p : '').join();
+  const key = save.cls + JSON.stringify(save.skills) + (save.perm < 1e5 ? 0 : save.perm < 5e7 ? 1 : 2) + save.eq.map(it => it ? it.k + '+' + it.p : '').join();
   if (key === gearKey) return gearVal;
-  const g = { atk: 0, aspd: 0, atkpct: 0, skill: 0, all: 0, allx: 0, basic: 0, crit: 0, proc: 0, rts: 0, fds: 0, skillx: 0, basicx: 0 };
+  const g = { atk: 0, aspd: 0, atkpct: 0, skill: 0, all: 0, allx: 0, basic: 0, crit: 0, proc: 0, rts: 0, fds: 0, skillx: 0, basicx: 0, scrit: 0, scritd: 0 };
   for (const it of save.eq) if (it) for (const [k, v] of Object.entries(info(it).st)) g[k] = MUL[k] ? (1 + g[k]) * (1 + v) - 1 : SET[k] ? v : g[k] + v;
+  for (const s of SKILLS) if (s.perm && usable(s)) {   // always-on class skills (Hecate's buffs, Vespera's attack speed)
+    for (const [k, v] of Object.entries(s.perm)) { const x = permAt(v, lvOf(s, g), save.perm); if (k === 'procx') g.proc *= 1 + x; else g[k] = MUL[k] ? (1 + g[k]) * (1 + x) - 1 : g[k] + x; }
+    if (s.curse) { const l = itemLevel(); g.allx = (1 + g.allx) * (l < 1590 || l > 2849 ? 1 : l < 2130 ? 3 : l < 2670 ? 2 : 1.2) - 1; }
+  }
   gearKey = key; return gearVal = g;
 }
 export const attack = (g = gear()) => (10 + intel() + save.perm + g.atk + 1) * (1 + g.atkpct) - 1;   // the map: (base + gear + 1) x (1 + attack %) - 1
@@ -108,30 +122,50 @@ export function bossRoll(rand = Math.random) {   // ladder and special bosses: t
 export const MOVE = 0.75;
 export const killTime = hp => { const iv = interval(); return MOVE + Math.min(0.3, iv * 0.6) + (hitsToKill(hp) - 1) * iv; };
 export function hitsToKill(hp, g = gear()) {   // average basic attacks to kill hp; damage past what's left is wasted, so each part counts up to hp
-  const atk = attack(g), iv = interval(), amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp, cap = d => Math.min(d, hp);
+  const atk = attack(g), iv = interval(), amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp * (1 + g.scrit * g.scritd), cap = d => Math.min(d, hp);
   const up = (p, dur) => 1 - (1 - p) ** (dur / iv);   // share of hits inside a state that each hit starts or renews with chance p
-  const bas = (1 + g.basic) * (1 + g.basicx) * amp, hit = atk * bas;
-  let every = 0, events = 0, chainS = null;
-  for (const s of SKILLS) if (s.every) every += s.coef * atk * lvOf(s, g) * sk;   // Omniblade's Q, Astarte's Battle Mastery
+  const bas = (1 + g.basic) * (1 + g.basicx) * amp, hit = atk * bas, cls = classOf(), lvs = id => { const s = SKILLS.find(s => s.id === id); return usable(s) ? lvOf(s, g) : 0; };
+  if (save.cls === 'vespera') return Math.max(1, hp / (cap(hit) + vesperaAvg(atk, iv, up, cap, lvs)));
+  let every = 0, events = 0, chainS = null, orbS = null, orbIn = 0, all = 0, mark = 0;
+  const phUp = up(SKILLS.reduce((n, s) => n + (s.phantom && usable(s) ? s.chance : 0), 0), 8);   // Rakshasa: share of time the phantom is out
+  for (const s of SKILLS) if (s.every && usable(s)) every += s.coef * atk * lvOf(s, g) * sk;   // Omniblade's Q, Astarte's Battle Mastery
   let ev = g.crit > 0 ? 0.65 * cap(hit + every) + 0.35 * cap(hit * Math.max(1, g.crit) + every) : cap(hit + every);
   if (g.proc > 0) ev += 0.2 * cap(atk * g.proc * sk);
   for (const s of SKILLS) {
-    const lv = s.every ? 0 : lvOf(s, g); if (!lv) continue;
+    if (s.every || !usable(s) || s.needs && !save.skills[s.needs]) continue;
+    const lv = lvOf(s, g), own = cls.auto && s.chance < 1 ? cls.auto : 1;   // Rakshasa's marks go off by themselves while you're away
     if (s.chain) chainS = s;
-    const rate = s.nth ? 1 / s.nth : s.cd ? 1 / (cdOf(s, lv) / iv + 1 / s.chance) : s.chance, vs = s.pick || [s];   // uses per hit; a cooldown adds its wait
-    const dmg = c => cap(c * atk * lv * (s.basic ? bas : sk));
-    for (const a of vs) {
-      const r = rate / vs.length;
-      if (a.over) { ev += (s.cd ? Math.min(1, a.over / cdOf(s, lv)) : up(r, a.over)) * dmg(a.coef); continue; }   // each hit in the state adds it
+    if (s.cost) { orbS = s; continue; }
+    const rate = s.nth ? 1 / s.nth : s.cd ? 1 / (cdOf(s, lv) / iv + 1 / s.chance) : own < 1 ? 1 / (0.5 / iv + 1 / s.chance) : s.chance;   // uses per hit; a cooldown (or a waiting mark) adds its wait
+    const dmg = c => cap(c * atk * lv * own * (s.basic ? bas : sk));
+    const vs = s.pick ? s.pick.map(a => [a, 1 / s.pick.length]) : s.roll ? s.roll.map((a, i) => [a, WHEEL[i]]) : [[s, 1]];
+    orbIn += rate * (Array.isArray(s.gain) ? 1 + s.gain[0] : Math.min(50, s.gain || 0));
+    for (const [a, share] of vs) {
+      const r = rate * share;
+      if (a.then) { const on = up(r, a.then.over); if (a.then.all) all += on * a.then.all * lv; else ev += on * dmg(a.then.coef); }
+      if (a.mark) mark = Math.min(1, a.mark[0] / cdOf(s, lv)) * a.mark[1] * lv;
+      if (a.summon) { ev += a.summon.n * iv / a.summon.every * (dmg(a.coef) + (a.summon.side ? a.summon.side.chance * dmg(a.summon.side.coef) : 0)); continue; }   // they fight on their own clock
+      if (a.hits) { ev += Math.min(1, a.hits * r) * dmg(a.coef); continue; }
+      if (a.over) { const on = s.cd ? Math.min(1, durOf(a.over, lv) / cdOf(s, lv)) : up(r, a.over); ev += on * dmg(a.coef) / (a.per || 1); events += on / (a.per || 1); continue; }   // each hit in the state adds it
       if (a.eye) { const on = up(r, a.eye.dur); ev += on * a.eye.chance * dmg(a.coef) + on * (a.eye.end || r) * dmg(a.eye.burst); continue; }   // a rough share
       if (!a.coef) continue;
-      ev += r * (dmg(a.coef) + (a.plus ? dmg(a.plus.coef) : 0)); events += r;
+      ev += r * (dmg(a.coef * (a.ph ? 1 + (a.ph[0] - 1) * phUp : 1)) + (a.plus ? dmg(a.plus.coef) : 0)); events += r * (a.multi ? a.multi[0] : 1);
     }
   }
-  // ponytail: boosts, haste, Miracle Vision and areas aren't averaged, so away gains run low for classes that lean on them
+  // ponytail: boosts, haste, Miracle Vision, Apocalypse, Prayer Beads, orb bursts and areas aren't averaged, so away gains run low for classes that lean on them
+  if (orbS) ev += Math.min(1, (orbIn + 1 / orbEvery(lvs('F'))) / orbS.cost) * cap(orbS.coef * atk * lvOf(orbS, g) * sk);   // Orb of Inner Power, as often as orbs come in
   if (chainS) ev += chainS.chain * (events - chainS.chance) * cap(chainS.coef * atk * lvOf(chainS, g) * bas);   // Revolver after other skills
-  const W = SKILLS.find(s => s.cut); if (W && lvOf(W, g)) ev *= 1 + 0.01 * up(W.chance, 4);
+  if (all) ev += events * cap(all * atk * bas);   // Ouroboros adds to every skill hit
+  if (mark) ev += cap(mark * atk * sk) + events * cap(mark * atk * bas);   // Hammer of Repentance: every hit, and every skill hit
+  const W = SKILLS.find(s => s.cut); if (W && usable(W)) ev *= 1 + 0.01 * up(W.chance, 4);
   return Math.max(1, hp / ev);
+}
+function vesperaAvg(atk, iv, up, cap, lv) {   // her skills use attack only
+  const [Q, W, E, R, F, D, SQ, SW, M] = ['Q', 'W', 'E', 'R', 'F', 'D', 'SQ', 'SW', 'M'].map(lv), d = c => cap(c * atk), asp = speed() * 100 - 100, sc = dotScale();
+  const poison = W && 90 * (W + SQ), bleed = E && 180 * 1.5 * (E + SW), corrupt = R && 850 * (R + M);   // 1.5: between one and two bleed stacks
+  const live = poison * up(0.09, 8) + bleed * up(0.07, 6) + corrupt * up(0.04, 7), tick = d(live * 50 * sc * dotFast(asp));
+  return 0.25 * d(35 * (Q && Q + D)) + 0.25 * d(25000 * D) + 0.02 * d(13200 * F) + 0.0175 * d(48000 * SQ) + 0.01 * d(242000 * SW) + 0.007 * d(1.6666e7 * M)
+    + (iv / dotEvery(asp) + 1 / 3 + (D && Q ? 0.25 : 0)) * tick + 0.09 * d(poison * sc) + 0.07 * d(bleed * sc) + 0.04 * d(corrupt * sc) + (M ? 0.007 * d(live * 50 * sc * 15 * M) : 0);
 }
 export const BOSS_GAP = 2.5;   // seconds between an arena boss falling and the next one standing (bossT)
 export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z field index | b boss id }; sec: seconds away. Changes the save.

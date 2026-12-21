@@ -1,7 +1,7 @@
 // Checks the game's numbers against values read from the map (reference-map/deob.j). Run: node tools/check-rules.mjs
 import assert from 'node:assert/strict';
-import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS, CLASSES } from '../field3d/data.js';
-import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, MOVE, hitsToKill, cdOf, setHaste } from '../field3d/rules.js';
+import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS, CLASSES, WHEEL } from '../field3d/data.js';
+import { useSave, attack, gear, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, MOVE, hitsToKill, cdOf, setHaste, usable, dotScale, dotEvery } from '../field3d/rules.js';
 
 const eq = (...items) => [...items, ...Array(12 - items.length).fill(null)];
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })) });
@@ -53,8 +53,10 @@ useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(20) }); assert.equal(itemLe
 for (const k of ['s0', 's3']) { const f = info({ k, p: 15 }); assert.equal(ODDS(15, f.tier, f.flat15), k === 's0' ? 0.018 : 0.0045); }
 // hero classes: 10 skills each in slot order, M on a 300 s cooldown; a save's class picks the live skill table
 for (const [c, C] of Object.entries(CLASSES)) {
-  assert.equal(C.skills.map(s => s.id).join(), 'Q,W,E,R,T,F,D,SQ,SW,M', c); assert.ok(C.skills[9].cd >= 240, c);
-  for (const s of C.skills) assert.ok(s.chance > 0 && s.chance <= 1 && (s.coef > 0 || s.pick?.every(a => a.coef > 0) || s.boost || s.haste || s.vision), `${c} ${s.name}`);
+  assert.equal(C.skills.map(s => s.id).join(), 'Q,W,E,R,T,F,D,SQ,SW,M', c); assert.ok(c === 'vespera' || C.skills[9].cd >= 240, c);
+  const order = (C.order || '').split(' '), extra = c === 'crusader' ? ['D', 'SQ', 'SW'] : [];   // those three only come with Apocalypse
+  for (const s of C.skills) if (s.act) assert.ok(order.includes(s.id) || extra.includes(s.id), `${c} ${s.id} is in the auto-cast order`);
+  for (const s of C.skills) assert.ok(s.chance > 0 ? s.chance <= 1 && (s.coef > 0 || (s.pick || s.roll)?.every(a => a.coef > 0) || s.boost || s.haste || s.vision || s.beads) : s.perm || s.step, `${c} ${s.name}`);
 }
 const allSkills = { Q: 3, W: 1, E: 1, R: 1, T: 1, F: 1, D: 1, SQ: 1, SW: 1, M: 1 }, htk = {};
 for (const c of Object.keys(CLASSES)) { useSave({ cls: c, lvl: 1, perm: 0, skills: allSkills, eq: eq() }); assert.equal(SKILLS, CLASSES[c].skills); htk[c] = hitsToKill(1e9); assert.ok(htk[c] > 1 && isFinite(htk[c]), c); }
@@ -63,7 +65,25 @@ useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(SKILLS, C
 assert.equal(cdOf(CLASSES.desperado.skills[3], 5), 26, 'Wild Shot: 36 - 2 x level');
 useSave({ cls: 'over', lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); const castOnly = hitsToKill(1e9);
 useSave({ cls: 'over', lvl: 1, perm: 0, skills: { Q: 1, W: 1 }, eq: eq() }); assert.ok(hitsToKill(1e9) < castOnly, 'a cast on cooldown adds damage');
-setHaste(30); useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(+interval().toFixed(9), +(0.5 / 1.3).toFixed(9), 'haste speeds hits'); setHaste(0);
+// always-on class skills count in gear(), by level and by attack; learning one shows up at once
+const hec = { cls: 'hecate', lvl: 1, perm: 0, skills: { Q: 2 }, eq: eq() }; useSave(hec); assert.equal(gear().basic, 2, 'Wicked Curiosity: +100% a level');
+hec.skills.T = 5; assert.equal(+gear().atkpct.toFixed(9), 0.09, 'Emergency Love Aid: 6% + 0.6% a level');
+hec.perm = 1e5; assert.equal(+gear().atkpct.toFixed(9), 0.075, 'from 100K permanent attack: 5% + 0.5%'); hec.perm = 0;
+hec.skills.SQ = 1; assert.equal(gear().basic, 0, 'Eternal Possession takes the place of Wicked Curiosity');
+useSave({ cls: 'vespera', lvl: 1, perm: 0, skills: { Q: 2, D: 1 }, eq: eq() }); assert.equal(+speed().toFixed(9), 2.1, 'Vespera: +30% a Q level, +50% a D level');
+assert.equal(dotScale(), 0.1); assert.deepEqual([0, 400, 800, 1200].map(dotEvery), [0.2, 0.15, 0.1, 0.05]);
+useSave({ cls: 'omni', lvl: 1, perm: 0, skills: { Q: 2, D: 1 }, eq: eq() }); assert.equal(speed(), 1, 'another class with the same levels gets none of it');
+assert.ok(Math.abs(WHEEL.reduce((a, b) => a + b) - 0.9) < 1e-9, 'the wheel leaves 10% for nothing');
+// a skill that needs a summon does nothing in the average without it, and Double Shot stops once Professional is known
+const avg = (cls, skills) => { useSave({ cls, lvl: 1, perm: 0, skills, eq: eq() }); return hitsToKill(1e12); };
+assert.equal(avg('necro', { Q: 1, F: 1 }), avg('necro', { Q: 1 })); assert.ok(avg('necro', { Q: 1, T: 1, F: 1 }) < avg('necro', { Q: 1, T: 1 }));
+// SQ replaces Q and SW replaces W (E for Shaman and Blazing Flower), except for Vespera
+const left = cls => { useSave({ cls, lvl: 1, perm: 0, skills: allSkills, eq: eq() }); return SKILLS.filter(s => !usable(s)).map(s => s.id).join(); };
+for (const c of Object.keys(CLASSES)) assert.equal(left(c), c === 'vespera' ? '' : c === 'shaman' || c === 'flower' ? 'Q,E' : 'Q,W', c);
+assert.equal(avg('blade', { Q: 1, SQ: 1 }), avg('blade', { SQ: 1 })); assert.ok(avg('vespera', { SQ: 1, W: 1 }) < avg('vespera', { SQ: 1 }));
+assert.equal(CLASSES.raksha.auto, 0.015, "Rakshasa's marks deal 1.5% when they go off by themselves");
+setHaste(30); useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(+interval().toFixed(9), +(0.5 / 1.3).toFixed(9), 'haste speeds hits');
+useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(10) }); assert.equal(+speed().toFixed(9), 1.82, 'a timed buff multiplies the attack speed from gear (1.4 x 1.3)'); setHaste(0);
 // time away: a fast-forward of what Auto was doing, kill by kill, on the growing save; rewards and drops rolled as in live play
 const seeded = (a = 7) => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const fresh = (o = {}) => Object.assign({ lvl: 1, xp: 0, gold: 0, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })), bag: Array(88).fill(null), streak: [], boss: 0, lastBoss: 0, fbT: {}, spT: [900] }, o);
