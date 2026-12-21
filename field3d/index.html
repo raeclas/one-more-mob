@@ -33,6 +33,7 @@ button:disabled{opacity:.45;cursor:default}
 .num.huge{font-size:22px}
 .num i{font:600 11px system-ui,sans-serif;font-style:normal;margin-right:5px;color:var(--c,#fff);opacity:.9}
 .num.gold{color:var(--acc);font-size:16px}
+.num.q{color:#ffdc50;font-size:12px}
 .tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font:var(--head);font-size:15px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9)}
 .tag small{display:block;font-size:12px;color:#ffb0a0}.tag.open small{color:#bfe8a0}
 #flash{position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none}
@@ -406,10 +407,10 @@ function spawnBoss() {
 
 // --- feedback
 const fxl = document.getElementById('fx'), nums = [], tmpV = new THREE.Vector3(), hint = document.getElementById('hint');
-function num(x, y, z, text, cls = '', life = 0.8, color = '') {
+function num(x, y, z, text, cls = '', life = 0.8, color = '', rise = 2.5, fade = 0) {   // fade: seconds fully visible before it starts fading
   if (nums.length > 60 && !cls) return;
   const el = document.createElement('div'); el.className = 'num ' + cls; el.innerHTML = text; if (color) el.style.setProperty('--c', color); fxl.appendChild(el);
-  nums.push({ el, x: x + R(-0.4, 0.4), y, z, t: 0, life });
+  nums.push({ el, x: x + (rise < 2.5 ? 0 : R(-0.4, 0.4)), y, z, t: 0, life, rise, fade });
 }
 function flash(ms, o = 0.4) { document.getElementById('flash').animate([{ opacity: o }, { opacity: 0 }], { duration: ms }); }
 function juice(st, sh, fl) { stop = Math.max(stop, st); shake = Math.max(shake, sh); if (fl) flash(fl); }
@@ -418,9 +419,9 @@ function levelBeam(x, z) {
   groundFx('magic_05', x, z, 2, 7, 0xffc040, 1.4, { spin: 2 });
   burst('star_06', x, 1, z, 24, 0xffe9a0, 5, 0.7, 1.2);
 }
-function hurt(m, d, cls = '', label = '', color = '') {
+function hurt(m, d, cls = '', label = '', color = '', show = true) {
   if (m.dead || !mobs.includes(m)) return false;   // a delayed hit (Meteor Fall) landing after travel hits nothing
-  m.hp -= d; num(m.x, m.still ? 6 : 2, m.z, (label ? `<i>${label}</i>` : '') + fmt(d), cls, cls ? 1.1 : 0.8, color); m.hit = 0.08; flashUnit(m, true);
+  m.hp -= d; if (show) num(m.x, m.still ? 6 : 2, m.z, (label ? `<i>${label}</i>` : '') + fmt(d), cls, cls ? 1.1 : 0.8, color); m.hit = 0.08; flashUnit(m, true);
   if (!m.still) {   // a small health bar over a monster once it's been hit
     if (!m.bar) { m.bar = document.createElement('div'); m.bar.className = 'mhp'; m.bar.innerHTML = '<i></i>'; fxl.appendChild(m.bar); }
     m.bar.firstChild.style.width = Math.max(0, m.hp / m.max * 100) + '%';
@@ -433,7 +434,7 @@ function hurt(m, d, cls = '', label = '', color = '') {
   return true;
 }
 // --- time away: one mark (when you left, and what Auto was doing); on return the rules fast-forward it kill by kill (rules.js catchUp)
-const AWAY_CAP = 12 * 3600;
+const AWAY_CAP = 12 * 3600, SWING = 0.17;   // SWING: seconds per cosmetic combo swing, timed from a recording of the map
 const awayMark = () => ({ t: Date.now(), z: where === 'zone' && autoHunt ? zone.i : null, b: where === 'boss' && autoHunt ? save.boss : null });
 function payAway() {
   const a = save.away; save.away = null;
@@ -562,7 +563,11 @@ function strike(tg) {   // one basic attack
   // The map: hit = attack x (1 + basic %) x (1 + all %). Any critical piece gives a 35% chance (it doesn't stack past 35%); a crit hits for
   // hit x (the pieces' critical damage added up), never less than the hit. Plus Light Sword Mastery (1x attack, skill damage).
   const crit = g.crit > 0 && Math.random() < 0.35, E = SKILLS[2];
-  hurt(tg, (atk * (1 + g.basic) * (1 + g.basicx) * amp * (crit ? Math.max(1, g.crit) : 1) + atk * save.skills.Q * sk) * dmgUp * R(0.95, 1.05), crit ? 'big' : '', crit ? 'Critical' : '');
+  // Like the map, the basic hit itself shows no number (unless it crits); Light Sword Mastery gets a gold label on every hit that lives
+  // 2.4 s, fades from 1.55 s and rises slowly, so a few stack up over the target.
+  const q = atk * save.skills.Q * sk * dmgUp;   // no damage spread: the map's hero rolls 1 die with 1 side
+  num(tg.x, tg.still ? 6.5 : 2.4, tg.z, `<i>Passive Q</i> ${fmt(q)}`, 'q', 2.4, '', 1.2, 1.55);
+  hurt(tg, atk * (1 + g.basic) * (1 + g.basicx) * amp * (crit ? Math.max(1, g.crit) : 1) * dmgUp + q, crit ? 'big' : '', crit ? 'Critical' : '', '', crit);
   if (overT > now) later(0.04, () => hurt(tg, E.coef * atk * lvOf(E, g) * sk * dmgUp, '', E.name, SKC.E));   // map: each basic hit in Overdrive adds level x attack x 150
   if (g.proc > 0 && Math.random() < 0.2) later(   // extra skill hit: 20% (cap 20%), attack x the coefficients added up x (1 + skill %) x (1 + all %)
     0.08, () => hurt(tg, atk * g.proc * sk * dmgUp, 'big', 'Extra hit', '#52e5ff'));
@@ -963,8 +968,8 @@ function frame() {
   camera.lookAt(hero.x, 0, hero.z + oz);
   renderer.render(scene, camera);
   for (let i = nums.length - 1; i >= 0; i--) {
-    const n = nums[i]; n.t += dt; tmpV.set(n.x, n.y + n.t * 2.5, n.z).project(camera);
-    n.el.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; n.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px'; n.el.style.opacity = Math.max(0, 1 - n.t / n.life);
+    const n = nums[i]; n.t += dt; tmpV.set(n.x, n.y + n.t * n.rise, n.z).project(camera);
+    n.el.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; n.el.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px'; n.el.style.opacity = Math.max(0, Math.min(1, 1 - (n.t - n.fade) / (n.life - n.fade)));
     if (n.t > n.life) { n.el.remove(); nums.splice(i, 1); }
   }
   for (const m of mobs) if (m.bar) { tmpV.set(m.x, m.h + 0.35, m.z).project(camera); m.bar.style.left = (tmpV.x + 1) / 2 * innerWidth + 'px'; m.bar.style.top = (1 - tmpV.y) / 2 * innerHeight + 'px'; }
@@ -989,10 +994,18 @@ function update(dt) {
     if (d > reach + 0.02) { const s = Math.min(d - reach, 6.5 * dt); h.x += dx / d * s; h.z += dz / d * s; moving = true; } else if (!h.target) h.tx = null;
   }
   if (h.target && dist(h.target, h) <= h.target.r + 1.1 && h.atk <= 0 && h.lock <= 0) {
-    const iv = interval(); h.atk = iv; h.lock = Math.min(0.3, iv * 0.6);
-    anim(h, 'attack-melee-right', true, 1.6 * speed()); strike(h.target);
+    const iv = interval(); h.atk = Math.max(h.atk, -0.05) + iv; h.lock = Math.min(0.3, iv * 0.6);   // keep the frame's leftover, so hits land every iv, not every iv rounded up to a frame
+    strike(h.target);
   }
-  if (h.lock <= 0) anim(h, moving ? 'sprint' : 'idle');
+  // Looks only (the map's visual attack, -vas): while in reach the hero swings a fast left-right combo with a sword trail,
+  // several swings per real hit. Damage still comes once per interval() above.
+  const fighting = h.target && !h.target.dead && dist(h.target, h) <= h.target.r + 1.1;
+  if (fighting && (h.vis -= dt) <= 0) {
+    h.vis = SWING; h.combo ^= 1; const a = h.combo ? 'attack-melee-left' : 'attack-melee-right';
+    anim(h, a, true, h.actions[a].getClip().duration / SWING);
+    if (fxOn) stripFx('light_02', h.x, h.z, Math.atan2(h.target.z - h.z, h.target.x - h.x) + (h.combo ? 0.35 : -0.35), 2.4, 0.45, 0xffd070, SWING * 1.4, 0.3, 1.1);   // a golden trail, left then right
+  }
+  if (h.lock <= 0 && !fighting) anim(h, moving ? 'sprint' : 'idle');
   if (where === 'town') { const dx = h.x - C.x, dz = h.z - C.z, d = Math.hypot(dx, dz); if (d > 16.5) { h.x = C.x + dx / d * 16.5; h.z = C.z + dz / d * 16.5; } }   // stay on the square
   h.mixer.update(dt); place(h);
   for (const m of mobs) {
@@ -1027,7 +1040,7 @@ function update(dt) {
   }
   buildTown(); window.spots = spots;   // for console testing
   hero = makeUnit('hero', 1.7);
-  Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null });
+  Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null, vis: 0, combo: 0 });
   anim(hero, 'idle'); place(hero); portrait();
   enter('town'); drawLevel(); payAway(); booted = true;
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 800);
