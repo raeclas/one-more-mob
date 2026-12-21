@@ -264,8 +264,10 @@ addEventListener('pagehide', store); document.addEventListener('visibilitychange
 setInterval(store, 30000);   // autosave: a crash or a killed phone tab never fires pagehide
 addEventListener('storage', e => { if (e.key === KEY && !stale) { stale = true; say('This game was opened in another tab. Reload this one to keep playing here.', 2e9); } });
 const addBag = it => { const i = save.bag.indexOf(null); if (i < 0) return false; save.bag[i] = it; return true; };
-const speed = () => 1 + Math.min(overT > now ? 4.15 : 4, agi() * 0.001);   // Overdrive raises the +400% cap by 15%
-const interval = () => 0.5 / speed();   // the hero's base attack cooldown is 0.5 s
+// Map: cooldown = 0.5 s x 100 / (100 + bonus %), never under 0.10 s. The level bonus is whole percents (+1% per 10 levels, up to +400%).
+// Overdrive's "+15% max attack speed" is never applied to the map's Omniblade (only to another hero), so it adds no speed here.
+const speed = () => 1 + Math.min(400, Math.floor(agi() / 10)) / 100;   // agi / 10 = whole percents, no float drift
+const interval = () => Math.max(0.1, 0.5 / speed());
 const known = () => SKILLS.filter(s => save.skills[s.id]);
 const ticket = B => learn(skillById(B.ticket));
 let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, slotT = [], zoneSlots = [], intro = 0, hintRing = 0;

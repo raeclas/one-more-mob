@@ -121,7 +121,7 @@ export const EQ = ['n', 'n', 'n', 'n', 'n', 'n', 'tal', 'tal', 'ins', 'sw', 'sn'
 export const SKILLS = [
   { id: 'Q', name: 'Light Sword Mastery', chance: 1, coef: 1 },
   { id: 'W', name: 'Iron Cutter', chance: 0.03, coef: 500, note: 'all damage +1% for 4s; a new proc refreshes it, no stacking' },
-  { id: 'E', name: 'Overdrive', chance: 0.02, coef: 150, note: 'for 4s each basic hit adds this skill damage; max attack speed +15%' },
+  { id: 'E', name: 'Overdrive', chance: 0.02, coef: 150, note: 'for 4s each basic hit adds this skill damage' },
   { id: 'R', name: 'Draw Slash', chance: 0.03, coef: 4000 },
   { id: 'T', name: 'Phantom Sword Dance', chance: 0.02, coef: 12000 },
   { id: 'F', name: 'Mind Blade', chance: 0.02, coef: 16000 },
