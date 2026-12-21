@@ -1140,7 +1140,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero; window.mobs = () => mobs;   // for console testing
+window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero; window.mobs = () => mobs; window.ZONES = ZONES; window.attack = attack; window.itemLevel = itemLevel;   // for console testing
 
 // --- loop
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
