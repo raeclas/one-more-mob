@@ -53,6 +53,8 @@ button:disabled{opacity:.45;cursor:default}
 #chip,#actsBtn{display:none}
 #gold{display:flex;align-items:center;gap:5px;height:40px;padding:0 12px;background:#0f1217e6;border:1px solid var(--line);border-radius:8px;font:var(--head);font-size:15px;color:var(--acc)}
 #gold svg{width:18px;height:18px}
+#mini{position:fixed;z-index:5;right:10px;top:calc(60px + var(--st));width:140px;height:105px;background:#0f1217cc;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:pointer}
+@media (max-width:600px){#mini{width:112px;height:84px;right:max(8px,env(safe-area-inset-right))}}
 
 /* ---------- console ---------- */
 #console{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px max(14px,calc(50vw - 480px)) calc(12px + var(--sb));background:var(--bg);border-top:1px solid var(--line);
@@ -191,7 +193,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
   <symbol id="i-fx" viewBox="0 0 24 24"><path class="ln" d="M4 20l10-10M14 4v3M20 10h-3M18.5 5.5l-2 2M10 3.5l1 2M20.5 14l-2-1"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path class="ln" d="M4 7h16M4 12h16M4 17h16"/></symbol>
 </defs></svg>
-<div id="fx"></div><div id="tags"></div><div id="flash"></div>
+<canvas id="mini" hidden aria-label="Field map: tap to walk there"></canvas><div id="fx"></div><div id="tags"></div><div id="flash"></div>
 <div id="fps"></div>
 <div id="place"></div>
 <div id="title">One More Mob</div><div id="banner"></div><div id="hint" style="opacity:0"></div>
@@ -1139,11 +1141,24 @@ window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawL
 
 // --- loop
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
+// --- field minimap: monsters, the field boss (gold) and the hero (white); tap or click it to walk there
+const mini = $('mini'), mctx = mini.getContext('2d'); let miniT = 0;
+function drawMini(dt) {
+  mini.hidden = where !== 'zone'; if (mini.hidden || (miniT -= dt) > 0) return; miniT = 0.15;
+  const dpr = Math.min(2, devicePixelRatio), cw = mini.clientWidth, ch = mini.clientHeight;
+  if (mini.width !== cw * dpr) { mini.width = cw * dpr; mini.height = ch * dpr; }
+  const k = cw / W; mctx.setTransform(dpr * k, 0, 0, dpr * ch / H, 0, 0); mctx.clearRect(0, 0, W, H);
+  mctx.fillStyle = '#e0605a'; for (const m of mobs) if (!m.dead && !m.fb) mctx.fillRect(m.x - 0.5, m.z - 0.5, 1, 1);
+  const fb = mobs.find(m => m.fb && !m.dead); if (fb) { mctx.fillStyle = '#ffc040'; mctx.beginPath(); mctx.arc(fb.x, fb.z, 1.6, 0, 7); mctx.fill(); }
+  mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(hero.x, hero.z, 1.2, 0, 7); mctx.fill();
+}
+mini.addEventListener('pointerdown', e => { e.stopPropagation(); const r = mini.getBoundingClientRect(); hero.target = null; hero.tx = (e.clientX - r.left) / r.width * W; hero.tz = (e.clientY - r.top) / r.height * H; groundFx('circle_03', hero.tx, hero.tz, 1.4, 0.4, 0x80ff80, 0.35); });
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); now += dt;
   fpsT += dt; fpsN++; if (fpsT >= 1 && params.has('debug')) { document.getElementById('fps').textContent = fpsN + ' fps'; fpsT = 0; fpsN = 0; }
   shake = Math.max(0, shake - dt * 2.5);
+  drawMini(dt);
   if (stop > 0) stop -= dt; else for (let i = 0; i < gameSpeed; i++) { if (i) now += dt; update(dt); }
   for (let i = fxList.length - 1; i >= 0; i--) {
     const f = fxList[i]; f.t += dt; const p = Math.min(1, f.t / f.dur); f.step(f.obj, p, dt);
