@@ -681,8 +681,9 @@ function openLog() {
 const FB_RESPAWN = 150, fbX = () => ZONES.indexOf(zone) < 18 ? 20 : 10;
 let fbT = 0;
 function spawnFieldBoss() {
-  spawn(6, 99); const m = mobs[mobs.length - 1];
-  Object.assign(m, { fb: true, hp: zone.hp * 10, max: zone.hp * 10, r: 1.1, h: m.h * 2 }); m.obj.scale.multiplyScalar(2);
+  spawn(0, 99); const m = mobs[mobs.length - 1];   // map: one per field, at the field's centre, 1.45x size, back 150 s after it dies
+  Object.assign(m, { fb: true, hp: zone.hp * 10, max: zone.hp * 10, r: 0.8, h: m.h * 1.45, x: W / 2, z: H / 2 }); m.obj.scale.multiplyScalar(1.45); place(m);
+  say(`A field boss appeared in the middle of ${zone.name}.`, 3000);
   const ring = new THREE.Mesh(groundGeo, glowMat(tex.magic_05, 0xffc040)); ring.position.y = 0.08; ring.scale.set(4.5, 1, 4.5); ring.material.opacity = 0.7;
   ring.onBeforeRender = () => { ring.rotation.y += 0.004; }; m.root.add(ring); m.mats.push(ring.material);
   burst('star_06', m.x, 1.5, m.z, 30, 0xffd070, 5, 0.8, 1.2);
@@ -1170,6 +1171,7 @@ function update(dt) {
   const h = hero; if (where === 'zone') huntT += dt;
   for (let i = 0; i < save.spT.length; i++) if (save.spT[i] > 0) save.spT[i] = Math.max(0, save.spT[i] - dt);
   if (h.target && h.target.dead) h.target = null;
+  const fbm = autoHunt && h.tx == null && mobs.find(m => m.fb && !m.dead); if (fbm) h.target = fbm;   // auto hunt goes for the field boss first
   if (autoHunt && where !== 'town' && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
   const goal = h.target || (h.tx != null ? { x: h.tx, z: h.tz } : null);
   let moving = false; h.lock -= dt; h.atk -= dt;
