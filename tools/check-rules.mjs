@@ -1,7 +1,7 @@
 // Checks the game's numbers against values read from the map (reference-map/deob.j). Run: node tools/check-rules.mjs
 import assert from 'node:assert/strict';
-import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS } from '../field3d/data.js';
-import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, MOVE } from '../field3d/rules.js';
+import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS, CLASSES } from '../field3d/data.js';
+import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, MOVE, hitsToKill, cdOf, setHaste } from '../field3d/rules.js';
 
 const eq = (...items) => [...items, ...Array(12 - items.length).fill(null)];
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })) });
@@ -51,6 +51,19 @@ useSave({ lvl: 5000, perm: 0, skills: { Q: 1 }, eq: lum(0) }); assert.equal(+spe
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(19) }); assert.equal(itemLevel(), 0);
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(20) }); assert.equal(itemLevel(), 30);
 for (const k of ['s0', 's3']) { const f = info({ k, p: 15 }); assert.equal(ODDS(15, f.tier, f.flat15), k === 's0' ? 0.018 : 0.0045); }
+// hero classes: 10 skills each in slot order, M on a 300 s cooldown; a save's class picks the live skill table
+for (const [c, C] of Object.entries(CLASSES)) {
+  assert.equal(C.skills.map(s => s.id).join(), 'Q,W,E,R,T,F,D,SQ,SW,M', c); assert.ok(C.skills[9].cd >= 240, c);
+  for (const s of C.skills) assert.ok(s.chance > 0 && s.chance <= 1 && (s.coef > 0 || s.pick?.every(a => a.coef > 0) || s.boost || s.haste || s.vision), `${c} ${s.name}`);
+}
+const allSkills = { Q: 3, W: 1, E: 1, R: 1, T: 1, F: 1, D: 1, SQ: 1, SW: 1, M: 1 }, htk = {};
+for (const c of Object.keys(CLASSES)) { useSave({ cls: c, lvl: 1, perm: 0, skills: allSkills, eq: eq() }); assert.equal(SKILLS, CLASSES[c].skills); htk[c] = hitsToKill(1e9); assert.ok(htk[c] > 1 && isFinite(htk[c]), c); }
+assert.equal(new Set(Object.values(htk)).size, Object.keys(CLASSES).length, 'each class hits differently');
+useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(SKILLS, CLASSES.omni.skills, 'a save with no class is Omniblade');
+assert.equal(cdOf(CLASSES.desperado.skills[3], 5), 26, 'Wild Shot: 36 - 2 x level');
+useSave({ cls: 'over', lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); const castOnly = hitsToKill(1e9);
+useSave({ cls: 'over', lvl: 1, perm: 0, skills: { Q: 1, W: 1 }, eq: eq() }); assert.ok(hitsToKill(1e9) < castOnly, 'a cast on cooldown adds damage');
+setHaste(30); useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(+interval().toFixed(9), +(0.5 / 1.3).toFixed(9), 'haste speeds hits'); setHaste(0);
 // time away: a fast-forward of what Auto was doing, kill by kill, on the growing save; rewards and drops rolled as in live play
 const seeded = (a = 7) => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const fresh = (o = {}) => Object.assign({ lvl: 1, xp: 0, gold: 0, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })), bag: Array(88).fill(null), streak: [], boss: 0, lastBoss: 0, fbT: {}, spT: [900] }, o);

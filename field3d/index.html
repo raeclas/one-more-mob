@@ -109,7 +109,7 @@ button:disabled{opacity:.45;cursor:default}
 #pbody{overflow:auto;font-size:14px;touch-action:pan-y}
 #pbody h3{margin:2px 48px 10px 0;font:var(--head);font-size:20px}#pbody h4{margin:12px 0 4px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 #pbody p{margin:6px 0;font-size:13px;color:var(--dim);line-height:1.4}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;background:var(--bg2);border-radius:8px;margin-bottom:10px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;background:var(--bg2);border-radius:8px;margin-bottom:10px}
 .tabs button{height:40px;padding:0;border:0;background:none;color:var(--dim)}
 .tabs button.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
@@ -200,7 +200,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
 <div id="title">One More Mob</div><div id="banner"></div><div id="hint" style="opacity:0"></div>
 <div id="bossbar" hidden><div class="nm"><span id="bossname"></span><span id="bosstag"></span></div><div id="hpbox"><div id="hpfill"></div><div id="hpt"><span id="hpv"></span><span id="hpp"></span></div></div><div id="tinfo"></div></div>
 <header id="top">
-  <button id="chip" aria-label="Open hero"><span id="pf"><em id="lv2">1</em></span><span><b>Omniblade</b><span class="xp"><i id="xpfill2"></i></span></span></button>
+  <button id="chip" aria-label="Open hero"><span id="pf"><em id="lv2">1</em></span><span><b id="cname">Omniblade</b><span class="xp"><i id="xpfill2"></i></span></span></button>
   <span id="gold" aria-label="Gold"><svg viewBox="0 0 24 24"><circle class="ln" cx="12" cy="12" r="8"/><path class="ln" d="M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4M12 7.5v2M12 15.5v1.5"/></svg><span id="gv">0</span></span>
   <button id="actsBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
 </header>
@@ -217,7 +217,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
   </div>
   <button id="face" aria-label="Open hero"></button>
   <div id="who">
-    <h1>Omniblade</h1>
+    <h1 id="cname2">Omniblade</h1>
     <div class="pill"><b id="lvl">Level 1</b></div>
     <div class="xp"><i id="xpfill"></i></div>
     <div class="stats">
@@ -240,22 +240,32 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';
 import { makeTextures } from './effects.js';
-import { AREAS, BAG, BOSSES, C, CHARM, CHARMS, EQ, EQNAME, FB_RESPAWN, FORGE, GRID_STEP, H, MOBNAME, PERM, PIECES, SETS, SHOP, SKILLS, SPECIAL, TIER, VER, W, XPIECES, ZONES, gridOf, permCap, slots } from './data.js';
-import { MAXLV, ODDS, STAT, addBag, agi, attack, bossNeed, bossRoll, catchUp, curB, fieldLoot, fmt, gear, grow, info, intel, interval, isOpen, itemLevel, lockText, lootText, lvOf, need, pct, permGain, speed, ticketName, under, useSave } from './rules.js';
+import { AREAS, BAG, BOSSES, C, CHARM, CHARMS, CLASSES, UNIT, EQ, EQNAME, FB_RESPAWN, FORGE, GRID_STEP, H, MOBNAME, PERM, PIECES, SETS, SHOP, SKILLS, SPECIAL, TIER, VER, W, XPIECES, ZONES, gridOf, permCap, slots } from './data.js';
+import { MAXLV, ODDS, STAT, addBag, agi, attack, cdOf, setHaste, bossNeed, bossRoll, catchUp, curB, fieldLoot, fmt, gear, grow, info, intel, interval, isOpen, itemLevel, lockText, lootText, lvOf, need, pct, permGain, speed, ticketName, under, useSave } from './rules.js';
 
 const PHONE = matchMedia('(pointer: coarse)').matches;
 const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 
 // --- save
-const params = new URLSearchParams(location.search), KEY = 'omm3d2';
-if (params.has('new')) { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); }   // drop ?new so a reload doesn't wipe again
-const save = Object.assign({ lvl: 1, xp: 0, gold: 0, eq: [...Array.from({ length: 6 }, () => ({ k: 's0', p: 0 })), null, null, null], bag: [], used: [], streak: [], boss: 0, skills: { Q: 1 }, perm: 0, btimes: [], fbT: {}, lastBoss: 0 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+// The account is a list of heroes; each hero is its own save, as in the map (level, skills, gear, bag and gold are all the
+// character's). The first hero keeps the old key, so saves from before heroes carry on as it.
+const params = new URLSearchParams(location.search), ACCT = 'omm3d-acct', keyOf = id => id === 'h1' ? 'omm3d2' : 'omm3d2:' + id;
+const readAcct = () => JSON.parse(localStorage.getItem(ACCT) || 'null');
+if (params.has('new')) {   // drop ?new so a reload doesn't wipe again
+  for (const h of readAcct()?.heroes || [{ id: 'h1' }]) localStorage.removeItem(keyOf(h.id));
+  localStorage.removeItem(ACCT); history.replaceState(null, '', location.pathname);
+}
+const acct = readAcct() || { active: 'h1', next: 2, heroes: [{ id: 'h1', cls: 'omni' }] }, KEY = keyOf(acct.active);
+localStorage.setItem(ACCT, JSON.stringify(acct));
+const save = Object.assign({ cls: acct.heroes.find(h => h.id === acct.active).cls, lvl: 1, xp: 0, gold: 0, eq: [...Array.from({ length: 6 }, () => ({ k: 's0', p: 0 })), null, null, null], bag: [], used: [], streak: [], boss: 0, skills: { Q: 1 }, perm: 0, btimes: [], fbT: {}, lastBoss: 0 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 if (save.slots) { save.eq = [...save.slots.map(o => ({ k: o.i < 3 ? 's' + o.i : `b${o.i - 2}.3`, p: o.p })), null, null, null]; delete save.slots; }   // old saves: one weapon per boss became the set's Blade
 save.bag = Array.from({ length: BAG }, (_, i) => save.bag[i] || null);
 save.eq = Array.from({ length: EQ.length }, (_, i) => save.eq[i] || null);
 save.spT = save.spT || SPECIAL.map(() => 0);   // special boss cooldowns, game seconds left; save.fbT: field index -> seconds until its field boss is back
 useSave(save);
+const CLS = CLASSES[save.cls] || CLASSES.omni;
+document.getElementById('cname').textContent = document.getElementById('cname2').textContent = CLS.name;
 const fresh = !save.used.length;
 let wiped = false, booted = false, stale = false;
 // The away mark (when you left, and the field Auto was hunting) is only taken while the game is on screen, or the moment it hides:
@@ -267,7 +277,7 @@ setInterval(store, 30000);   // autosave: a crash or a killed phone tab never fi
 addEventListener('storage', e => { if (e.key === KEY && !stale) { stale = true; say('This game was opened in another tab. Reload this one to keep playing here.', 2e9); } });
 const known = () => SKILLS.filter(s => save.skills[s.id]);
 let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, slotT = [], zoneSlots = [], intro = 0, hintRing = 0;
-let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutT = 0, mReady = 0;
+let where = 'town', zone = null, boss = null, bossT = 0, cutT = 0, visT = 0, visLv = 0;
 
 // --- renderer, scene, camera
 const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
@@ -536,8 +546,9 @@ function drawLevel() {
   for (const g of spots) if (g.zone) { const o = isOpen(g.zone); g.el.classList.toggle('open', o); g.glow.visible = o; }
 }
 
-// --- Omniblade's skills: each known passive rolls on every basic hit
+// --- skills: each known passive rolls on every basic hit (effects by slot, shared by the classes for now)
 const PROC = {
+  Q(x, z) { groundFx('slash_03', x, z, 1.5, 3, 0xffffff, 0.22, { rot: R(0, 6), y: 1 }); },   // the classes whose Q rolls (Omniblade's never does)
   W(x, z) { groundFx('slash_02', x, z, 2.5, 4, 0x80e0ff, 0.3, { rot: R(0, 6), y: 1 }); groundFx('slash_03', x, z, 2, 3.5, 0xffffff, 0.25, { rot: R(0, 6), y: 1.1 }); burst('spark_04', x, 1, z, 6, 0xbfefff, 5, 0.5, 0.4); },
   E(x, z) { groundFx('magic_05', hero.x, hero.z, 2, 3.5, 0xff9030, 0.6, { spin: 4 }); spriteFx('flare_01', x, 1, z, 3, 3, 0xffa040, 0.3, { grow: 1.5 }); },
   R(x, z) {
@@ -556,30 +567,84 @@ const PROC = {
   SW(x, z) { flash(200, 0.5); for (const a of [0.6, 2.2]) { stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 2.2, 0xffffff, 0.5, 0.15, 1.2); stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 5, 0xffd890, 0.6, 0.15, 1.1); } burst('star_06', x, 1, z, 30, 0xfff0c0, 9, 0.7, 0.8); juice(0.14, 0.8); },
   M(x, z) { flash(400, 0.7); spriteFx('light_02', x, 10, z, 6, 26, 0xffd24a, 1.6); groundFx('magic_01', x, z, 3, 12, 0xffc040, 1.6, { spin: 2 }); burst('star_06', x, 2, z, 60, 0xffe9a0, 10, 1, 1.4); juice(0.3, 1); },
 };
+// Timers in game seconds. ready: when a slot's cooldown ends. until: states (Overdrive, forms, Eye of the Wave), keyed by the skill or
+// Dark Knight's pick. boosts: slot -> what other skills do to it for a while. hastes: attack speed buffs.
+const ready = {}, until = new Map(), boosts = {}, hastes = new Map();
+let swings = 0;
+function boostOf(id) {   // a slot's live boosts: extra coefficient, a set chance, added chance, a damage multiplier
+  const o = { add: 0, chance: null, chanceAdd: 0, mul: 1 };
+  for (const [a, v] of boosts[id] || []) if (v.t <= now) boosts[id].delete(a); else { o.add += v.add || 0; o.chanceAdd += v.chanceAdd || 0; o.mul *= v.mul; if (v.chance) o.chance = Math.max(o.chance || 0, v.chance); }
+  return o;
+}
+function splash(tg, d, r, cls, label, color, line) {   // a skill hit: the target, plus every monster within r of the hero, or in a line ahead
+  const ax = tg.x - hero.x, az = tg.z - hero.z, al = Math.hypot(ax, az) || 1;
+  const inLine = m => { const px = m.x - hero.x, pz = m.z - hero.z, along = (px * ax + pz * az) / al; return along >= 0 && along <= line[0] && Math.abs(px * az - pz * ax) / al <= line[1] / 2; };
+  if (fxOn && r) groundFx('circle_05', hero.x, hero.z, 1, r * 2, new THREE.Color(color).getHex(), 0.5);
+  if (fxOn && line) stripFx('light_02', hero.x, hero.z, Math.atan2(az, ax), line[0], line[1], new THREE.Color(color).getHex(), 0.4, 0.2, 1);
+  for (const m of r || line ? [...mobs] : [tg]) if (m === tg || (line ? inLine(m) : dist(m, hero) <= r)) hurt(m, d, m === tg ? cls : '', m === tg ? label : '', color, m === tg);
+}
+function cast(s, a, tg, lv, atk, sk, bas, b) {   // s: the slot; a: what fires (the skill, or Dark Knight's pick)
+  const color = SKC[s.id], tier = SKILLS.indexOf(s);
+  if (fxOn) PROC[s.id](tg.x, tg.z);
+  if (a.cut) cutT = now + 4;
+  if (a.haste) hastes.set(a, { t: now + a.haste[2], pct: a.haste[0] + a.haste[1] * lv });
+  if (a.boost) (boosts[a.boost.id] ||= new Map()).set(a, { ...a.boost, t: now + a.boost.dur, mul: a.boost.mul ? a.boost.mul[0] + a.boost.mul[1] * lv : 1 });
+  if (a.reset) for (const o of SKILLS) if (o !== s && o.id !== 'M') ready[o.id] = 0;
+  if (a.vision) { visT = now + a.vision; visLv = lv; }
+  if (a.over || a.eye) {
+    const st = until.get(a);
+    if (a.eye && !a.eye.end && st && st.t > now) {   // Indra's Eye of the Wave: a second proc ends the state in a burst around the hero
+      until.delete(a); const d = a.eye.burst * atk * lv * sk; procUI(s, d);
+      return later(0.05, () => splash(tg, d, a.eye.area * UNIT, 'huge', a.name, color));
+    }
+    until.set(a, { t: now + (a.over || a.eye.dur), lv, color }); return procUI(s, 0, a.name);   // the state itself deals nothing
+  }
+  if (!a.coef) return procUI(s, 0, a.name);   // a pure buff
+  const vis = visT > now && (s.id === 'Q' || s.id === 'SQ');   // Miracle Vision: Q and SQ reach 800 and add 1,100x
+  const d = (a.coef + b.add + (vis ? 1100 : 0)) * atk * lv * (s.basic ? bas : sk) * b.mul;
+  const r = (vis ? 800 : a.areaL ? a.areaL[0] + a.areaL[1] * lv : a.area || 0) * UNIT;
+  procUI(s, d, a.name);
+  later(a.delay ?? (s.id === 'SQ' ? 0.35 : 0.05), () => {
+    splash(tg, d, r, tier >= 3 ? 'huge' : 'big', a.name, color, a.line && a.line.map(x => x * UNIT));
+    if (a.plus) splash(tg, a.plus.coef * atk * lv * sk, a.plus.area * UNIT, '', '', color);
+  });
+  const C = SKILLS.find(o => o.chain);   // Revolver Enhancement: a chance to fire after any other skill's damage
+  if (C && C !== s && save.skills[C.id] && Math.random() < C.chain) later(0.12, () => cast(C, C, tg, lvOf(C, gear()), atk, sk, bas, boostOf(C.id)));
+}
 function strike(tg) {   // one basic attack
   // Iron Cutter (map tooltip): all damage +1% for 4 s; a new proc refreshes the 4 s, the +1% does not stack.
-  const g = gear(), atk = attack(g), dmgUp = cutT > now ? 1.01 : 1, amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp;
+  // Miracle Vision: skill damage +12% a level while it lasts.
+  const g = gear(), atk = attack(g), dmgUp = cutT > now ? 1.01 : 1, amp = (1 + g.all) * (1 + g.allx);
+  const sk = (1 + g.skill) * (1 + g.skillx) * amp * dmgUp * (visT > now ? 1 + 0.12 * visLv : 1), bas = (1 + g.basic) * (1 + g.basicx) * amp * dmgUp;
+  let h = 0; for (const [a, v] of hastes) if (v.t > now) h += v.pct; else hastes.delete(a); setHaste(h);
+  swings++;
   burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 4, 0xfff0c0, 4, 0.45, 0.3);
   // The map: hit = attack x (1 + basic %) x (1 + all %). Any critical piece gives a 35% chance (it doesn't stack past 35%); a crit hits for
-  // hit x (the pieces' critical damage added up), never less than the hit. Plus Light Sword Mastery (1x attack, skill damage).
-  const crit = g.crit > 0 && Math.random() < 0.35, E = SKILLS[2];
-  // Like the map, the basic hit itself shows no number (unless it crits); Light Sword Mastery gets a gold label on every hit that lives
-  // 2.4 s, fades from 1.55 s and rises slowly, so a few stack up over the target.
-  const q = atk * save.skills.Q * sk * dmgUp;   // no damage spread: the map's hero rolls 1 die with 1 side
-  num(tg.x, tg.still ? 6.5 : 2.4, tg.z, `<i>Passive Q</i> ${fmt(q)}`, 'q', 2.4, '', 1.2, 1.55);
-  hurt(tg, atk * (1 + g.basic) * (1 + g.basicx) * amp * (crit ? Math.max(1, g.crit) : 1) * dmgUp + q, crit ? 'big' : '', crit ? 'Critical' : '', '', crit);
-  if (overT > now) later(0.04, () => hurt(tg, E.coef * atk * lvOf(E, g) * sk * dmgUp, '', E.name, SKC.E));   // map: each basic hit in Overdrive adds level x attack x 150
+  // hit x (the pieces' critical damage added up), never less than the hit.
+  const crit = g.crit > 0 && Math.random() < 0.35;
+  // Like the map, the basic hit itself shows no number (unless it crits); a skill that adds to every hit (Omniblade's Q, Astarte's
+  // Battle Mastery) gets a gold label each hit that lives 2.4 s, fades from 1.55 s and rises slowly, so a few stack up over the target.
+  let every = 0;   // no damage spread: the map's hero rolls 1 die with 1 side
+  for (const s of known()) if (s.every) { const d = s.coef * atk * lvOf(s, g) * sk; every += d; num(tg.x, tg.still ? 6.5 : 2.4, tg.z, `<i>Passive ${s.id}</i> ${fmt(d)}`, 'q', 2.4, '', 1.2, 1.55); }
+  hurt(tg, atk * bas * (crit ? Math.max(1, g.crit) : 1) + every, crit ? 'big' : '', crit ? 'Critical' : '', '', crit);
+  for (const [a, st] of until) {   // states: each hit adds the state's damage; Eye of the Wave rolls for it, and Dark Knight's may end in a burst
+    if (st.t <= now) { until.delete(a); continue; }
+    const d = st.lv * atk * sk;
+    if (!a.eye || Math.random() < a.eye.chance) later(0.04, () => hurt(tg, a.coef * d, '', a.name, st.color));
+    if (a.eye && a.eye.end && Math.random() < a.eye.end) { until.delete(a); later(0.06, () => splash(tg, a.eye.burst * d, a.eye.area * UNIT, 'huge', a.name, st.color)); }
+  }
   if (g.proc > 0 && Math.random() < 0.2) later(   // extra skill hit: 20% (cap 20%), attack x the coefficients added up x (1 + skill %) x (1 + all %)
-    0.08, () => hurt(tg, atk * g.proc * sk * dmgUp, 'big', 'Extra hit', '#52e5ff'));
+    0.08, () => hurt(tg, atk * g.proc * sk, 'big', 'Extra hit', '#52e5ff'));
   for (const s of known()) {
-    if (s.id === 'Q' || Math.random() >= s.chance) continue;
-    if (s.cd) { if (now < mReady) continue; mReady = now + s.cd; }
-    if (s.id === 'W') cutT = now + 4;
-    if (fxOn) PROC[s.id](tg.x, tg.z);
-    if (s.id === 'E') { overT = now + 4; procUI(s, 0); continue; }   // Overdrive itself deals nothing; it powers the next 4 s of hits
-    const tier = SKILLS.indexOf(s), d = s.coef * atk * lvOf(s, g) * sk * dmgUp;
-    procUI(s, d);
-    later(s.id === 'SQ' ? 0.35 : 0.05, () => hurt(tg, d, tier >= 3 ? 'huge' : 'big', s.name, SKC[s.id]));
+    if (s.every) continue;
+    const lv = lvOf(s, g), b = boostOf(s.id);
+    if (s.nth) { if (swings % s.nth) continue; }
+    else {
+      if (s.cd && (ready[s.id] || 0) > now) continue;
+      if (Math.random() >= (b.chance ?? s.chance) + b.chanceAdd) continue;
+      if (s.cd) ready[s.id] = now + cdOf(s, lv);
+    }
+    cast(s, s.pick ? s.pick[Math.floor(Math.random() * s.pick.length)] : s, tg, lv, atk, sk, bas, b);
   }
   stop = Math.max(stop, 0.02);
 }
@@ -751,9 +816,13 @@ function openArena() {
 }
 function openHero(t = 'hero', keep) {
   if (!keep) delArm = false;
-  const tabs = `<div class="tabs">${['hero', 'gear', 'skills'].map(k => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${['hero', 'gear', 'skills', 'heroes'].map(k => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
   const body = t === 'gear' ? gearHtml()
-    : t === 'skills' ? `<p>Each known skill rolls on every hit.</p>` + SKILLS.map(s => { const lv = save.skills[s.id]; return `<div class="row ${lv ? '' : 'locked'}"><svg viewBox="0 0 24 24" style="color:${lv ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}${lv ? ' · level ' + lvOf(s, gear()) : ''}<br><em>${s.id === 'Q' ? 'every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'}${s.cd ? `, once per ${s.cd / 60} min` : ''} · ${fmt(s.coef)}× attack${s.note ? ' · ' + s.note : ''}</em></span><em>${lv ? '' : 'Ticket: ' + ticketName(s)}</em></div>`; }).join('')
+    : t === 'heroes' ? `<p>Each hero keeps its own level, skills, gear, bag and gold. Only the hero you're playing hunts while you're away.</p>` + acct.heroes.map(h => {
+      const lv = h.id === acct.active ? save.lvl : JSON.parse(localStorage.getItem(keyOf(h.id)) || '{}').lvl || 1;
+      return `<div class="row"><span>${CLASSES[h.cls].name} <em>level ${fmt(lv)}</em></span>${h.id === acct.active ? '<b>Playing</b>' : `<button data-play="${h.id}">Play</button>`}</div>`;
+    }).join('') + `<p>Create a hero</p>` + Object.entries(CLASSES).map(([c, C]) => `<div class="row"><span>${C.name} <em>${C.about}</em></span><button data-new="${c}">Create</button></div>`).join('')
+    : t === 'skills' ? `<p>Each known skill fires on a basic hit: by chance, every few hits, or when its cooldown is up.</p>` + SKILLS.map(s => { const lv = save.skills[s.id]; return `<div class="row ${lv ? '' : 'locked'}"><svg viewBox="0 0 24 24" style="color:${lv ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}${lv ? ' · level ' + lvOf(s, gear()) : ''}<br><em>${skillLine(s)}</em></span><em>${lv ? '' : 'Ticket: ' + ticketName(s)}</em></div>`; }).join('')
     : `<div class="row"><span>Attack <em>(base + gear + 1) × (1 + attack %) − 1</em></span><b>${fmt(attack())}</b></div>
       <div class="row"><span>Intelligence <em>+1 attack each</em></span><b>${fmt(intel())}</b></div>
       <div class="row"><span>Permanent attack <em>flat, added to base attack · 2.5% chance a kill from Stone Hollow</em></span><b>${fmt(save.perm)}</b></div>
@@ -761,9 +830,15 @@ function openHero(t = 'hero', keep) {
       <div class="row"><span>Attack speed</span><b>${(1 / interval()).toFixed(2)} hits/s</b></div>
       <div class="row"><span>Gold</span><b>${fmt(save.gold)}</b></div>`;
   if (t !== 'gear') pick = null;
-  show(`<h3>Omniblade · Level ${save.lvl}</h3>${tabs}${body}`, keep);
+  show(`<h3>${CLS.name} · Level ${save.lvl}</h3>${tabs}${body}`, keep);
   pbody.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => openHero(b.dataset.tab));
+  pbody.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playHero(b.dataset.play));
+  pbody.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const id = 'h' + acct.next++; acct.heroes.push({ id, cls: b.dataset.new }); playHero(id); });
   if (t === 'gear') wireGear();
+}
+function playHero(id) {   // the hero you leave doesn't hunt while you play another: its away mark goes
+  if (!wiped && !stale) { delete save.away; localStorage.setItem(KEY, JSON.stringify(save)); }
+  stale = true; acct.active = id; localStorage.setItem(ACCT, JSON.stringify(acct)); location.reload();
 }
 function enter(dest) {
   if (dest && dest.boss != null) { if (dest.boss >= 100 && save.boss < 100) save.lastBoss = save.boss; save.boss = dest.boss; dest = 'boss'; }   // switch boss only now: a kill during the fade still pays the old one
@@ -843,10 +918,17 @@ function drawTarget() {
   else { $('bossname').textContent = MOBNAME[zone.mob]; $('bosstag').textContent = zone.name;
     $('tinfo').textContent = `${zone.sure ? fmt(zone.sure) + ' gold + ' : ''}${fmt(zone.roll)} gold (20%) · Money Bag ${fmt(zone.roll * zone.bagX)} (${+(zone.bag * 100).toFixed(2)}%) · ${zone.xp ? fmt(zone.xp) + ' EXP' : 'no EXP'}`; }
 }
-function procUI(s, d) {   // the skill's button flashes; its damage rises above the console, stacked so two never share a line
+function skillLine(s) {   // when a skill fires and what it does, for the skills tab and tooltips
+  const lv = lvOf(s, gear()) || 1, cd = s.cd && cdOf(s, lv);
+  const when = s.every ? 'every hit' : s.nth ? `every ${s.nth}th hit` : s.chance < 1 ? `${+(s.chance * 100).toFixed(1)}% a hit${cd ? `, once per ${cd} s` : ''}` : `cast every ${cd} s`;
+  const area = a => a.area || a.areaL || a.line ? ', area' : '';
+  const what = s.pick ? s.pick.map(a => `${a.name} ${fmt(a.coef)}×${area(a)}`).join(' / ') : s.coef ? `${fmt(s.coef)}× attack${s.over ? ` each hit for ${s.over}s` : ''}${area(s)}` : '';
+  return [when, what, s.note].filter(Boolean).join(' · ');
+}
+function procUI(s, d, name) {   // the skill's button flashes; its damage rises above the console, stacked so two never share a line
   const b = skB[s.id]; b.classList.remove('fire'); void b.offsetWidth; b.classList.add('fire');
   const p = $('procs'), r = b.getBoundingClientRect(); if (!r.width) return;
-  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = d ? fmt(d) : s.name; n.style.setProperty('--c', SKC[s.id]);
+  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = d ? fmt(d) : name || s.name; n.style.setProperty('--c', SKC[s.id]);
   n.style.left = Math.min(innerWidth - 44, Math.max(44, r.left + r.width / 2)) - p.getBoundingClientRect().left + 'px'; n.style.bottom = 6 + p.children.length % 3 * 24 + 'px';
   p.appendChild(n); setTimeout(() => n.remove(), 900);
 }
@@ -856,7 +938,7 @@ function tipFor(b) {
   if (b === autoB) return [`Auto hunt · ${autoHunt ? 'on' : 'off'}`, '', 'Your hero walks to the next monster by itself.'];
   if (b === heroB) return ['Hero', '', 'Stats, gear and skills.'];
   const s = SKILLS.find(s => skB[s.id] === b), lv = save.skills[s.id] || 0;
-  return [`${s.name}${lv ? ' · level ' + lv : ''}`, lv ? `${s.id === 'Q' ? 'Every hit' : Math.round(s.chance * 1000) / 10 + '% a hit'} · ${fmt(s.coef)}× attack` : `Locked · ticket from ${ticketName(s)}`, s.note || ''];
+  return [`${s.name}${lv ? ' · level ' + lv : ''}`, lv ? skillLine(s) : `Locked · ticket from ${ticketName(s)}`, ''];
 }
 function showTip(b) {
   const [h, c, t] = tipFor(b); tip.querySelector('h3').textContent = h; tip.querySelector('.cost').textContent = c; tip.querySelector('p').textContent = t;
@@ -1040,7 +1122,7 @@ function update(dt) {
     const o = models[p].scene.clone(); o.position.set(x, 0, z); o.rotation.y = R(0, 6.28); o.scale.setScalar(big ? R(2.2, 3.4) : R(1.4, 2.4)); fieldGroup.add(o);
   }
   buildTown(); window.spots = spots;   // for console testing
-  hero = makeUnit('hero', 1.7);
+  hero = makeUnit('hero', 1.7, CLS.tint);
   Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null, vis: 0, combo: 0 });
   anim(hero, 'idle'); place(hero); portrait();
   enter('town'); drawLevel(); payAway(); booted = true;

@@ -2,7 +2,7 @@
 export const W = 56, H = 42, C = { x: W / 2, z: H / 2 };
 // Field layout (map KZDn5N56dW8m): one monster every 500 units across the field's rect, standing still; each comes back at its own
 // spot 3 s after it dies; one field boss in the centre. Rect sizes give 7x4 (fields 1-6), 8x4 (7-9), 8x5 (10), 6x6 (11-23).
-export const GRID_STEP = 6.5, gridOf = i => i < 6 ? [7, 4] : i < 9 ? [8, 4] : i < 10 ? [8, 5] : [6, 6];
+export const GRID_STEP = 6.5, UNIT = GRID_STEP / 500, gridOf = i => i < 6 ? [7, 4] : i < 9 ? [8, 4] : i < 10 ? [8, 5] : [6, 6];
 export const slots = i => { const [c, r] = gridOf(i), out = []; for (let a = 0; a < c; a++) for (let b = 0; b < r; b++) out.push([C.x + (a - (c - 1) / 2) * GRID_STEP, C.z + (b - (r - 1) / 2) * GRID_STEP]); return out; };
 
 // The map's first 23 fields, grouped by the map's own travel items (Slave RPG 2.70, items I073-I07P) into 8 areas, one town gate
@@ -116,22 +116,91 @@ export const CHARMS = [
   { name: 'Radiant Talisman', slot: 'tal', st: p => ({ atk: [7e5, 1.4e6, 2.1e6, 2.8e6, 3.5e6, 4.2e6, 5.5e6][p], rts: 7, allx: 0.04 * (p + 1) }) },
 ];
 export const EQ = ['n', 'n', 'n', 'n', 'n', 'n', 'tal', 'tal', 'ins', 'sw', 'sn', 'sr'], EQNAME = { tal: 'Talisman', ins: 'Insignia', sw: 'Special weapon', sn: 'Special necklace', sr: 'Special ring' }, BAG = 88;
-// Omniblade (the map's Sword God): every skill is a passive that rolls on each basic hit. Damage = skill level x attack x coefficient.
-// A new hero knows only Q. Boss n's ticket (comes with its main drop) is for slot n: boss 1 Q (a raise only), boss 2 W, boss 3 E,
-// boss 4 R, 5 T, 6 F, 7-9 D. SQ comes from the Mask Collector (special boss 1); SW and M from special bosses not built yet.
-// The first ticket learns the skill at level 1; each later copy has a 5% chance to raise it, up to level 7.
-export const SKILLS = [
-  { id: 'Q', name: 'Light Sword Mastery', chance: 1, coef: 1 },
-  { id: 'W', name: 'Iron Cutter', chance: 0.03, coef: 500, note: 'all damage +1% for 4s; a new proc refreshes it, no stacking' },
-  { id: 'E', name: 'Overdrive', chance: 0.02, coef: 150, note: 'for 4s each basic hit adds this skill damage' },
-  { id: 'R', name: 'Draw Slash', chance: 0.03, coef: 4000 },
-  { id: 'T', name: 'Phantom Sword Dance', chance: 0.02, coef: 12000 },
-  { id: 'F', name: 'Mind Blade', chance: 0.02, coef: 16000 },
-  { id: 'D', name: 'Storm Form', chance: 0.012, coef: 42000 },
-  { id: 'SQ', name: 'Meteor Fall', chance: 0.005, coef: 2e5 },
-  { id: 'SW', name: 'Formless Cut', chance: 0.005, coef: 3.2e5 },
-  { id: 'M', name: 'Heavenly Emperor Flash', chance: 0.05, coef: 1.1e7, cd: 300 },
-];
+// Hero classes, from the 2.70 skill tooltips (GtudgsLLN, ten per class). Damage = skill level x attack x coefficient. Each skill is
+// rolled on a basic hit: chance (1 for an active), cd seconds between uses (or cd: [base, minus per level]), nth (every Nth hit), every
+// (adds to every hit). area: the map's range in its units (x UNIT for metres: its 500-unit monster spacing is our GRID_STEP); areaL:
+// [base, plus per level]; line: [length, width] ahead; none = one enemy. over: a state of that many seconds in which each hit adds the
+// skill's damage. haste: [%, % per level, seconds] attack speed. boost: changes another slot for dur seconds (add coefficient, chance,
+// chanceAdd, mul: [x, x per level]). plus: a second hit { coef, area }. delay: seconds before it lands. reset: every other cooldown but
+// M's ends. vision: Storm Trooper's state. chain: chance to fire again after any other skill's damage; basic: uses basic-attack
+// multipliers. pick: Dark Knight, one of three classes' versions at random.
+// Tickets teach by slot, whatever the class: boss 1 Q (a raise only), boss 2 W, boss 3 E, 4 R, 5 T, 6 F, 7-9 D, SQ from the Mask
+// Collector (special boss 1); SW and M from special bosses not built yet. A new hero knows only Q. The first ticket learns a skill at
+// level 1; each later copy has a 5% chance to raise it, up to level 7.
+const act = (name, cd, coef, area, more) => [name, 1, coef, area, { cd, ...more }];   // an active: cast when its cooldown is up
+const sk = (ids, rows) => rows.map(([name, chance, coef, area, more], i) => ({ id: ids[i], name, chance, coef, ...(area ? { area } : {}), ...more }));
+const SLOTS = ['Q', 'W', 'E', 'R', 'T', 'F', 'D', 'SQ', 'SW', 'M'], M = { cd: 300 };
+export const CLASSES = {
+  // Omniblade (the map's Sword God): Q is no roll, it adds to every basic hit; W and E are short buffs.
+  omni: { name: 'Omniblade', tint: null, about: 'every hit adds its Q; two short buffs', skills: sk(SLOTS, [
+    ['Light Sword Mastery', 1, 1, 0, { every: 1 }],
+    ['Iron Cutter', 0.03, 500, 0, { cut: 1, note: 'all damage +1% for 4s; a new proc refreshes it, no stacking' }],
+    ['Overdrive', 0.02, 150, 0, { over: 4, note: 'for 4s each basic hit adds this skill damage' }],
+    ['Draw Slash', 0.03, 4000], ['Phantom Sword Dance', 0.02, 12000], ['Mind Blade', 0.02, 16000], ['Storm Form', 0.012, 42000],
+    ['Meteor Fall', 0.005, 2e5], ['Formless Cut', 0.005, 3.2e5], ['Heavenly Emperor Flash', 0.05, 1.1e7, 0, M]]) },
+  // Hell Bringer: blood; nearly everything hits a crowd.
+  hell: { name: 'Hell Bringer', tint: 0xff8a80, about: 'blood; most skills hit a crowd', skills: sk(SLOTS, [
+    ['Gore Cross', 0.05, 32], ['Blood Explosion', 0.03, 310, 700], ['Blood Sword', 0.024, 3650, 700], ['Blood Boom', 0.018, 3750, 1000],
+    ['Outrage Break', 0.012, 1e4, 1200], ['Extreme Overkill', 0.009, 39000, 1500], ['Blood Riven', 0.008, 46000, 1500],
+    ['Fury', 0.008, 38000, 1500], ['Blood Snatch', 0.008, 1.1e5, 1500], ['Blood Demon: Annihilation', 0.05, 3.5e6, 1500, M]]) },
+  // Indra: waves; Eye of the Wave is a 12 s state that a second proc detonates.
+  indra: { name: 'Indra', tint: 0x9fc8ff, about: 'waves; a state that a second proc detonates', skills: sk(SLOTS, [
+    ['Wave Wheel Slash', 0.05, 27], ['Wave Release', 0.03, 480, 720], ['Explosive Wave Sword', 0.025, 1550, 800], ['Asura Spirit Crescent', 0.02, 3250, 860],
+    ['Agni Pentacle', 0.015, 28000], ['Eye of the Wave', 0.013, 4650, 0, { eye: { dur: 12, chance: 0.15, burst: 5e4, area: 1200 },
+      note: 'for 12s each basic hit has a 15% chance to deal this; a second proc ends it in a 50,000x burst around you' }],
+    ['Thunder God', 0.01, 25000, 1200], ['Scorching Wave Formation', 0.01, 93000], ['Murderous Wave', 0.01, 5e4, 1200],
+    ["Heavenly Thunder: Indra's Wrath", 0.05, 2.4e6, 1500, M]]) },
+  // Dark Knight: each slot fires one of Hell Bringer's, Indra's or Omniblade's skills at random, at its own numbers.
+  dark: { name: 'Dark Knight', tint: 0x9080b0, about: 'each proc is a random Hell Bringer, Indra or Omniblade skill', skills: sk(SLOTS, [
+    ['Q Combo', 0.05, 27], ['W Combo', 0.027, 0, 0, { pick: [{ name: 'Blood Explosion', coef: 240, area: 700 }, { name: 'Wave Release', coef: 480, area: 720 }, { name: 'Iron Cutter', coef: 500, cut: 1 }] }],
+    ['E Combo', 0.03, 0, 0, { pick: [{ name: 'Blood Sword', coef: 1440, area: 700 }, { name: 'Explosive Wave Sword', coef: 960, area: 800 }, { name: 'Overdrive', coef: 150, over: 4, haste: [15, 0, 4] }] }],
+    ['R Combo', 0.024, 0, 0, { pick: [{ name: 'Blood Boom', coef: 1600, area: 1000 }, { name: 'Asura Spirit Crescent', coef: 2000, area: 860 }, { name: 'Draw Slash', coef: 4000 }] }],
+    ['T Combo', 0.022, 0, 0, { pick: [{ name: 'Outrage Break', coef: 3200, area: 1200 }, { name: 'Agni Pentacle', coef: 14400 }, { name: 'Phantom Sword Dance', coef: 12000 }] }],
+    ['F Combo', 0.017, 0, 0, { pick: [{ name: 'Extreme Overkill', coef: 8400, area: 1500 }, { name: 'Eye of the Wave', coef: 2400, eye: { dur: 12, chance: 0.12, end: 0.017, burst: 32000, area: 1200 } }, { name: 'Mind Blade', coef: 16000 }] }],
+    ['D Combo', 0.013, 0, 0, { pick: [{ name: 'Blood Riven', coef: 14000, area: 1500 }, { name: 'Thunder God', coef: 11000, area: 1200 }, { name: 'Storm Form', coef: 42000 }] }],
+    ['Special Q Combo', 0.01, 0, 0, { pick: [{ name: 'Fury', coef: 19000, area: 1500 }, { name: 'Scorching Wave Formation', coef: 60000 }, { name: 'Meteor Fall', coef: 2e5 }] }],
+    ['Special W Combo', 0.01, 0, 0, { pick: [{ name: 'Blood Snatch', coef: 25000, area: 1500 }, { name: 'Murderous Wave', coef: 32000, area: 1200 }, { name: 'Formless Cut', coef: 3.2e5 }] }],
+    ['The End of Time', 0.05, 0, 0, { cd: 300, pick: [{ name: 'Time Strike', coef: 9.6e6 }, { name: 'Time Explosion', coef: 1.6e6, area: 1500 }] }]]) },
+  // Overmind: an elemental mage; every skill is a cast on its cooldown over a huge area. Sixth Element ends the others' cooldowns.
+  over: { name: 'Overmind', tint: 0xb0a0ff, about: 'every skill is a big area cast on a cooldown', skills: sk(SLOTS, [
+    act('Lantern Fire', 2, 22), act('Arctic Fist', 14, 880, 1870), act('Thunder Calling', 14, 2940, 1870), act('Astral Storm', 20, 5880, 1870),
+    act('Elemental Curtain', 18, 14000, 1870), act('The Gate', 17, 30000, 1870), act('Sixth Element', 45, 1e5, 1870, { note: 'ends every other cooldown but M', reset: 1 }),
+    act('Halloween Buster', 42, 36000, 1870), act('Elemental Quake', 40, 2.75e5, 1870), act('Cosmic Calamity', 240, 1e7, 1870)]) },
+  // Astarte: a spear maiden; Chaser procs, and her forms raise it.
+  astarte: { name: 'Astarte', tint: 0xffd0a0, about: 'Chaser procs; forms and buffs raise it', skills: sk(SLOTS, [
+    act('Full Swing', 6, 32, 550), act('Lightning Strike', 10, 1000, 0, { note: 'then 160x around you', plus: { coef: 160, area: 630 } }), ['Chaser', 0.12, 520, 620],
+    act('Teana Transformation', 75, 270, 0, { over: 41 }), ['Battle Mastery', 1, 260, 0, { every: 1 }],
+    act('Chaser Evolution', 75, 0, 0, { note: 'Chaser +1,800x for 41s', boost: { id: 'E', dur: 41, add: 1800 } }), act('Apostle Transformation', 75, 0, 0, { note: 'attack speed +10% and +5% a level for 28s', haste: [10, 5, 28] }),
+    act('Dance of the Apostle', 50, 2.6e5), act('Goddess of War', 75, 950, 0, { note: 'Chaser at 40% for 41s', over: 41, boost: { id: 'E', dur: 41, chance: 0.4 } }), act('Extinction', 300, 1.1e7)]) },
+  // Desperado: a gunslinger; Revolver Enhancement procs on hits and after any other skill, and the rest raise it.
+  desperado: { name: 'Desperado', tint: 0xe0c090, about: 'one revolver proc that every other skill feeds', skills: sk(SLOTS, [
+    act('Windmill', 6, 48, 550), act('Headshot', 5, 735), ['Revolver Enhancement', 0.25, 1850, 0, { note: 'also 25% after any other skill; uses basic-attack damage', chain: 0.25, basic: 1 }],
+    act('Wild Shot', [36, 2], 3550, 800), act('Death by Revolver', 30, 0, 0, { note: 'Revolver x(5 + 0.35 a level) for 12s', boost: { id: 'E', dur: 12, mul: [5, 0.35] } }),
+    act('Scud Genocide', 50, 70000, 1200), act('Seventh Flow', 50, 97500, 1200, { note: 'Revolver +7% chance for 10s', boost: { id: 'E', dur: 10, chanceAdd: 0.07 } }),
+    act('Suppressive Fire', [30, 1.5], 62000), act('Wipe Out', 30, 67000, 1250), act('Death Crisis', 300, 4.2e6, 1250)]) },
+  // Storm Trooper: heavy weapons; two area procs, and Miracle Vision widens and powers them.
+  trooper: { name: 'Storm Trooper', tint: 0xa8b8a0, about: 'two area procs; Miracle Vision widens them', skills: sk(SLOTS, [
+    ['Heavy Weapon Handling', 0.17, 7, 0, { areaL: [350, 50] }], act('Flamethrower', 12, 800, 800), act('Laser Rifle', 20, 5250, 1000),
+    act('Quantum Bomb', 28, 8400, 1500), act('Miracle Vision', 70, 0, 0, { note: 'for 40s Q and SQ reach 800 and add 1,100x; skill damage +12% a level', vision: 40 }), act('Ancient Trigger', 30, 28000, 1500, { note: 'attack speed +30% for 30s', haste: [30, 0, 30] }),
+    act('Operation Raze', 51, 95000, 1500), ['Heavy Weapon Mastery', 0.21, 1522, 750], act('PT-15 Prototype', 53, 2.6e5, 1500), act('Decisive Battle', 300, 1.6e6, 1500)]) },
+  // Striker: a boxer; every 5th punch procs, the rest are casts.
+  striker: { name: 'Striker', tint: 0xffb0b0, about: 'every 5th punch procs; heavy casts', skills: sk(SLOTS, [
+    ['Boxing Glove License', 1, 5, 520, { nth: 5 }], act('Low Kick', 6, 560, 500), act('One-Inch Punch', 15, 5200), act('Rising Knuckle', [31, 1], 3222, 1200),
+    act('Power Fist', 60, 1100, 0, { over: 40 }), act("World's Strongest Low Kick", 50, 95000, 550, { note: 'lands after 5.8s', delay: 5.8 }), act("Emperor's Crushing Fist", 55, 1.2e5, 550),
+    ['Limit Break', 1, 2250, 550, { nth: 5 }], act('Tiger Strike', 30, 2.1e5), act('True Awakening Chain Strike', 300, 4.2e6, 1500)]) },
+  // Blazing Flower: a Nen fighter; cooldown nukes and two timed states.
+  flower: { name: 'Blazing Flower', tint: 0xffe080, about: 'cooldown nukes and two timed states', skills: sk(SLOTS, [
+    act('Khai', 20, 2, 0, { over: 12 }), act('Doppelganger', 60, 2600, 0, { over: 50, note: 'two clones, each hit 1300x' }), act("Lion's Roar", 20, 4700, 800),
+    act('Energy Field', 25, 12000, 1000), act('Lightning Dragon', 60, 1350, 0, { over: 40 }), act('Nen Flower', 40, 52000, 1500), act('Radiant Nen', 60, 1e5, 1500),
+    act('Nen Shot', 8, 39000, 0, { line: [1440, 300] }), act("Grand Lion's Roar", 20, 72000, 1500), act('Nen Convergence: Creation', 300, 3.3e6, 1500)]) },
+  // Vagabond (the map's Neo: Vagabond): a pure proc ladder, mostly one enemy, the rarer the bigger.
+  vaga: { name: 'Vagabond', tint: 0xc8f0a0, about: 'a proc ladder, mostly one enemy', skills: sk(SLOTS, [
+    ['Soaring', 0.025, 53], ['Suppression', 0.02, 500, 700], ['Explosive Sword', 0.021, 2400], ['Cross Sword', 0.015, 9600],
+    ['Exploding Palm', 0.011, 4400, 1300], ['Blooming Scripture', 0.011, 26000], ['Moonlight Dance', 0.007, 92000],
+    ['Lotus Sword Dance', 0.006, 35000, 1300], ['Lotus Flash', 0.006, 2.1e5], ['Moonlit Night Dance', 0.05, 9.6e6, 0, M]]) },
+};
+export let SKILLS = CLASSES.omni.skills;   // the playing hero's skills; useClass switches it (a live binding for every importer)
+export const useClass = c => { SKILLS = (CLASSES[c] || CLASSES.omni).skills; };
 // Permanent attack (map: nP5rPErDigS, NqEKegh6JX6, KzNXWHld2cz, FRBEXFRSDlq, Cd4gBasDzbup): from field 11 each kill has a 2.5%
 // chance to add a fixed amount for that field, x40 / x30 while below the previous area's cap; none once the area's cap is reached.
 export const PERM = { 11: 1, 12: 5, 13: 20, 14: 50, 15: 2, 16: 10, 17: 40, 18: 200, 19: 6, 20: 30, 21: 60, 22: 120, 23: 600 };
@@ -147,4 +216,4 @@ ZONES.forEach((z, i) => Object.assign(z, { i, f: i + 1, inArea: ZONES.filter(y =
 BOSSES.forEach((B, i) => Object.assign(B, { id: i, set: SETS[i], pieces: 5, item: p => `b${i + 1}.${p}`, ticket: i < 9 ? SKILLS[Math.min(i, 6)].id : null, charm: CHARM[i] || null }));
 SPECIAL.forEach((S, i) => Object.assign(S, { id: 100 + i, pieces: 3, item: p => `x${i + 1}.${p}`, ticket: S.skill, charm: null }));
 // Talisman groups: R/T/SQ and F/D/SW skill levels.
-SKILLS.forEach(s => { s.group = /^(R|T|SQ)$/.test(s.id) ? 'rts' : /^(F|D|SW)$/.test(s.id) ? 'fds' : null; });
+for (const C of Object.values(CLASSES)) C.skills.forEach(s => { s.group = /^(R|T|SQ)$/.test(s.id) ? 'rts' : /^(F|D|SW)$/.test(s.id) ? 'fds' : null; });

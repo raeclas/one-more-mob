@@ -1,7 +1,7 @@
 // One More Mob (field3d): the map's rules as pure functions of the save. No DOM, no Three.js.
-import { SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES, FB_RESPAWN, ZONES } from './data.js';
+import { SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES, FB_RESPAWN, ZONES, useClass } from './data.js';
 let save;
-export const useSave = s => { save = s; };
+export const useSave = s => { save = s; useClass(s.cls); };   // the save is one hero; its class picks the skill table
 export const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
 export const tri = n => n * (n + 1) / 2;
 export const grow = ([b, s1, s2], p) => b + tri(Math.min(p, 20)) * s1 + tri(Math.max(0, Math.min(p, 20) - 10)) * s2;   // the map's enhance curve
@@ -34,7 +34,10 @@ export const MAXLV = 5000;
 export const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
 // Map: cooldown = 0.5 s x 100 / (100 + bonus %), never under 0.10 s. The level bonus is whole percents (+1% per 10 levels, up to +400%).
 // Overdrive's "+15% max attack speed" is never applied to the map's Omniblade (only to another hero), so it adds no speed here.
-export const speed = () => 1 + Math.min(400, Math.floor(agi() / 10)) / 100 + gear().aspd;   // agi / 10 = whole percents, no float drift; gear speed is past the +400% cap
+let haste = 0;   // % attack speed from timed skills (Apostle Transformation, Ancient Trigger, Dark Knight's Overdrive); live play only
+export const setHaste = v => { haste = v; };
+export const cdOf = (s, lv) => Array.isArray(s.cd) ? s.cd[0] - s.cd[1] * lv : s.cd;   // some cooldowns shorten with the skill's level
+export const speed = () => 1 + Math.min(400, Math.floor(agi() / 10)) / 100 + gear().aspd + haste / 100;   // agi / 10 = whole percents, no float drift; gear speed is past the +400% cap
 export const interval = () => Math.max(0.1, 0.5 / speed());
 // Equipped stats combined the way the map does (deob.j aE6mjsSSlVg): attack %, and the radiant talisman's all damage, multiply
 // item by item; skill %, all %, basic %, crit damage and extra-hit coefficient add up; talisman skill levels don't add (the last one counts).
@@ -106,21 +109,33 @@ export const MOVE = 0.75;
 export const killTime = hp => { const iv = interval(); return MOVE + Math.min(0.3, iv * 0.6) + (hitsToKill(hp) - 1) * iv; };
 export function hitsToKill(hp, g = gear()) {   // average basic attacks to kill hp; damage past what's left is wasted, so each part counts up to hp
   const atk = attack(g), iv = interval(), amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp, cap = d => Math.min(d, hp);
-  const up = p => 1 - (1 - p) ** (4 / iv);   // share of hits inside a 4 s buff that each hit renews with chance p (Iron Cutter, Overdrive)
-  const hit = atk * (1 + g.basic) * (1 + g.basicx) * amp, q = atk * save.skills.Q * sk;
-  let ev = g.crit > 0 ? 0.65 * cap(hit + q) + 0.35 * cap(hit * Math.max(1, g.crit) + q) : cap(hit + q);
+  const up = (p, dur) => 1 - (1 - p) ** (dur / iv);   // share of hits inside a state that each hit starts or renews with chance p
+  const bas = (1 + g.basic) * (1 + g.basicx) * amp, hit = atk * bas;
+  let every = 0, events = 0, chainS = null;
+  for (const s of SKILLS) if (s.every) every += s.coef * atk * lvOf(s, g) * sk;   // Omniblade's Q, Astarte's Battle Mastery
+  let ev = g.crit > 0 ? 0.65 * cap(hit + every) + 0.35 * cap(hit * Math.max(1, g.crit) + every) : cap(hit + every);
   if (g.proc > 0) ev += 0.2 * cap(atk * g.proc * sk);
   for (const s of SKILLS) {
-    const lv = s.id === 'Q' ? 0 : lvOf(s, g); if (!lv) continue;
-    if (s.id === 'E') { ev += up(s.chance) * cap(s.coef * atk * lv * sk); continue; }   // Overdrive adds its hit to every basic hit while it lasts
-    ev += (s.cd ? 1 / (s.cd / iv + 1 / s.chance) : s.chance) * cap(s.coef * atk * lv * sk);   // a cooldown skill fires once per cooldown plus its wait
+    const lv = s.every ? 0 : lvOf(s, g); if (!lv) continue;
+    if (s.chain) chainS = s;
+    const rate = s.nth ? 1 / s.nth : s.cd ? 1 / (cdOf(s, lv) / iv + 1 / s.chance) : s.chance, vs = s.pick || [s];   // uses per hit; a cooldown adds its wait
+    const dmg = c => cap(c * atk * lv * (s.basic ? bas : sk));
+    for (const a of vs) {
+      const r = rate / vs.length;
+      if (a.over) { ev += (s.cd ? Math.min(1, a.over / cdOf(s, lv)) : up(r, a.over)) * dmg(a.coef); continue; }   // each hit in the state adds it
+      if (a.eye) { const on = up(r, a.eye.dur); ev += on * a.eye.chance * dmg(a.coef) + on * (a.eye.end || r) * dmg(a.eye.burst); continue; }   // a rough share
+      if (!a.coef) continue;
+      ev += r * (dmg(a.coef) + (a.plus ? dmg(a.plus.coef) : 0)); events += r;
+    }
   }
-  if (lvOf(SKILLS[1], g)) ev *= 1 + 0.01 * up(SKILLS[1].chance);
+  // ponytail: boosts, haste, Miracle Vision and areas aren't averaged, so away gains run low for classes that lean on them
+  if (chainS) ev += chainS.chain * (events - chainS.chance) * cap(chainS.coef * atk * lvOf(chainS, g) * bas);   // Revolver after other skills
+  const W = SKILLS.find(s => s.cut); if (W && lvOf(W, g)) ev *= 1 + 0.01 * up(W.chance, 4);
   return Math.max(1, hp / ev);
 }
 export const BOSS_GAP = 2.5;   // seconds between an arena boss falling and the next one standing (bossT)
 export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z field index | b boss id }; sec: seconds away. Changes the save.
-  const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
+  haste = 0; const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
   let t = 0, fbT = z && save.fbT[z.i] || 0;   // when this field's boss is back, in seconds from leaving
   for (let i = 0; i < save.spT.length; i++) save.spT[i] = Math.max(0, save.spT[i] - sec);   // every timer keeps running while you're away
   for (const i in save.fbT) if ((save.fbT[i] -= sec) <= 0) delete save.fbT[i];
