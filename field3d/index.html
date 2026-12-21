@@ -241,7 +241,11 @@ import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';
 import { makeTextures } from './effects.js';
 
 const PHONE = matchMedia('(pointer: coarse)').matches;
-const W = 56, H = 42, MAX = PHONE ? 60 : 90, C = { x: W / 2, z: H / 2 };
+const W = 56, H = 42, C = { x: W / 2, z: H / 2 };
+// Field layout (map KZDn5N56dW8m): one monster every 500 units across the field's rect, standing still; each comes back at its own
+// spot 3 s after it dies; one field boss in the centre. Rect sizes give 7x4 (fields 1-6), 8x4 (7-9), 8x5 (10), 6x6 (11-23).
+const GRID_STEP = 6.5, gridOf = i => i < 6 ? [7, 4] : i < 9 ? [8, 4] : i < 10 ? [8, 5] : [6, 6];
+const slots = i => { const [c, r] = gridOf(i), out = []; for (let a = 0; a < c; a++) for (let b = 0; b < r; b++) out.push([C.x + (a - (c - 1) / 2) * GRID_STEP, C.z + (b - (r - 1) / 2) * GRID_STEP]); return out; };
 const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
 
@@ -401,7 +405,8 @@ const save = Object.assign({ lvl: 1, xp: 0, gold: 0, eq: [...Array.from({ length
 if (save.slots) { save.eq = [...save.slots.map(o => ({ k: o.i < 3 ? 's' + o.i : `b${o.i - 2}.3`, p: o.p })), null, null, null]; delete save.slots; }   // old saves: one weapon per boss became the set's Blade
 save.bag = Array.from({ length: BAG }, (_, i) => save.bag[i] || null);
 save.eq = Array.from({ length: EQ.length }, (_, i) => save.eq[i] || null);
-save.spT = save.spT || SPECIAL.map(() => 0);   // special boss cooldowns, game seconds left
+save.spT = save.spT || SPECIAL.map(() => 0);
+save.fbT = save.fbT || {};   // field index -> game seconds until its field boss is back   // special boss cooldowns, game seconds left
 const fresh = !save.used.length;
 let wiped = false;
 const store = () => { if (wiped) return; save.away = awayMark(); localStorage.setItem(KEY, JSON.stringify(save)); };
@@ -439,7 +444,7 @@ function learn(s) {   // returns what the ticket did, for the drop banner
 }
 const isOpen = z => !z.req || (z.req.under ? save.lvl < z.req.under : save.lvl >= z.req.lvl && attack() >= (z.req.atk || 0));
 const lockText = z => z.req.under ? `below level ${z.req.under}` : [z.req.lvl && `level ${fmt(z.req.lvl)}`, z.req.atk && `${fmt(z.req.atk)} attack`].filter(Boolean).join(' and ');
-let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, respawnT = 3, intro = 0, hintRing = 0;
+let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, slotT = [], intro = 0, hintRing = 0;
 let where = 'town', zone = null, boss = null, bossT = 0, overT = 0, cutT = 0, mReady = 0;
 
 // --- renderer, scene, camera
@@ -561,11 +566,10 @@ function flashUnit(u, on) { for (const m of u.mats) if (m.emissive) on ? m.emiss
 function removeUnit(u) { if (u.bar) u.bar.remove(); scene.remove(u.root); for (const m of u.mats) m.dispose(); u.mixer.stopAllAction(); }
 
 let hero, mobs = [];
-function spawn(lo = 10, hi = 99) {
-  let x, z, d; do { x = R(2, W - 2); z = R(2, H - 2); d = Math.hypot(x - hero.x, z - hero.z); } while (d < lo || d > hi);
+function spawn(x, z, slot) {
   const step = ZONES.filter(z => z.area === zone.area).indexOf(zone);   // bigger monsters in the later fields of an area
   const m = makeUnit(zone.mob, (zone.mob === 'snake' ? 1.3 : zone.mob === 'slime' ? 0.9 : 1.3) + (zone.mob === 'slime' ? 0.2 : 0.22) * step, zone.tint);
-  Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0 });
+  Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, t: R(0, 6), born: 0, slot });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
 const curB = () => save.boss >= 100 ? SPECIAL[save.boss - 100] : BOSSES[save.boss];
@@ -653,7 +657,7 @@ function reward(m) {   // field kill: guaranteed gold (fields 1-3), a 20% roll, 
   if (m.fb) {   // field boss (map f6Kge0mna): the roll x20 (x10 from field 19) for sure, 15x EXP, 15 permanent-attack rolls
     const g = zone.roll * fbX(), x = zone.xp * 15; let n = 0; for (let i = 0; i < 15; i++) if (Math.random() < 0.025) n++;
     num(m.x, m.h + 1, m.z, 'Field boss +' + fmt(g) + ' gold', 'gold', 1.6); burst('star_06', m.x, 2, m.z, 40, 0xffe08a, 7, 0.9, 1.2); juice(0.1, 0.4, 0);
-    const pa = permAdd(n, true); soul(m, x, g); earn.push({ t: now, g, x, a: pa }); logKill(g, x, pa, true); fbT = FB_RESPAWN; return;
+    const pa = permAdd(n, true); soul(m, x, g); earn.push({ t: now, g, x, a: pa }); logKill(g, x, pa, true); save.fbT[ZONES.indexOf(zone)] = FB_RESPAWN; return;
   }
   let g = zone.sure + (Math.random() < 0.2 ? zone.roll : 0);
   if (Math.random() < zone.bag) { const bag = zone.roll * zone.bagX; g += bag; num(m.x, 2.6, m.z, 'Money Bag +' + fmt(bag), 'gold', 1.2); }
@@ -681,10 +685,9 @@ function openLog() {
 }
 // --- field bosses: one per field, 10x the field's monster HP, back 150 s after it falls (map timer COwEnzWzQC)
 const FB_RESPAWN = 150, fbX = () => ZONES.indexOf(zone) < 18 ? 20 : 10;
-let fbT = 0;
 function spawnFieldBoss() {
-  spawn(0, 99); const m = mobs[mobs.length - 1];   // map: one per field, at the field's centre, 1.45x size, back 150 s after it dies
-  Object.assign(m, { fb: true, hp: zone.hp * 10, max: zone.hp * 10, r: 0.8, h: m.h * 1.45, x: W / 2, z: H / 2 }); m.obj.scale.multiplyScalar(1.45); place(m);
+  spawn(C.x, C.z); const m = mobs[mobs.length - 1];   // map: one per field, at the field's centre, 1.45x size, back 150 s after it dies
+  Object.assign(m, { fb: true, hp: zone.hp * 10, max: zone.hp * 10, r: 0.8, h: m.h * 1.45 }); m.obj.scale.multiplyScalar(1.45);
   say(`A field boss appeared in the middle of ${zone.name}.`, 3000);
   const ring = new THREE.Mesh(groundGeo, glowMat(tex.magic_05, 0xffc040)); ring.position.y = 0.08; ring.scale.set(4.5, 1, 4.5); ring.material.opacity = 0.7;
   ring.onBeforeRender = () => { ring.rotation.y += 0.004; }; m.root.add(ring); m.mats.push(ring.material);
@@ -972,7 +975,7 @@ function openHero(t = 'hero', keep) {
   if (t === 'gear') wireGear();
 }
 function enter(dest) {
-  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0; permRoll.told = false; fbT = 0;
+  for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; earn = []; huntT = 0; permRoll.told = false;
   where = dest === 'town' || dest === 'boss' ? dest : 'zone'; if (where === 'zone') zone = ZONES[dest];
   scene.fog.near = where === 'town' ? 60 : 30; scene.fog.far = where === 'town' ? 110 : 62;
   townGroup.visible = where === 'town'; fieldGroup.visible = where !== 'town';
@@ -980,9 +983,9 @@ function enter(dest) {
   $('aTown').disabled = where === 'town';
   document.getElementById('place').textContent = where === 'zone' ? zone.name : '';
   Object.assign(hero, { target: null, tx: null, spot: null });
-  hero.x = C.x; hero.z = where === 'town' ? C.z + 5 : C.z;
+  hero.x = C.x; hero.z = where === 'town' ? C.z + 5 : where === 'zone' ? C.z + GRID_STEP : C.z;   // in a field, start beside the boss spot
   if (where === 'boss') spawnBoss();
-  if (where === 'zone') { for (let i = 0; i < MAX; i++) spawn(i < 6 ? 5 : 10, i < 6 ? 10 : 99); if (fresh && !kills) say(PHONE ? 'Tap a monster' : 'Click a monster'); }
+  if (where === 'zone') { slotT = []; slots(ZONES.indexOf(zone)).forEach(([x, z], i) => spawn(x, z, i)); if (fresh && !kills) say(PHONE ? 'Tap a monster' : 'Click a monster'); }
   for (const g of decals.splice(0)) { scene.remove(g); g.material.dispose(); }
 }
 function go(dest) {   // short fade between town, zones and the boss arena
@@ -1150,6 +1153,7 @@ function drawMini(dt) {
   const k = cw / W; mctx.setTransform(dpr * k, 0, 0, dpr * ch / H, 0, 0); mctx.clearRect(0, 0, W, H);
   mctx.fillStyle = '#e0605a'; for (const m of mobs) if (!m.dead && !m.fb) mctx.fillRect(m.x - 0.5, m.z - 0.5, 1, 1);
   const fb = mobs.find(m => m.fb && !m.dead); if (fb) { mctx.fillStyle = '#ffc040'; mctx.beginPath(); mctx.arc(fb.x, fb.z, 1.6, 0, 7); mctx.fill(); }
+  else { const t = save.fbT[ZONES.indexOf(zone)] || 0; mctx.strokeStyle = '#ffc040'; mctx.lineWidth = 0.4; mctx.beginPath(); mctx.arc(W / 2, H / 2, 1.6, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - t / FB_RESPAWN)); mctx.stroke(); }   // ring fills as it comes back
   mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(hero.x, hero.z, 1.2, 0, 7); mctx.fill();
 }
 mini.addEventListener('pointerdown', e => { e.stopPropagation(); const r = mini.getBoundingClientRect(); hero.target = null; hero.tx = (e.clientX - r.left) / r.width * W; hero.tz = (e.clientY - r.top) / r.height * H; groundFx('circle_03', hero.tx, hero.tz, 1.4, 0.4, 0x80ff80, 0.35); });
@@ -1185,6 +1189,7 @@ function frame() {
 function update(dt) {
   const h = hero; if (where === 'zone') huntT += dt;
   for (let i = 0; i < save.spT.length; i++) if (save.spT[i] > 0) save.spT[i] = Math.max(0, save.spT[i] - dt);
+  for (const i in save.fbT) if ((save.fbT[i] -= dt) <= 0) delete save.fbT[i];   // map: each field's boss timer keeps running while you're elsewhere
   if (h.target && h.target.dead) h.target = null;
   const fbm = autoHunt && h.tx == null && mobs.find(m => m.fb && !m.dead); if (fbm) h.target = fbm;   // auto hunt goes for the field boss first
   if (autoHunt && where !== 'town' && !h.target && h.tx == null) { let b = null, bd = 1e9; for (const m of mobs) { const d = dist(m, h); if (!m.dead && d < bd) { bd = d; b = m; } } h.target = b; }
@@ -1211,11 +1216,11 @@ function update(dt) {
     if (m.born < 0.25) { m.born += dt; m.root.scale.setScalar(Math.min(1, m.born / 0.25)); }
     anim(m, 'idle'); place(m);   // field monsters stay where they spawn, like the original map
   }
-  mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); return false; } return true; });
+  mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); if (m.slot != null) slotT[m.slot] = now + 0.8; return false; } return true; });   // back 3 s after it died
   if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) { if (curB().cd) save.boss = save.lastBoss || 0; spawnBoss(); } }
   else if (zone) {
-    if ((respawnT -= dt) <= 0) { respawnT = 3; while (mobs.filter(m => !m.dead).length < MAX) spawn(); }
-    if (!mobs.some(m => m.fb && !m.dead) && (fbT -= dt) <= 0) spawnFieldBoss();
+    slots(ZONES.indexOf(zone)).forEach(([x, z], i) => { if (slotT[i] != null && slotT[i] <= now) { slotT[i] = null; spawn(x, z, i); } });
+    if (!(save.fbT[ZONES.indexOf(zone)] > 0) && !mobs.some(m => m.fb && !m.dead)) spawnFieldBoss();
   }
   drawTarget();
   if (h.spot && h.tx == null) { const s = h.spot; h.spot = null; act(s); }
