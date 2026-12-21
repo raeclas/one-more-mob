@@ -1,7 +1,7 @@
 // Checks the game's numbers against values read from the map (reference-map/deob.j). Run: node tools/check-rules.mjs
 import assert from 'node:assert/strict';
 import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS } from '../field3d/data.js';
-import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText } from '../field3d/rules.js';
+import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, catchUp, MOVE } from '../field3d/rules.js';
 
 const eq = (...items) => [...items, ...Array(12 - items.length).fill(null)];
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })) });
@@ -37,4 +37,31 @@ assert.equal(ticketName(SKILLS.find(s => s.id === 'SQ')), SPECIAL[0].name);
 assert.equal(ticketName(SKILLS.find(s => s.id === 'M')), 'a special boss');
 assert.equal(SKILLS.filter(s => s.group === 'rts').map(s => s.id).join(), 'R,T,SQ');
 assert.match(lootText(BOSSES[7]), /Talisman 0\.15%/);
+// attack speed (map: 0.5 s x 100 / (100 + whole-percent level bonus), never under 0.10 s)
+for (const [lvl, iv] of [[1, 0.5], [10, 0.5], [11, 0.5 / 1.01], [101, 0.5 / 1.1], [4001, 0.1], [5000, 0.1]]) {
+  useSave({ lvl, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(+interval().toFixed(9), +iv.toFixed(9), `interval at level ${lvl}`);
+}
+// time away: a fast-forward of what Auto was doing, kill by kill, on the growing save; rewards and drops rolled as in live play
+const seeded = (a = 7) => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const fresh = (o = {}) => Object.assign({ lvl: 1, xp: 0, gold: 0, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })), bag: Array(88).fill(null), streak: [], boss: 0, lastBoss: 0, fbT: {}, spT: [900] }, o);
+let s1 = fresh(); useSave(s1); const r1 = catchUp({ z: 0 }, 3600, seeded());
+let s2 = fresh(); useSave(s2); const r2 = catchUp({ z: 0 }, 3600, seeded());
+assert.deepEqual(r1, r2, 'same rolls, same result');
+assert.ok(r1.kills > 1000 && r1.kills < 3600 / MOVE, 'a fresh hero kills steadily, never faster than the walk');
+assert.ok(s1.lvl > 1 && r1.fb >= 20 && r1.fb <= 24, 'levels up; the field boss comes back every 150 s');
+assert.equal(s1.gold, r1.gold); assert.equal(s1.spT[0], 0);
+assert.ok(r1.gold >= r1.kills * ZONES[0].sure, 'gold is rolled: at least the sure gold per kill');
+let s3 = fresh(); useSave(s3); const half = catchUp({ z: 0 }, 1800, seeded(1)).kills, later = catchUp({ z: 0 }, 1800, seeded(2)).kills;
+assert.ok(later >= half, 'pace keeps up or rises after level-ups');
+let s4 = fresh({ fbT: { 5: 100, 0: 40 } }); useSave(s4); const r4 = catchUp({}, 60);
+assert.equal(r4.kills + r4.boss, 0); assert.deepEqual(s4.fbT, { 5: 40 }, 'with nothing running, only the timers run');
+let s5 = fresh(); useSave(s5); assert.equal(catchUp({ z: 22 }, 12 * 3600).kills, 0, 'a field boss too strong to kill blocks the hunt, as Auto would');
+// arena: the same boss over and over, every drop rolled, items into the bag
+let s6 = fresh({ perm: 1e9 }); useSave(s6); const r6 = catchUp({ b: 0 }, 3600, seeded(3));
+assert.ok(r6.boss > 1000, 'a strong hero beats the first boss about every 2.5 s');
+assert.equal(s6.bag.filter(Boolean).length, r6.drops.filter(([, d]) => /In your bag/.test(d)).length, 'every gear drop went into the bag');
+assert.ok(r6.drops.length > 0 && r6.drops.length < r6.boss, 'drops are rare rolls, not one per kill');
+assert.ok(s6.streak[0] >= 0 && r6.kills === 0, 'no field kills while in the arena');
+let s7 = fresh({ perm: 1e12, spT: [0] }); useSave(s7); const r7 = catchUp({ b: 100 }, 600, seeded(4));
+assert.ok(s7.boss === s7.lastBoss && s7.spT[0] > SPECIAL[0].cd - 600 && s7.spT[0] < SPECIAL[0].cd - 600 + 30 && r7.boss > 1, 'a special falls once, rests, then the ladder boss takes over');
 console.log('rules check: all pass');

@@ -1,5 +1,5 @@
 // One More Mob (field3d): the map's rules as pure functions of the save. No DOM, no Three.js.
-import { SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES } from './data.js';
+import { SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES, FB_RESPAWN, ZONES } from './data.js';
 let save;
 export const useSave = s => { save = s; };
 export const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
@@ -31,6 +31,10 @@ export const STAT = {
 export const need = l => l < 2 ? 200 : 150 * (l + 1);   // the map's hero EXP curve (war3mapMisc: 200 for level 2, then +150 per level); cap 5,000
 export const MAXLV = 5000;
 export const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
+// Map: cooldown = 0.5 s x 100 / (100 + bonus %), never under 0.10 s. The level bonus is whole percents (+1% per 10 levels, up to +400%).
+// Overdrive's "+15% max attack speed" is never applied to the map's Omniblade (only to another hero), so it adds no speed here.
+export const speed = () => 1 + Math.min(400, Math.floor(agi() / 10)) / 100;   // agi / 10 = whole percents, no float drift
+export const interval = () => Math.max(0.1, 0.5 / speed());
 // Equipped stats combined the way the map does (deob.j aE6mjsSSlVg): attack %, and the radiant talisman's all damage, multiply
 // item by item; skill %, all %, basic %, crit damage and extra-hit coefficient add up; talisman skill levels don't add (the last one counts).
 export const MUL = { atkpct: 1, allx: 1, skillx: 1, basicx: 1 }, SET = { rts: 1, fds: 1 };
@@ -67,3 +71,73 @@ export const skillById = id => SKILLS.find(s => s.id === id);
 export const lootText = B => `${B.set} piece ${pctText(B.drop)}${B.ticket ? ` + ${skillById(B.ticket).name} ticket${B.tk ? ' ' + pctText(B.tk) : ''}` : ''}${B.charm ? ` · ${CHARMS[B.charm[0]].name} ${pctText(B.charm[1])}` : ''}`;
 // Where a skill's ticket comes from: the first ladder boss that teaches it, else the special boss, else one not built yet.
 export const ticketName = s => (BOSSES.find(B => B.ticket === s.id) || SPECIAL.find(S => S.ticket === s.id) || { name: 'a special boss' }).name;
+
+// --- kill rewards, rolled like the map; the live game adds the effects, the time-away replay just adds them up
+export const curB = () => save.boss >= 100 ? SPECIAL[save.boss - 100] : BOSSES[save.boss];
+export const addBag = it => { const i = save.bag.indexOf(null); if (i < 0) return false; save.bag[i] = it; return true; };
+export const toBag = it => addBag(it) ? 'In your bag' : 'Your bag is full, it was lost';
+export const ticket = B => learn(skillById(B.ticket));
+export function fieldLoot(z, fb, rand = Math.random) {   // { g gold, x EXP, n permanent-attack rolls won, bag Money Bag gold }
+  if (fb) { let n = 0; for (let i = 0; i < 15; i++) if (rand() < 0.025) n++; return { g: z.fbGold, x: z.xp * 15, n, bag: 0 }; }   // map f6Kge0mna: roll x20 (x10 from field 19), 15x EXP, 15 rolls
+  const g = z.sure + (rand() < 0.2 ? z.roll : 0), bag = rand() < z.bag ? z.roll * z.bagX : 0;   // sure gold (fields 1-3), a 20% roll, a rare Money Bag
+  return { g: g + bag, x: z.xp, n: rand() < 0.025 ? 1 : 0, bag };
+}
+export const permGain = (z, n, fb) => z.perm && n && under(z.cap, fb) ? z.perm * n * permBoost(z.f, fb) : 0;
+export function bossRoll(rand = Math.random) {   // ladder and special bosses: the main drop (1 of its pieces) with its ticket, a talisman roll; specials then rest
+  const B = curB(), id = save.boss, got = [];   // got: [headline, detail] pairs
+  if (rand() < B.drop) {
+    save.streak[id] = 0; const it = { k: B.item(Math.floor(rand() * B.pieces)), p: 0 }, tk = B.tk ? '' : ticket(B);   // ladder tickets come with the drop
+    if (!save.noGear) got.push([info(it).name + '!', toBag(it) + (tk ? ' · ' + tk : '')]);
+    else if (tk) got.push(['Skill ticket!', tk + ' · equipment drops are off']);   // map toggle: skip gear, keep tickets and talismans
+  } else save.streak[id] = (save.streak[id] || 0) + 1;
+  if (B.tk && rand() < B.tk) got.push(['Skill ticket!', ticket(B)]);   // special bosses roll their ticket on its own
+  if (B.charm && rand() < B.charm[1]) { const it = { k: 'c' + B.charm[0], p: 0 }; got.push([info(it).name + '!', toBag(it)]); }
+  if (B.cd) { save.spT[id - 100] = B.cd; if (itemLevel() < bossNeed(save.lastBoss)) save.lastBoss = BOSSES.findLastIndex((_, i) => itemLevel() >= bossNeed(i)); }
+  return got;
+}
+
+// --- time away: fast-forward what Auto was doing (a field hunt or an arena boss) kill by kill, on the save as it grows.
+// Every reward and drop is rolled as in live play; only how long each kill takes is an average (hitsToKill), which keeps it fast.
+// A field kill takes MOVE (walking to the next monster) + the swing lock + every hit after the first one (the first lands on arrival).
+// MOVE was fitted by replaying update()'s movement (speed 6.5, reach, nearest target, field boss first, 3 s respawns) on fields 1,
+// 10 and 11 at 0.5/0.25/0.1 s attacks and 1-10 hits: it lands within 0.1 s a kill of the replay.
+export const MOVE = 0.75;
+export const killTime = hp => { const iv = interval(); return MOVE + Math.min(0.3, iv * 0.6) + (hitsToKill(hp) - 1) * iv; };
+export function hitsToKill(hp, g = gear()) {   // average basic attacks to kill hp; damage past what's left is wasted, so each part counts up to hp
+  const atk = attack(g), iv = interval(), amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp, cap = d => Math.min(d, hp);
+  const up = p => 1 - (1 - p) ** (4 / iv);   // share of hits inside a 4 s buff that each hit renews with chance p (Iron Cutter, Overdrive)
+  const hit = atk * (1 + g.basic) * (1 + g.basicx) * amp, q = atk * save.skills.Q * sk;
+  let ev = g.crit > 0 ? 0.65 * cap(hit + q) + 0.35 * cap(hit * Math.max(1, g.crit) + q) : cap(hit + q);
+  if (g.proc > 0) ev += 0.2 * cap(atk * g.proc * sk);
+  for (const s of SKILLS) {
+    const lv = s.id === 'Q' ? 0 : lvOf(s, g); if (!lv) continue;
+    if (s.id === 'E') { ev += up(s.chance) * cap(s.coef * atk * lv * sk); continue; }   // Overdrive adds its hit to every basic hit while it lasts
+    ev += (s.cd ? 1 / (s.cd / iv + 1 / s.chance) : s.chance) * cap(s.coef * atk * lv * sk);   // a cooldown skill fires once per cooldown plus its wait
+  }
+  if (lvOf(SKILLS[1], g)) ev *= 1 + 0.01 * up(SKILLS[1].chance);
+  return Math.max(1, hp / ev);
+}
+export const BOSS_GAP = 2.5;   // seconds between an arena boss falling and the next one standing (bossT)
+export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z field index | b boss id }; sec: seconds away. Changes the save.
+  const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
+  let t = 0, fbT = z && save.fbT[z.i] || 0;   // when this field's boss is back, in seconds from leaving
+  for (let i = 0; i < save.spT.length; i++) save.spT[i] = Math.max(0, save.spT[i] - sec);   // every timer keeps running while you're away
+  for (const i in save.fbT) if ((save.fbT[i] -= sec) <= 0) delete save.fbT[i];
+  if (a.b != null && (a.b < 100 || !save.spT[a.b - 100])) for (save.boss = a.b; ;) {   // arena: the same boss again and again; a special rests, then the ladder boss
+    const B = curB(), dt = BOSS_GAP + (hitsToKill(B.hp) - 1) * interval();
+    if (t + dt > sec) break;
+    t += dt; out.boss++; out.drops.push(...bossRoll(rand));
+    if (B.cd) { save.spT[save.boss - 100] = Math.max(0, B.cd - (sec - t)); save.boss = save.lastBoss; }
+  }
+  if (z) for (;;) {
+    const fb = fbT <= t, dt = killTime(z.hp * (fb ? 10 : 1));   // Auto takes the field boss first
+    if (t + dt > sec) break;
+    t += dt;
+    const L = fieldLoot(z, fb, rand), p = permGain(z, L.n, fb);
+    if (fb) { out.fb++; fbT = t + FB_RESPAWN; }
+    out.kills++; out.gold += L.g; out.perm += p; save.gold += L.g; save.perm += p;
+    if (save.lvl < MAXLV) { out.xp += L.x; save.xp += L.x; while (save.lvl < MAXLV && save.xp >= need(save.lvl)) { save.xp -= need(save.lvl); save.lvl++; } }
+  }
+  if (z) { if (fbT > sec) save.fbT[z.i] = fbT - sec; else delete save.fbT[z.i]; }
+  return out;
+}
