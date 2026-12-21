@@ -1,7 +1,7 @@
 // Checks the game's numbers against values read from the map (reference-map/deob.j). Run: node tools/check-rules.mjs
 import assert from 'node:assert/strict';
 import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS } from '../field3d/data.js';
-import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, catchUp, MOVE } from '../field3d/rules.js';
+import { useSave, attack, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, MOVE } from '../field3d/rules.js';
 
 const eq = (...items) => [...items, ...Array(12 - items.length).fill(null)];
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })) });
@@ -41,6 +41,16 @@ assert.match(lootText(BOSSES[7]), /Talisman 0\.15%/);
 for (const [lvl, iv] of [[1, 0.5], [10, 0.5], [11, 0.5 / 1.01], [101, 0.5 / 1.1], [4001, 0.1], [5000, 0.1]]) {
   useSave({ lvl, perm: 0, skills: { Q: 1 }, eq: eq() }); assert.equal(+interval().toFixed(9), +iv.toFixed(9), `interval at level ${lvl}`);
 }
+// the attack-speed shop weapon (map I05T): +30..+40% to +10, then the map's steps to +180% at +20, past the +400% level cap;
+// item level 30 only at +20; 0.45% odds from +15 (other shop weapons keep 1.8%)
+const lum = p => { const e = eq(); e[0] = { k: 's3', p }; return e; };
+for (const [p, pc] of [[0, 30], [10, 40], [11, 65], [19, 160], [20, 180]]) assert.equal(info({ k: 's3', p }).st.aspd, pc / 100, `speed weapon +${p}`);
+useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(0) }); assert.equal(+interval().toFixed(9), +(0.5 / 1.3).toFixed(9));
+useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(20) }); assert.equal(+interval().toFixed(9), +(0.5 / 2.8).toFixed(9));
+useSave({ lvl: 5000, perm: 0, skills: { Q: 1 }, eq: lum(0) }); assert.equal(+speed().toFixed(9), 5.3, 'gear speed adds past the +400% cap'); assert.equal(interval(), 0.1);
+useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(19) }); assert.equal(itemLevel(), 0);
+useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: lum(20) }); assert.equal(itemLevel(), 30);
+for (const k of ['s0', 's3']) { const f = info({ k, p: 15 }); assert.equal(ODDS(15, f.tier, f.flat15), k === 's0' ? 0.018 : 0.0045); }
 // time away: a fast-forward of what Auto was doing, kill by kill, on the growing save; rewards and drops rolled as in live play
 const seeded = (a = 7) => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const fresh = (o = {}) => Object.assign({ lvl: 1, xp: 0, gold: 0, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })), bag: Array(88).fill(null), streak: [], boss: 0, lastBoss: 0, fbT: {}, spT: [900] }, o);

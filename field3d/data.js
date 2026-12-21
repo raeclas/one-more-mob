@@ -99,7 +99,9 @@ export const SPECIAL = [{ name: 'Mask Collector', mob: 'orc', tint: 0xb090ff, hp
 // 8.2T gold a try at the tier 13+ odds. The staff is for another class only, as in the map (Overmind only).
 export const XPIECES = [{ name: 'Ring', slot: 'sr', icon: 'Ring', st: 'skillx' }, { name: 'Pendant', slot: 'sn', icon: 'Orb', st: 'basicx' }, { name: 'Staff', slot: 'sw', icon: 'Blade', only: 'the Overmind class' }];
 // Shop swords forge too (map: XgPwedhHkz6, cost Aw8WvmYIYN): attack + tri(+) x step, + tri(+ past 10) x 8 x step; normal odds.
-export const SHOP = [{ name: 'Training Sword', atk: 1, step: 1, cost: 21, price: 1 }, { name: 'Iron Sword', atk: 30, step: 3, cost: 66, price: 500 }, { name: 'Knight Blade', atk: 100, step: 7, cost: 350, price: 5000 }];
+export const SHOP = [{ name: 'Training Sword', atk: 1, step: 1, cost: 21, price: 1 }, { name: 'Iron Sword', atk: 30, step: 3, cost: 66, price: 500 }, { name: 'Knight Blade', atk: 100, step: 7, cost: 350, price: 5000 },
+  // The map's 4th shop weapon (I05T): no attack, only attack speed (% by +, map XIr4bdb0BeRu), one per hero, item level 30 at +20.
+  { name: 'Twilight Edge', aspd: p => p <= 10 ? 30 + p : [65, 75, 85, 95, 105, 115, 130, 145, 160][p - 11] || 180, cost: 3000, price: 10000, one: true }];
 // Each boss drops one piece of its 5-piece set (our names; the map's numbers). Piece order follows the map:
 // skill + all damage, attack %, extra skill hit (20% a hit), critical (35% a hit), basic-attack damage.
 export const SETS = ['Royal Jelly', 'Tidecaller', 'Molehill', 'Tyrant', 'Volt', 'Starbite', 'Eclipse', 'Transcendent Starbite', 'Transcendent Eclipse',

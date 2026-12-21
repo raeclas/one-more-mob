@@ -642,12 +642,13 @@ function openArea(area) {   // the fields behind one gate, each with its own loc
 function show(html, keep) { const y = pbody.scrollTop; pbody.innerHTML = html; panel.hidden = false; pbody.scrollTop = keep ? y : 0; hideTip(); }
 function openShop(keep) {
   const free = save.bag.filter(x => !x).length;
-  const rows = SHOP.map((d, i) => `<div class="row"><span>${d.name} <em>+${d.atk} attack</em></span><button data-buy="${i}" ${!free || save.gold < d.price ? 'disabled' : ''}>${fmt(d.price)} gold</button></div>`).join('');
+  const rows = SHOP.map((d, i) => `<div class="row"><span>${d.name} <em>${d.aspd ? `+${d.aspd(0)}% attack speed${owned(i) ? ' · owned' : ''}` : `+${d.atk} attack`}</em></span><button data-buy="${i}" ${!free || save.gold < d.price || d.one && owned(i) ? 'disabled' : ''}>${fmt(d.price)} gold</button></div>`).join('');
   show(`<h3>Shop</h3>${rows}<p>Gold ${fmt(save.gold)} · bag ${BAG - free} / ${BAG}. Bought items go to your bag; equip them from Hero, Gear.</p>`, keep);
   pbody.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(+b.dataset.buy));
 }
+const owned = i => [...save.eq, ...save.bag].some(it => it && it.k === 's' + i);   // map: only one attack-speed weapon per hero
 function buy(i) {
-  const d = SHOP[i]; if (save.gold < d.price || !addBag({ k: 's' + i, p: 0 })) return;
+  const d = SHOP[i]; if (save.gold < d.price || d.one && owned(i) || !addBag({ k: 's' + i, p: 0 })) return;
   save.gold -= d.price; store(); drawLevel(); openShop(true);
   burst('star_06', hero.x, 1.2, hero.z, 12, 0xffe9a0, 4, 0.5, 0.8);
 }
@@ -718,13 +719,13 @@ let forgeSel = null, forgeMsg = '';
 function openForge(keep) {
   const it = forgeSel && save[forgeSel.w][forgeSel.i], f = it && info(it);
   if (!f || !f.cost) forgeSel = null;
-  const hi = f && f.tier >= 13, o = hi ? ['24%', '9%', '1.2%', '0.3%'] : ['30%', '12%', '1.8%', '0.45%'];
+  const hi = f && f.tier >= 13, o = hi ? ['24%', '9%', '1.2%', '0.3%'] : ['30%', '12%', '1.8%', f && f.flat15 ? '1.8%' : '0.45%'];
   const odds = `<table class="odds"><tr><td>+0 to +2</td><td>100%</td></tr><tr><td>+3 to +6</td><td>${o[0]}</td></tr><tr><td>+7 to +9</td><td>${o[1]}</td></tr><tr><td>+10 to +14</td><td>${o[2]}</td></tr><tr><td>+15 to +19</td><td>${o[3]}</td></tr></table>`;
   let body = `<h3>Forge</h3><p>Shop swords and boss gear can be enhanced up to +20, equipped or in the bag. A failed attempt never lowers the item; it only costs the gold.</p>`;
   if (!forgeSel) body += `<div class="detail"><b>Tap a sword or boss item below</b></div>`;
   else {
     const max = it.p >= 20;
-    body += `<div class="detail"><b>${f.name}</b> <em>${f.kind === 'special' ? 'special' : f.tier ? 'tier ' + f.tier : 'shop'}${max ? '' : ` · next: ${Math.round(ODDS(it.p, f.tier) * 1000) / 10}% · ${fmt(f.cost)} gold each`}</em>${statLines(f.st)}
+    body += `<div class="detail"><b>${f.name}</b> <em>${f.kind === 'special' ? 'special' : f.tier ? 'tier ' + f.tier : 'shop'}${max ? '' : ` · next: ${Math.round(ODDS(it.p, f.tier, f.flat15) * 1000) / 10}% · ${fmt(f.cost)} gold each`}</em>${statLines(f.st)}
       <div class="btns"><span>Gold ${fmt(save.gold)}</span>${[1, 10, 30].map(n => `<button data-try="${n}" ${max || save.gold < f.cost ? 'disabled' : ''}>×${n}</button>`).join('')}</div>${forgeMsg ? `<p>${forgeMsg}</p>` : ''}</div>`;
   }
   show(body + odds + gearHtml('forge'), keep);
@@ -733,7 +734,7 @@ function openForge(keep) {
 }
 function enhance(n) {   // the original's walk-on pads: 1, 10 or 30 attempts in a row at a flat cost
   const it = save[forgeSel.w][forgeSel.i], f = info(it), from = it.p; let tries = 0, wins = 0;
-  while (tries < n && it.p < 20 && save.gold >= f.cost) { save.gold -= f.cost; tries++; if (Math.random() < ODDS(it.p, f.tier)) { it.p++; wins++; } }
+  while (tries < n && it.p < 20 && save.gold >= f.cost) { save.gold -= f.cost; tries++; if (Math.random() < ODDS(it.p, f.tier, f.flat15)) { it.p++; wins++; } }
   forgeMsg = wins ? `${tries} ${tries > 1 ? 'tries' : 'try'}: +${from} → <b>+${it.p}</b>` : `${tries} ${tries > 1 ? 'tries' : 'try'}, no luck. Still +${it.p}.`;
   if (wins) { burst('star_06', hero.x, 1.5, hero.z, 20 + wins * 5, 0xffe9a0, 6, 0.7, 1); if (it.p >= 10) flash(300, 0.4); }
   store(); drawLevel(); openForge(true);
