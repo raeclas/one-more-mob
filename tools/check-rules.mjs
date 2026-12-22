@@ -1,7 +1,7 @@
 // Checks the game's numbers against values read from the map (reference-map/deob.j). Run: node tools/check-rules.mjs
 import assert from 'node:assert/strict';
 import { ZONES, AREAS, BOSSES, SPECIAL, SKILLS, CLASSES, WHEEL } from '../field3d/data.js';
-import { useSave, attack, gear, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, MOVE, hitsToKill, cdOf, setHaste, usable, dotScale, dotEvery } from '../field3d/rules.js';
+import { useSave, attack, gear, grow, info, itemLevel, bossNeed, need, ODDS, ticketName, lootText, interval, speed, catchUp, hitsToKill, inLine, cdOf, setHaste, usable, dotScale, dotEvery } from '../field3d/rules.js';
 
 const eq = (...items) => [...items, ...Array(12 - items.length).fill(null)];
 useSave({ lvl: 1, perm: 0, skills: { Q: 1 }, eq: eq(...Array(6).fill({ k: 's0', p: 0 })) });
@@ -90,7 +90,7 @@ const fresh = (o = {}) => Object.assign({ lvl: 1, xp: 0, gold: 0, perm: 0, skill
 let s1 = fresh(); useSave(s1); const r1 = catchUp({ z: 0 }, 3600, seeded());
 let s2 = fresh(); useSave(s2); const r2 = catchUp({ z: 0 }, 3600, seeded());
 assert.deepEqual(r1, r2, 'same rolls, same result');
-assert.ok(r1.kills > 1000 && r1.kills < 3600 / MOVE, 'a fresh hero kills steadily, never faster than the walk');
+assert.ok(r1.kills > 1000 && r1.kills < 3600 / 0.7, 'a fresh hero kills steadily, never faster than the walk');
 assert.ok(s1.lvl > 1 && r1.fb >= 20 && r1.fb <= 24, 'levels up; the field boss comes back every 150 s');
 assert.equal(s1.gold, r1.gold); assert.equal(s1.spT[0], 0);
 assert.ok(r1.gold >= r1.kills * ZONES[0].sure, 'gold is rolled: at least the sure gold per kill');
@@ -107,4 +107,11 @@ assert.ok(r6.drops.length > 0 && r6.drops.length < r6.boss, 'drops are rare roll
 assert.ok(s6.streak[0] >= 0 && r6.kills === 0, 'no field kills while in the arena');
 let s7 = fresh({ perm: 1e12, spT: [0] }); useSave(s7); const r7 = catchUp({ b: 100 }, 600, seeded(4));
 assert.ok(s7.boss === s7.lastBoss && s7.spT[0] > SPECIAL[0].cd - 600 && s7.spT[0] < SPECIAL[0].cd - 600 + 30 && r7.boss > 1, 'a special falls once, rests, then the ladder boss takes over');
+// areas away: a crowd skill also pays for the monsters around the target, as far as it reaches; one-enemy classes gain nothing from the crowd.
+// Live runs of 240 s on field 10 (tools/live-vs-away.js): Overmind 191, Hell Bringer 187, Indra 143, Majesty 20 a minute
+const rate = (cls, z = 9, o = {}) => { const s = fresh({ cls, lvl: 5000, skills: { ...allSkills }, eq: eq(), ...o }); useSave(s); return catchUp({ z }, 3600, seeded(5)).kills / 60; };
+for (const [cls, lo, hi] of [['over', 170, 240], ['hell', 170, 230], ['indra', 120, 165], ['majesty', 17, 25]]) { const k = rate(cls); assert.ok(k > lo && k < hi, `${cls}: ${k.toFixed(1)} kills a minute away`); }
+assert.ok(rate('hell', 9, { skills: { Q: 1, F: 1 } }) > 5 * rate('hell', 9, { skills: { Q: 1 } }), 'one area skill clears the crowd');
+const box = [6, 4], o0 = { x: 0, z: 0 }, ahead = { x: 1, z: 0 };   // a strip 6 long and 4 wide
+assert.deepEqual([[5, 1], [7, 0], [3, 3], [-1, 0]].map(([x, z]) => inLine({ x, z }, o0, ahead, box)), [true, false, false, false]);
 console.log('rules check: all pass');

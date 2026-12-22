@@ -246,7 +246,7 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';
 import { makeTextures } from './effects.js';
 import { AREAS, BAG, BOSSES, C, CHARM, CHARMS, CLASSES, UNIT, EQ, EQNAME, FB_RESPAWN, FORGE, GRID_STEP, H, MOBNAME, PERM, PIECES, SETS, SHOP, SKILLS, SPECIAL, TIER, VER, W, WHEEL, XPIECES, ZONES, gridOf, permCap, slots } from './data.js';
-import { MAXLV, ODDS, STAT, addBag, agi, attack, cdOf, setHaste, bossNeed, bossRoll, catchUp, curB, dotEvery, dotFast, dotScale, durOf, fieldLoot, fmt, gear, grow, info, intel, interval, isOpen, itemLevel, lockText, lootText, lvOf, need, orbEvery, pct, permGain, speed, ticketName, swapOf, under, usable, useSave } from './rules.js';
+import { MAXLV, ODDS, STAT, addBag, agi, attack, cdOf, setHaste, bossNeed, bossRoll, catchUp, curB, dotEvery, dotFast, dotScale, durOf, fieldLoot, fmt, gear, grow, inLine, info, intel, interval, isOpen, itemLevel, lockText, lootText, lvOf, need, orbEvery, pct, permGain, speed, ticketName, swapOf, under, usable, useSave } from './rules.js';
 
 const PHONE = matchMedia('(pointer: coarse)').matches;
 const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -281,7 +281,7 @@ addEventListener('pagehide', () => store()); document.addEventListener('visibili
 setInterval(store, 30000);   // autosave: a crash or a killed phone tab never fires pagehide
 addEventListener('storage', e => { if (e.key === KEY && !stale) { stale = true; say('This game was opened in another tab. Reload this one to keep playing here.', 2e9); } });
 const known = () => SKILLS.filter(s => save.skills[s.id]);
-let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, stop = 0, shake = 0, slotT = [], zoneSlots = [], intro = 0, hintRing = 0;
+let gameSpeed = 1, autoHunt = false, kills = 0, now = 0, shake = 0, slotT = [], zoneSlots = [], intro = 0, hintRing = 0;
 let where = 'town', zone = null, boss = null, bossT = 0, cutT = 0, visT = 0, visLv = 0;
 
 // --- renderer, scene, camera
@@ -428,7 +428,7 @@ function num(x, y, z, text, cls = '', life = 0.8, color = '', rise = 2.5, fade =
   nums.push({ el, x: x + (rise < 2.5 ? 0 : R(-0.4, 0.4)), y, z, t: 0, life, rise, fade });
 }
 function flash(ms, o = 0.4) { document.getElementById('flash').animate([{ opacity: o }, { opacity: 0 }], { duration: ms }); }
-function juice(st, sh, fl) { stop = Math.max(stop, st); shake = Math.max(shake, sh); if (fl) flash(fl); }
+function juice(sh, fl) { shake = Math.max(shake, sh); if (fl) flash(fl); }
 function levelBeam(x, z) {
   spriteFx('light_02', x, 7, z, 3.2, 16, 0xffd24a, 1.4);
   groundFx('magic_05', x, z, 2, 7, 0xffc040, 1.4, { spin: 2 });
@@ -477,7 +477,7 @@ function permAdd(n, fb) {
 }
 function reward(m) {   // field kill: the rolls live in rules.js fieldLoot; this adds the effects
   const L = fieldLoot(zone, m.fb), pa = permAdd(L.n, m.fb);
-  if (m.fb) { num(m.x, m.h + 1, m.z, 'Field boss +' + fmt(L.g) + ' gold', 'gold', 1.6); burst('star_06', m.x, 2, m.z, 40, 0xffe08a, 7, 0.9, 1.2); juice(0.1, 0.4, 0); save.fbT[zone.i] = FB_RESPAWN; }
+  if (m.fb) { num(m.x, m.h + 1, m.z, 'Field boss +' + fmt(L.g) + ' gold', 'gold', 1.6); burst('star_06', m.x, 2, m.z, 40, 0xffe08a, 7, 0.9, 1.2); juice(0.4, 0); save.fbT[zone.i] = FB_RESPAWN; }
   else if (L.bag) num(m.x, 2.6, m.z, 'Money Bag +' + fmt(L.bag), 'gold', 1.2);
   soul(m, L.x, L.g); logKill(L.g, L.x, pa, m.fb);
 }
@@ -513,7 +513,7 @@ function spawnFieldBoss() {
 function bossDown() {   // ladder and special bosses: the rolls live in rules.js bossRoll; this adds the effects
   const B = curB(), b = boss, id = save.boss; bossT = 2.5;
   const bt = save.btimes[id] = (save.btimes[id] || []).slice(-4); bt.push(now - b.t0);   // last 5 clear times (map -bosstime)
-  juice(0.3, 0.9, 400); levelBeam(b.x, b.z); burst('spark_06', b.x, 3, b.z, 60, 0xffb040, 9, 1.2, 1.2);
+  juice(0.9, 400); levelBeam(b.x, b.z); burst('spark_06', b.x, 3, b.z, 60, 0xffb040, 9, 1.2, 1.2);
   const got = bossRoll();
   if (save.streak[id]) num(b.x, 7.5, b.z, `No drop · streak ${save.streak[id]}`, 'gold', 1.6);
   if (got.length) { banner(got.map(g => g[0]).join(' + '), got.map(g => g[1]).join(' · ')); burst('star_06', b.x, 3, b.z, 50, 0xfff0a0, 7, 1, 1.6); flash(600, 0.6); }
@@ -559,18 +559,18 @@ const PROC = {
   R(x, z) {
     const a = Math.atan2(z - hero.z, x - hero.x), c = Math.cos(a), s = Math.sin(a);
     stripFx('light_02', x - c * 6, z - s * 6, a, 12, 3.5, 0x9fd0ff, 0.45, 0.2, 0.9); stripFx('light_02', x - c * 6, z - s * 6, a, 12, 1.2, 0xffffff, 0.35, 0.2, 1);
-    burst('spark_04', x, 1, z, 14, 0xdff4ff, 8, 0.5, 0.45); juice(0.04, 0.2);
+    burst('spark_04', x, 1, z, 14, 0xdff4ff, 8, 0.5, 0.45); juice(0.2);
   },
-  T(x, z) { for (let i = 0; i < 6; i++) later(i * 0.06, () => { groundFx(i % 2 ? 'slash_02' : 'slash_03', x + R(-0.6, 0.6), z + R(-0.6, 0.6), 2, 4.5, i % 2 ? 0x70e8ff : 0xffffff, 0.25, { rot: R(0, 6), y: R(0.6, 1.6) }); burst('spark_04', x, 1, z, 3, 0xbfefff, 6, 0.5, 0.3); }); juice(0.05, 0.25); },
-  F(x, z) { spriteFx('light_02', x, 5, z, 2.5, 12, 0xc080ff, 0.7); groundFx('p_runes', x, z, 2, 4.5, 0xb070ff, 0.8, { spin: 2 }); burst('p_glow', x, 1, z, 14, 0xd090ff, 6, 0.6, 0.6); juice(0.06, 0.3); },
-  D(x, z) { groundFx('twirl_02', x, z, 1, 7, 0x40e0c0, 0.7, { spin: 8 }); groundFx('circle_05', x, z, 1, 8, 0x80ffe0, 0.5); burst('spark_06', x, 1, z, 30, 0x80ffe0, 9, 0.6, 0.6); juice(0.08, 0.45, 100); },
+  T(x, z) { for (let i = 0; i < 6; i++) later(i * 0.06, () => { groundFx(i % 2 ? 'slash_02' : 'slash_03', x + R(-0.6, 0.6), z + R(-0.6, 0.6), 2, 4.5, i % 2 ? 0x70e8ff : 0xffffff, 0.25, { rot: R(0, 6), y: R(0.6, 1.6) }); burst('spark_04', x, 1, z, 3, 0xbfefff, 6, 0.5, 0.3); }); juice(0.25); },
+  F(x, z) { spriteFx('light_02', x, 5, z, 2.5, 12, 0xc080ff, 0.7); groundFx('p_runes', x, z, 2, 4.5, 0xb070ff, 0.8, { spin: 2 }); burst('p_glow', x, 1, z, 14, 0xd090ff, 6, 0.6, 0.6); juice(0.3); },
+  D(x, z) { groundFx('twirl_02', x, z, 1, 7, 0x40e0c0, 0.7, { spin: 8 }); groundFx('circle_05', x, z, 1, 8, 0x80ffe0, 0.5); burst('spark_06', x, 1, z, 30, 0x80ffe0, 9, 0.6, 0.6); juice(0.45, 100); },
   SQ(x, z) {
     const m = spriteFx('flare_01', x, 18, z, 3, 3, 0xffa040, 0.35);
     addFx(new THREE.Group(), 0.35, (o, p) => { m.position.y = 18 * (1 - p); });
-    later(0.35, () => { groundFx('circle_05', x, z, 1, 10, 0xffa040, 0.6); spriteFx('flare_01', x, 1.5, z, 7, 7, 0xffc060, 0.5, { grow: 1.5 }); burst('spark_06', x, 1, z, 40, 0xffb040, 10, 0.8, 0.8); decal(x, z, 5); juice(0.12, 0.7, 150); });
+    later(0.35, () => { groundFx('circle_05', x, z, 1, 10, 0xffa040, 0.6); spriteFx('flare_01', x, 1.5, z, 7, 7, 0xffc060, 0.5, { grow: 1.5 }); burst('spark_06', x, 1, z, 40, 0xffb040, 10, 0.8, 0.8); decal(x, z, 5); juice(0.7, 150); });
   },
-  SW(x, z) { flash(200, 0.5); for (const a of [0.6, 2.2]) { stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 2.2, 0xffffff, 0.5, 0.15, 1.2); stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 5, 0xffd890, 0.6, 0.15, 1.1); } burst('star_06', x, 1, z, 30, 0xfff0c0, 9, 0.7, 0.8); juice(0.14, 0.8); },
-  M(x, z) { flash(400, 0.7); spriteFx('light_02', x, 10, z, 6, 26, 0xffd24a, 1.6); groundFx('magic_01', x, z, 3, 12, 0xffc040, 1.6, { spin: 2 }); burst('star_06', x, 2, z, 60, 0xffe9a0, 10, 1, 1.4); juice(0.3, 1); },
+  SW(x, z) { flash(200, 0.5); for (const a of [0.6, 2.2]) { stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 2.2, 0xffffff, 0.5, 0.15, 1.2); stripFx('light_02', x - Math.cos(a) * 10, z - Math.sin(a) * 10, a, 20, 5, 0xffd890, 0.6, 0.15, 1.1); } burst('star_06', x, 1, z, 30, 0xfff0c0, 9, 0.7, 0.8); juice(0.8); },
+  M(x, z) { flash(400, 0.7); spriteFx('light_02', x, 10, z, 6, 26, 0xffd24a, 1.6); groundFx('magic_01', x, z, 3, 12, 0xffc040, 1.6, { spin: 2 }); burst('star_06', x, 2, z, 60, 0xffe9a0, 10, 1, 1.4); juice(1); },
 };
 // Timers in game seconds. ready: when a slot's cooldown ends. until: states (Overdrive, forms, summons), keyed by the skill, Dark
 // Knight's pick or a skill's `then`. boosts: slot -> what other skills do to it for a while. hastes: attack speed buffs. counts: procs so
@@ -601,11 +601,10 @@ function skillHit(m, d, c, s, cls = '', label = '', color = '', show = true) {
 }
 // A skill's hit: the target, plus every monster within r of o.at (where it was cast), or in a line ahead. o.rest: what the others take.
 function splash(tg, d, r, c, s, o) {
-  const at = o.at || hero, ax = tg.x - hero.x, az = tg.z - hero.z, al = Math.hypot(ax, az) || 1, rest = o.rest ?? d, hex = new THREE.Color(o.color).getHex();
-  const inLine = m => { const px = m.x - hero.x, pz = m.z - hero.z, along = (px * ax + pz * az) / al; return along >= 0 && along <= o.line[0] && Math.abs(px * az - pz * ax) / al <= o.line[1] / 2; };
+  const at = o.at || hero, rest = o.rest ?? d, hex = new THREE.Color(o.color).getHex();
   if (fxOn && r) groundFx('circle_05', at.x, at.z, 1, r * 2, hex, 0.5);
-  if (fxOn && o.line) stripFx('light_02', hero.x, hero.z, Math.atan2(az, ax), o.line[0], o.line[1], hex, 0.4, 0.2, 1);
-  for (const m of r || o.line ? [...mobs] : [tg]) if (m === tg || (o.line ? inLine(m) : dist(m, at) <= r)) skillHit(m, m === tg ? d : rest, c, s, m === tg ? o.cls || '' : '', m === tg ? o.label || '' : '', o.color, m === tg);
+  if (fxOn && o.line) stripFx('light_02', hero.x, hero.z, Math.atan2(tg.z - hero.z, tg.x - hero.x), o.line[0], o.line[1], hex, 0.4, 0.2, 1);
+  for (const m of r || o.line ? [...mobs] : [tg]) if (m === tg || (o.line ? inLine(m, hero, tg, o.line) : dist(m, at) <= r)) skillHit(m, m === tg ? d : rest, c, s, m === tg ? o.cls || '' : '', m === tg ? o.label || '' : '', o.color, m === tg);
 }
 function pull([n, reach, bosses]) {   // Rising Knuckle: enemies in reach slide to 205 units from the hero; never an arena boss
   const stopAt = 205 * UNIT;
@@ -789,7 +788,7 @@ function strike(tg) {   // one basic attack
   if (hammer && tg.mark > now) soon(0.05, () => hurt(tg, hammer.mark[1] * lvl(hammer.id) * atk * sk, '', 'Repentance', SKC.R));   // and each basic hit on a marked enemy
   if (g.proc > 0 && Math.random() < 0.2) soon(   // extra skill hit: 20% (cap 20%), attack x the coefficients added up x (1 + skill %) x (1 + all %)
     0.08, () => hurt(tg, atk * g.proc * sk, 'big', 'Extra hit', '#52e5ff'));
-  if (VSP) { vespera(tg); stop = Math.max(stop, 0.02); return; }
+  if (VSP) { vespera(tg); return; }
   if (ORBS && lvl('W')) {   // Shaman: an orb every few basic hits; with the beads on, a hit may spend one
     const f = lvl('F'), live = beadsT > now;
     if (++orbHits >= orbEvery(live ? 2 * f : f)) { orbHits = 0; addOrbs(1); }
@@ -809,7 +808,6 @@ function strike(tg) {   // one basic attack
   }
   if (CLS.order) autoCast(tg, c);
   if (ORBS) drawOrbs();
-  stop = Math.max(stop, 0.02);
 }
 function drawOrbs() { const p = skB.W.querySelector('.orbs') || skB.W.appendChild(Object.assign(document.createElement('span'), { className: 'orbs' })); p.textContent = lvl('W') ? orbs : ''; }
 
@@ -1206,7 +1204,7 @@ function frame() {
   fpsT += dt; fpsN++; if (fpsT >= 1 && params.has('debug')) { document.getElementById('fps').textContent = fpsN + ' fps'; fpsT = 0; fpsN = 0; }
   shake = Math.max(0, shake - dt * 2.5);
   drawMini(dt);
-  if (stop > 0) stop -= dt; else for (let i = 0; i < gameSpeed; i++) { if (i) now += dt; update(dt); }
+  for (let i = 0; i < gameSpeed; i++) { if (i) now += dt; update(dt); }
   drawTarget();   // once a frame, not once per game-speed step
   for (let i = fxList.length - 1; i >= 0; i--) {
     const f = fxList[i]; f.t += dt; const p = Math.min(1, f.t / f.dur); f.step(f.obj, p, dt);
