@@ -275,7 +275,7 @@ export const CLASSES = {
     act('Apocalypse', 60, 900, 0, { over: 22, amp: 0.05, note: 'skill damage +5% a level while it lasts' }), act('Punishment', 60, 35000, 1500, { note: 'fires with Apocalypse' }),
     act('Thunder Hammer: Jupiter', 60, 19000, 640, { over: 22, per: 15, at: 1, note: 'every 15th hit in it; fires with Apocalypse' }), act('Spear of Destiny', 60, 2.2e5, 1500, { note: 'fires with Apocalypse' }), act('Final Judgment', 300, 3.2e6, 1500)]) },
   // Vespera: damage over time, from the script's VSP* functions. Her skills use attack only: no skill % or all damage % counts. The numbers
-  // here are the direct hits and each status's base; vespera() in index.html and hitsToKill turn them into ticks (x50, by item level).
+  // here are the direct hits and each status's base; vespera() in index.html and vesperaAvg in rules.js turn them into ticks (x50, by item level).
   vespera: { name: 'Vespera', tint: 0xd090c0, about: 'poison, bleed and corruption eat at everyone she marks', swap: null, skills: sk(SLOTS, [
     ['Twin Daggers', 1, 35, 0, { nth: 4, perm: { aspd: [0, 0.3] }, note: 'attack speed +30% a level' }], ['Venomous Cut', 0.09, 90, 0, { dot: 8 }],
     ['Hemorrhage', 0.07, 180, 0, { dot: 6, stack: 2 }], ['Corruption Mark', 0.04, 850, 0, { dot: 7 }], ['Shadow Step', 0, 450, 0, { step: 1, note: 'each time a status lands she jumps to the nearest unmarked enemy and hits it; not against bosses' }],

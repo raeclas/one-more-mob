@@ -1,7 +1,7 @@
 // One More Mob (field3d): the map's rules as pure functions of the save. No DOM, no Three.js.
 import { C, GRID_STEP, UNIT, CLASSES, SHOP, XPIECES, SPECIAL, CHARMS, TIER, SETS, PIECES, FORGE, SKILLS, BOSSES, FB_RESPAWN, WHEEL, ZONES, useClass } from './data.js';
 let save;
-export const useSave = s => { save = s; useClass(s.cls); };   // the save is one hero; its class picks the skill table
+export const useSave = s => { save = s; held = false; useClass(s.cls); };   // the save is one hero; its class picks the skill table
 export const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= v * 1e3 && v === 1e15 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
 export const tri = n => n * (n + 1) / 2;
 export const grow = ([b, s1, s2], p) => b + tri(Math.min(p, 20)) * s1 + tri(Math.max(0, Math.min(p, 20) - 10)) * s2;   // the map's enhance curve
@@ -34,7 +34,7 @@ export const MAXLV = 5000;
 export const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
 // Map: cooldown = 0.5 s x 100 / (100 + bonus %), never under 0.10 s. The level bonus is whole percents (+1% per 10 levels, up to +400%).
 // Overdrive's "+15% max attack speed" is never applied to the map's Omniblade (only to another hero), so it adds no speed here.
-let haste = 0;   // % attack speed from timed skills (Apostle Transformation, Ancient Trigger, Dark Knight's Overdrive); live play only
+let haste = 0;   // % attack speed from timed skills (Apostle Transformation, Ancient Trigger, Dark Knight's Overdrive)
 export const setHaste = v => { haste = v; };
 export const cdOf = (s, lv) => Array.isArray(s.cd) ? s.cd[0] - s.cd[1] * lv : s.cd;   // some cooldowns shorten with the skill's level
 export const durOf = (v, lv) => Array.isArray(v) ? v[0] + v[1] * lv : v;   // a state's seconds; some grow with the skill's level
@@ -51,9 +51,10 @@ export const interval = () => Math.max(save.cls === 'vespera' ? 0.02 : 0.1, 0.5 
 // Equipped stats combined the way the map does (deob.j aE6mjsSSlVg): attack %, and the radiant talisman's all damage, multiply
 // item by item; skill %, all %, basic %, crit damage and extra-hit coefficient add up; talisman skill levels don't add (the last one counts).
 export const MUL = { atkpct: 1, allx: 1, skillx: 1, basicx: 1 }, SET = { rts: 1, fds: 1 };
-let gearKey = '', gearVal = null;   // cached: equipment and skill levels change far less often than hits
+let gearKey = '', gearVal = null, held = false;   // cached: equipment and skill levels change far less often than hits. held: the away replay knows nothing changed since the last kill
 const permAt = (v, lv, atk) => { const [b, p] = Array.isArray(v[0]) ? v[atk < 1e5 ? 0 : atk < 5e7 ? 1 : 2] : v; return b + p * lv; };
 export function gear() {
+  if (held) return gearVal;
   const key = save.cls + JSON.stringify(save.skills) + (save.perm < 1e5 ? 0 : save.perm < 5e7 ? 1 : 2) + save.eq.map(it => it ? it.k + '+' + it.p : '').join();
   if (key === gearKey) return gearVal;
   const g = { atk: 0, aspd: 0, atkpct: 0, skill: 0, all: 0, allx: 0, basic: 0, crit: 0, proc: 0, rts: 0, fds: 0, skillx: 0, basicx: 0, scrit: 0, scritd: 0 };
@@ -116,70 +117,140 @@ export function bossRoll(rand = Math.random) {   // ladder and special bosses: t
 
 // --- time away: fast-forward what Auto was doing (a field hunt or an arena boss) kill by kill, on the save as it grows.
 // Every reward and drop is rolled as in live play. The fighting is simplified to keep it fast: basic hits and one-enemy procs are an
-// average per hit, area procs go off at their average pace, and casts run on their real cooldowns.
+// average per hit, area procs and rare big hits are rolled, and casts, buffs and power orbs run on their real clocks.
 export const inLine = (m, from, to, [len, wide]) => {   // is m in a strip from `from` towards `to`?
   const ax = to.x - from.x, az = to.z - from.z, al = Math.hypot(ax, az) || 1, px = m.x - from.x, pz = m.z - from.z, along = (px * ax + pz * az) / al;
   return along >= 0 && along <= len && Math.abs(px * az - pz * ax) / al <= wide / 2;
 };
-export function hitsToKill(hp) {   // average basic attacks to kill one enemy; damage past what's left is wasted, so each part counts up to hp
-  const { one, blasts, casts, mark: k } = perHit(hp), sum = l => l.reduce((n, b) => n + b.share * Math.min(b.d + b.n * k.on * k.skill, hp), 0);
-  return Math.max(1, hp / (one + k.on * Math.min(k.hit, hp) + sum(blasts) + casts.reduce((n, c) => n + sum(c.list) * c.share, 0)));
-}
-// What a basic hit brings. one: average damage to the target. blasts: area procs, share = uses per hit. casts: skills on a cooldown of cd
-// seconds (share: uses per hit when hitting without a break), each with a list of what it does (k: which outcome, share: its odds). Both
-// hit with { d damage to the target, rest: to everyone else within r metres of the hero, or of the target with at, or in a line; n hits }.
-// mark: Hammer of Repentance, what a marked enemy takes more from each basic hit and each skill hit; on: share of the time one enemy has it.
-function perHit(hp, g = gear()) {
-  const atk = attack(g), iv = interval(), amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp * (1 + g.scrit * g.scritd), cap = d => Math.min(d, hp);
+// What a basic hit brings right now. on(id): is that slot's state or buff running; orbs: Shaman's. one: average damage to the target, hp at
+// most, as damage past what's left is wasted. blasts: rolled procs, share = uses per hit (nth: every Nth hit exactly). casts: skills on a
+// cooldown of cd seconds, each with a list of what it does (k: which outcome, share: its odds). Both hit with { d damage to the target, rest:
+// to everyone else within r metres of the hero, or of the target with at, or in a line; n hits }. mark: Hammer of Repentance, what a marked
+// enemy takes more from each basic hit and each skill hit. haste: attack speed % from procs, on average. orb: Shaman's orbs per hit.
+function perHit(hp, on, orbs) {
+  const g = gear(), atk = attack(g), iv = interval(), cap = d => Math.min(d, hp), cls = classOf(), lvs = id => { const s = SKILLS.find(s => s.id === id); return usable(s) ? lvOf(s, g) : 0; };
+  let more = 1, vis = 0, beads = false; const boost = {}, blasts = [], casts = [];
+  for (const s of SKILLS) if (usable(s) && on(s.id)) {   // what the running buffs change
+    const lv = lvOf(s, g), B = s.boost;
+    if (s.amp) more += s.amp * lv;   // Apocalypse
+    if (s.vision) { vis = lv; more *= 1 + 0.12 * lv; }   // Miracle Vision
+    if (s.beads) beads = true;
+    if (B) { const o = boost[B.id] ||= { add: 0, chance: 0, chanceAdd: 0, mul: 1 }; o.add += (B.add || 0) * lv; o.chance = Math.max(o.chance, B.chance || 0); o.chanceAdd += B.chanceAdd || 0; if (B.mul) o.mul *= B.mul[0] + B.mul[1] * lv; }
+  }
+  const amp = (1 + g.all) * (1 + g.allx), sk = (1 + g.skill) * (1 + g.skillx) * amp * (1 + g.scrit * g.scritd) * more, bas = (1 + g.basic) * (1 + g.basicx) * amp, hit = atk * bas;
   const up = (p, dur) => 1 - (1 - p) ** (dur / iv);   // share of hits inside a state that each hit starts or renews with chance p
-  const bas = (1 + g.basic) * (1 + g.basicx) * amp, hit = atk * bas, cls = classOf(), lvs = id => { const s = SKILLS.find(s => s.id === id); return usable(s) ? lvOf(s, g) : 0; };
-  if (save.cls === 'vespera') return { one: cap(hit) + vesperaAvg(atk, iv, up, cap, lvs), blasts: [], casts: [], mark: { on: 0, hit: 0, skill: 0 } };
-  const blasts = [], casts = [];
-  let every = 0, events = 0, chainS = null, orbS = null, orbIn = 0, all = 0, mark = { on: 0, hit: 0, skill: 0 };
+  let every = 0, events = 0, extra = 0, mark = { hit: 0, skill: 0 }, haste = 0, orb = 0;   // extra: what Revolver and Ouroboros add to every skill hit
+  if (save.cls === 'vespera') return { one: cap(hit) + vesperaAvg(atk, iv, up, cap, lvs), blasts, casts, mark, haste, orb };
   const phUp = up(SKILLS.reduce((n, s) => n + (s.phantom && usable(s) ? s.chance : 0), 0), 8);   // Rakshasa: share of time the phantom is out
   for (const s of SKILLS) if (s.every && usable(s)) every += s.coef * atk * lvOf(s, g) * sk;   // Omniblade's Q, Astarte's Battle Mastery
   let one = g.crit > 0 ? 0.65 * cap(hit + every) + 0.35 * cap(hit * Math.max(1, g.crit) + every) : cap(hit + every);
   if (g.proc > 0) one += 0.2 * cap(atk * g.proc * sk);
   for (const s of SKILLS) {
-    if (s.every || !usable(s) || s.needs && !save.skills[s.needs]) continue;
-    const lv = lvOf(s, g), own = cls.auto && s.chance < 1 ? cls.auto : 1;   // Rakshasa's marks go off by themselves while you're away
-    if (s.chain) chainS = s;
-    if (s.cost) { orbS = s; continue; }
-    const cd = s.cd && cdOf(s, lv), rate = s.nth ? 1 / s.nth : cd ? 1 / (cd / iv + 1 / s.chance) : own < 1 ? 1 / (0.5 / iv + 1 / s.chance) : s.chance;   // uses per hit; a cooldown (or a waiting mark) adds its wait
-    const raw = c => c * atk * lv * own * (s.basic ? bas : sk), cast = { id: s.id, cd: cd + iv * (1 / s.chance - 1), share: rate, act: s.act, list: [] };
-    const blast = (share, coef, a = {}, n = 1, rest = coef) => ({ share, d: raw(coef), rest: raw(rest), n, at: a.at, line: a.line && a.line.map(x => x * UNIT), r: (a.areaL ? a.areaL[0] + a.areaL[1] * lv : a.area || 0) * UNIT });
-    const does = (...o) => { const b = blast(...o); if (b.r) blasts.push(b); else { one += b.share * cap(b.d); events += b.share * b.n; } };   // one enemy: into the average
-    const vs = s.pick ? s.pick.map(a => [a, 1 / s.pick.length]) : s.roll ? s.roll.map((a, i) => [a, WHEEL[i]]) : [[s, 1]];
-    orbIn += rate * (Array.isArray(s.gain) ? 1 + s.gain[0] : Math.min(50, s.gain || 0));
-    if (s.count) blasts.push({ share: s.chance / s.count, d: 0, rest: 0, n: 0, r: 0, reset: 1 });   // Majesty: every 40th proc ends the cooldowns
-    for (const [k, [a, share]] of vs.entries()) {
-      const r = rate * share, m = a.multi ? a.multi[0] : 1;
-      if (a.then) { const on = up(r, a.then.over); if (a.then.all) all += on * a.then.all * lv; else does(on, a.then.coef, a.then); }
-      if (a.mark) mark = { on: Math.min(1, a.mark[0] / cd), hit: a.mark[1] * lv * atk * sk, skill: a.mark[1] * lv * atk * bas };
-      if (a.summon) {   // they fight on their own clock
-        const { n, every: sec, side } = a.summon; casts.push({ id: 'body', cd: sec / n, share: n * iv / sec, list: [blast(1, a.coef)] });
-        if (side) casts.push({ id: 'side', cd: sec / n / side.chance, share: n * iv / sec * side.chance, list: [blast(1, side.coef, { area: side.area, at: 1 })] }); continue;
-      }
-      if (a.hits) { does(Math.min(1, a.hits * r), a.coef); continue; }
-      if (a.over) { does((cd ? Math.min(1, durOf(a.over, lv) / cd) : up(r, a.over)) / (a.per || 1), a.coef, a); continue; }   // each hit in the state adds it
-      if (a.eye) { const on = up(r, a.eye.dur); does(on * a.eye.chance, a.coef); does(on * (a.eye.end || r), a.eye.burst, a.eye); continue; }   // a rough share
-      if (!a.coef) continue;
-      const ph = i => a.ph ? 1 + (a.ph[i] - 1) * phUp : 1;
-      if (!cd) { does(r, a.coef * ph(0), a, m, a.coef * ph(1)); continue; }
-      const outs = [blast(share, a.coef, a, m)]; if (a.plus) outs.push(blast(share, a.plus.coef, a.plus)); if (a.others) outs.push(blast(share, 0, a.others, 1, a.others.coef));
-      for (const b of outs) cast.list.push({ ...b, k, reset: a.reset, mark: a.mark && a.mark[0] });
+    if (s.every || !usable(s) || s.needs && !on(s.needs)) continue;
+    const lv = lvOf(s, g), own = cls.auto && s.chance < 1 ? cls.auto : 1, b = boost[s.id] || { add: 0, chance: 0, chanceAdd: 0, mul: 1 };   // Rakshasa's marks go off by themselves while you're away
+    const wide = vis && (s.id === 'Q' || s.id === 'SQ'), orb3 = s.cost && beads;   // Miracle Vision: Q and SQ reach 800 and add 1,100x its level. Prayer Beads: Orb of Inner Power deals triple and reaches 1200
+    const raw = c => (c * lv + b.add + (wide ? 1100 * vis : 0)) * atk * own * (s.basic ? bas : sk) * b.mul * (orb3 ? 3 : 1); let i = 0;
+    const blast = (share, coef, a = {}, n = 1, rest = coef) => ({ key: s.id + i++, share, d: raw(coef), rest: raw(rest), n, at: a.at, line: a.line && a.line.map(x => x * UNIT), r: (wide ? 800 : orb3 ? 1200 : a.areaL ? a.areaL[0] + a.areaL[1] * lv : a.area || 0) * UNIT });
+    const does = (share, coef, a, n, rest) => {   // a crowd, or a rare hit that takes a real bite out of the target: rolled; the rest: into the average
+      const o = blast(share, coef, a, n, rest);
+      if (o.r || s.haste || share < 0.3 && o.d > hp / 20) blasts.push({ ...o, nth: s.nth || a.per, haste: s.haste }); else { one += share * cap(o.d); if (!s.chain) events += share * o.n; }
+    };
+    if (s.chain) extra += s.chain * raw(s.coef);
+    const vs = s.pick ? s.pick.map(a => [a, 1 / s.pick.length]) : s.roll ? s.roll.map((a, i) => [a, WHEEL[i]]) : [[s, 1]], list = [], state = s.act && (s.over || s.hits);
+    if (state && on(s.id)) {
+      if (s.summon) {   // they fight on their own clock
+        const { n, every: sec, side } = s.summon; casts.push({ id: 'body', cd: sec / n, list: [blast(1, s.coef)] });
+        if (side) casts.push({ id: 'side', cd: sec / n / side.chance, list: [blast(1, side.coef, { area: side.area, at: 1 })] });
+      } else if (s.coef) does(1 / (s.per || 1), s.coef, s);   // each hit in the state adds it
     }
-    if (!cast.list.length) continue;
-    cast.rides = s.act && !cls.order.split(' ').includes(s.id);   // Battle Crusader's three that come with Apocalypse: one cast that does it all
-    const lead = cast.rides && casts.find(c => c.rides); if (lead) lead.list.push(...cast.list); else casts.push(cast);
+    const rate = s.nth ? 1 / s.nth : own < 1 ? 1 / (0.5 / iv + 1 / s.chance) : (b.chance || s.chance) + b.chanceAdd;   // procs: uses per hit; a waiting mark adds its wait
+    for (const [k, [a, share]] of vs.entries()) {
+      const r = rate * share, m = a.multi ? a.multi[0] : 1, ph = i => a.ph ? 1 + (a.ph[i] - 1) * phUp : 1;
+      if (a.then && on(s.id + 'then')) if (a.then.all) extra += a.then.all * lv * atk * bas; else does(1, a.then.coef, a.then);
+      if (a.mark) mark = { hit: a.mark[1] * lv * atk * sk, skill: a.mark[1] * lv * atk * bas * more };
+      if (s.cd) {
+        if (state || !a.coef) continue;
+        const outs = [blast(share, a.coef + (a.spend || 0) * orbs, a, m)]; if (a.plus) outs.push(blast(share, a.plus.coef, a.plus)); if (a.others) outs.push(blast(share, 0, a.others, 1, a.others.coef));
+        for (const o of outs) list.push({ ...o, k, reset: a.reset, mark: a.mark && a.mark[0], then: a.then && a.then.over });
+      } else if (a.over) { does(up(r, a.over), a.coef, a); if (a.haste) haste += up(r, a.haste[2]) * a.haste[0]; }
+      else if (a.eye) { const live = up(r, a.eye.dur); does(live * a.eye.chance, a.coef, {}); does(live * (a.eye.end || r), a.eye.burst, a.eye); }   // a rough share
+      else if (a.coef) does(r, a.coef * ph(0), a, m, a.coef * ph(1));
+    }
+    if (s.count) blasts.push({ key: 'count', share: s.chance / s.count, d: 0, rest: 0, n: 0, r: 0, reset: 1 });   // Majesty: every 40th proc ends the cooldowns
+    if (s.cd) casts.push({ id: s.id, s, lv, cd: cdOf(s, lv) + iv * (1 / s.chance - 1), list, act: s.act && cls.order.split(' ').indexOf(s.id) + 1,   // act: its place in the auto-cast order, one a hit
+      rides: s.act && !cls.order.split(' ').includes(s.id), dur: s.hits ? s.hits * iv : durOf(s.over, lv) || (s.boost ? s.boost.dur : s.vision || s.beads || 0) });   // rides: Battle Crusader's three that come with Apocalypse
   }
-  // ponytail: boosts, haste, Miracle Vision, Apocalypse, Prayer Beads and orb bursts aren't averaged, so away gains run low for classes that lean on them
-  if (orbS) blasts.push({ share: Math.min(1, (orbIn + 1 / orbEvery(lvs('F'))) / orbS.cost), d: orbS.coef * atk * lvOf(orbS, g) * sk, rest: orbS.coef * atk * lvOf(orbS, g) * sk, n: 1, r: orbS.area * UNIT });   // Orb of Inner Power, as often as orbs come in
-  const hits = [...blasts, ...casts.flatMap(c => c.list)], extra = ((chainS ? chainS.chain * chainS.coef * lvOf(chainS, g) : 0) + all) * atk * bas;   // what Revolver and Ouroboros add to every skill hit
-  one += (events - (chainS ? chainS.chance : 0)) * cap(extra); for (const b of hits) { if (b.d) b.d += b.n * extra; b.rest += b.n * extra; }
-  const W = SKILLS.find(s => s.cut); if (W && usable(W)) { const x = 1 + 0.01 * up(W.chance, 4); one *= x; for (const b of hits) { b.d *= x; b.rest *= x; } }
+  if (lvs('W') && SKILLS.some(s => s.cost)) {   // Shaman: an orb every few hits; with the beads on, a hit may spend one
+    const f = lvs('F'), d = 5000 * atk * f * sk; orb = 1 / orbEvery(beads ? 2 * f : f);
+    if (beads && orbs >= 1) blasts.push({ key: 'bead', share: 0.25, d, rest: d, n: 1, r: 0, orbs: -1 });
+  }
+  one += events * cap(extra); for (const o of [...blasts, ...casts.flatMap(c => c.list)]) { if (o.d) o.d += o.n * extra; o.rest += o.n * extra; }
   mark.hit += events * mark.skill;
-  return { one, blasts, casts, mark };
+  const W = SKILLS.find(s => s.cut); if (W && usable(W)) { const x = 1 + 0.01 * up(W.chance, 4); one *= x; for (const o of blasts) { o.d *= x; o.rest *= x; } }
+  return { one, blasts, casts, mark, haste, orb };
+}
+// Auto fights the foes for sec seconds: a field boss first, then the nearest. A foe is { x, z, hp, back: when it stands again, mark: until
+// when Hammer of Repentance marks it, r: how close the hero stands, fb: field boss, big: counts as a boss for orbs }. pay(foe, at) pays for a
+// kill and sets the foe's hp and back.
+export function brawl(foes, h, sec, pay, rand = Math.random) {
+  const fell = (m, at) => { held = false; pay(m, at); };
+  const left = {}, ready = {}, until = {}, hastes = {}, far = (m, o = h) => Math.hypot(m.x - o.x, m.z - o.z);   // left: hits until each area proc; ready: when each cast is; until: when each state ends
+  const past = rand() * 3600, on = id => until[id] > hitT, lv = id => { const s = skillById(id); return usable(s) ? lvOf(s, gear()) : 0; };   // past: how long the hero had been fighting, so casts and buffs are already mid-cycle
+  const wait = b => b.nth || (b.share >= 1 ? 1 : Math.ceil(Math.log(1 - rand()) / Math.log(1 - b.share)) || 1);   // hits until a roll comes up
+  let t = 0, tg = null, hitT = 0, fresh = 1, free = 0, orbs = 25, procHaste = 0;   // hitT: the next basic hit; fresh: the first hit on this target is still to come; free: hits until another cast may go (one a hit)
+  const buff = (c, at) => {   // what a cast starts
+    const H = c.s?.haste; if (c.dur) until[c.id] = at + c.dur;
+    if (H) { const k = H[3] ? 'blade' : c.id, o = hastes[k]; hastes[k] = { t: H[3] && o?.t > at ? o.t + H[3] : at + H[2], pct: H[0] + H[1] * (c.lv || 0) }; }   // Neo: Blade's buffs are one, which later casts stretch
+  };
+  for (;;) {
+    const fb = foes.find(m => m.fb && m.back <= t);
+    if (!tg || fb && tg !== fb) {
+      tg = fb || null; if (!tg) for (const m of foes) if (m.back <= t && (!tg || far(m) < far(tg))) tg = m;
+      if (!tg) { t = Math.min(...foes.map(m => m.back)); if (t > sec) break; continue; }
+      const d = far(tg); fresh = 1;
+      if (d > tg.r) { t += (d - tg.r) / WALK; h.x = tg.x + (h.x - tg.x) / d * tg.r; h.z = tg.z + (h.z - tg.z) / d * tg.r; }
+      hitT = Math.max(hitT, t);
+    }
+    if (hitT > sec) break;
+    gear(); held = true; haste = procHaste; for (const k in hastes) if (hastes[k].t > hitT) haste += hastes[k].pct;
+    let P = perHit(tg.hp, on, orbs);
+    for (const c of P.casts) if (ready[c.id] == null) { ready[c.id] = c.s ? c.cd - past % c.cd : hitT + c.cd; if (c.s) buff(c, ready[c.id] - c.cd); }
+    if (!t) P = perHit(tg.hp, on, orbs);
+    const iv = interval(), one = P.one + (tg.mark > hitT ? P.mark.hit : 0), full = 50 + 5 * lv('F'); procHaste = P.haste;
+    let n = Math.max(fresh, tg.hp / one), what = tg;   // what comes first, and after how many hits
+    for (const b of P.blasts) { const o = left[b.key]?.share === b.share ? left[b.key] : left[b.key] = { share: b.share, n: wait(b) }, k = Math.max(fresh, o.n); if (k < n) { n = k; what = b; } }
+    const place = c => c.s?.spend && orbs < 0.8 * full ? 98 : c.act || 0;   // Explosive Rosary goes first only on a full enough gauge
+    for (const c of P.casts.sort((a, b) => place(a) - place(b))) {
+      if (c.rides || c.dur > 1e6 && on(c.id)) continue;
+      let k = Math.max(fresh, c.act ? free : 0, (ready[c.id] - hitT) / iv + 1);
+      if (c.s?.cost) {   // orbs are saved for Explosive Rosary, more the closer it is, as in autoCast
+        const w = lv('SQ') ? ready.SQ - hitT : 1e9, need = c.s.cost + (lv('SQ') ? full * (0.25 + 0.55 * (1 - Math.min(1, w / 15))) : 0);
+        if (w <= 3) continue; k = Math.max(k, Math.ceil((need - orbs) / P.orb)); if (orbs < need && (w - (k - 1) * iv) < 15) continue;
+      }
+      if (k < n) { n = k; what = c; }
+    }
+    const ends = [...Object.values(until), ...Object.values(hastes).map(o => o.t), tg.mark].filter(x => x > hitT);
+    const most = (Math.min(hitT + STEP, sec, ...ends) - hitT) / iv + 1; if (most < n) { n = most; what = null; }
+    const at = hitT + (n - 1) * iv; let list = [];
+    tg.hp = what === tg ? 0 : tg.hp - n * one; fresh = 0; free = Math.max(0, free - n); orbs = Math.min(full, orbs + n * P.orb); for (const b of P.blasts) left[b.key].n -= n;
+    if (what?.list) { for (const c of P.casts) if (c === what || c.rides && what.id === 'F') {   // a cast: roll its outcome
+      let x = rand(); ready[c.id] = c.s ? at + c.cd : Math.max(ready[c.id] + c.cd, at); if (c.act) free = 1;
+      const o = c.list.find((b, i, l) => b.k !== l[i - 1]?.k && (x -= b.share) < 0), G = c.s?.gain; if (o) list.push(...c.list.filter(b => b.k === o.k));
+      if (o?.then) until[c.id + 'then'] = at + o.then;
+      buff(c, at);
+      if (c.s?.spend) orbs = 0; else if (c.s?.cost) orbs -= c.s.cost;
+      else if (G) orbs = Math.min(full, orbs + (Array.isArray(G) ? 1 + foes.reduce((n, m) => n + (m.back <= at && far(m) <= c.s.area * UNIT ? G[m.fb || m.big ? 1 : 0] : 0), 0) : G));
+    } } else if (what && what !== tg) { left[what.key].n = wait(what); list = [what]; if (what.haste) buff({ s: what }, at); orbs += what.orbs || 0; }
+    if (list[0]?.reset) for (const c of P.casts) if (c.act && c !== what && c.id !== 'M') ready[c.id] = at;
+    for (const b of list) for (const m of foes) {
+      if (m !== tg && (m.back > at || (b.line ? !inLine(m, h, tg, b.line) : far(m, b.at ? tg : h) > b.r))) continue;
+      if (b.mark) m.mark = at + b.mark;
+      m.hp -= (m === tg ? b.d : b.rest) + (m.mark > at ? b.n * P.mark.skill : 0); if (m !== tg && m.hp <= 0) fell(m, at);
+    }
+    t = at; hitT = at + iv;
+    if (tg.hp <= 0) { fell(tg, at); tg = null; t = at + Math.min(0.3, iv * 0.6); }   // the swing holds the hero in place
+  }
+  haste = 0; held = false;
 }
 function vesperaAvg(atk, iv, up, cap, lv) {   // her skills use attack only
   const [Q, W, E, R, F, D, SQ, SW, M] = ['Q', 'W', 'E', 'R', 'F', 'D', 'SQ', 'SW', 'M'].map(lv), d = c => cap(c * atk), asp = speed() * 100 - 100, sc = dotScale();
@@ -191,57 +262,27 @@ function vesperaAvg(atk, iv, up, cap, lv) {   // her skills use attack only
 const WALK = 6.5, RESPAWN = 3, STEP = 60;   // metres a second; seconds until a monster is back; a long fight is refigured this often, with what the hero gained since
 export const BOSS_GAP = 2.5;   // seconds between an arena boss falling and the next one standing (bossT)
 export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z field index | b boss id }; sec: seconds away. Changes the save.
-  haste = 0; const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
-  let t = 0; const fbT = z && save.fbT[z.i] || 0;   // when this field's boss is back, in seconds from leaving
+  const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
+  const fbT = z && save.fbT[z.i] || 0;   // when this field's boss is back, in seconds from leaving
   for (let i = 0; i < save.spT.length; i++) save.spT[i] = Math.max(0, save.spT[i] - sec);   // every timer keeps running while you're away
   for (const i in save.fbT) if ((save.fbT[i] -= sec) <= 0) delete save.fbT[i];
-  if (a.b != null && (a.b < 100 || !save.spT[a.b - 100])) for (save.boss = a.b; ;) {   // arena: the same boss again and again; a special rests, then the ladder boss
-    const B = curB(), dt = BOSS_GAP + (hitsToKill(B.hp) - 1) * interval();
-    if (t + dt > sec) break;
-    t += dt; out.boss++; out.drops.push(...bossRoll(rand));
-    if (B.cd) { save.spT[save.boss - 100] = Math.max(0, B.cd - (sec - t)); save.boss = save.lastBoss; }
+  if (a.b != null && (a.b < 100 || !save.spT[a.b - 100])) {   // arena: the same boss again and again; a special rests, then the ladder boss
+    save.boss = a.b;
+    brawl([{ x: 0, z: 0, r: 0, hp: curB().hp, back: BOSS_GAP, mark: 0, big: true }], { x: 0, z: 0 }, sec, (m, at) => {
+      const B = curB(); out.boss++; out.drops.push(...bossRoll(rand));
+      if (B.cd) { save.spT[save.boss - 100] = Math.max(0, B.cd - (sec - at)); save.boss = save.lastBoss; }
+      m.hp = curB().hp; m.back = at + BOSS_GAP; m.mark = 0;
+    }, rand);
   }
   if (z) {
-    const h = { x: C.x, z: C.z + GRID_STEP }, far = (m, o = h) => Math.hypot(m.x - o.x, m.z - o.z);   // the hero starts where enter() puts them
-    const foes = z.slots.map(([x, y]) => ({ x, z: y, hp: z.hp, back: 0, mark: 0 })), fb = { x: C.x, z: C.z, hp: z.hp * 10, back: fbT, mark: 0, fb: true }; foes.push(fb);   // back: when it stands again; mark: until when it is marked
-    const left = [], ready = {}, order = (classOf().order || '').split(' ');   // left: hits until each area proc comes up; ready: when each cast is
-    let tg = null, hitT = 0, fresh = 1, free = 0;   // hitT: the next basic hit; fresh: the first hit on this target is still to come; free: hits until another cast may go (one a hit)
-    const wait = p => p >= 1 ? 1 : Math.ceil(Math.log(1 - rand()) / Math.log(1 - p)) || 1;   // hits until a roll with chance p comes up
-    const fell = (m, at) => {
+    const foes = z.slots.map(([x, y]) => ({ x, z: y, r: 1.65, hp: z.hp, back: 0, mark: 0 })), fb = { x: C.x, z: C.z, r: 1.9, hp: z.hp * 10, back: fbT, mark: 0, fb: true };
+    brawl([...foes, fb], { x: C.x, z: C.z + GRID_STEP }, sec, (m, at) => {   // the hero starts where enter() puts them
       const L = fieldLoot(z, m.fb, rand), p = permGain(z, L.n, m.fb);
       if (m.fb) out.fb++;
       m.hp = z.hp * (m.fb ? 10 : 1); m.back = at + (m.fb ? FB_RESPAWN : RESPAWN); m.mark = 0;
       out.kills++; out.gold += L.g; out.perm += p; save.gold += L.g; save.perm += p;
       if (save.lvl < MAXLV) { out.xp += L.x; save.xp += L.x; while (save.lvl < MAXLV && save.xp >= need(save.lvl)) { save.xp -= need(save.lvl); save.lvl++; } }
-    };
-    for (;;) {
-      if (!tg || tg !== fb && fb.back <= t) {   // Auto takes the field boss first, then the nearest
-        tg = fb.back <= t ? fb : null; if (!tg) for (const m of foes) if (m.back <= t && (!tg || far(m) < far(tg))) tg = m;
-        if (!tg) { t = Math.min(...foes.map(m => m.back)); if (t > sec) break; continue; }
-        const d = far(tg), stand = tg.fb ? 1.9 : 1.65; fresh = 1;
-        if (d > stand) { t += (d - stand) / WALK; h.x = tg.x + (h.x - tg.x) / d * stand; h.z = tg.z + (h.z - tg.z) / d * stand; }
-        hitT = Math.max(hitT, t);
-      }
-      if (hitT > sec) break;
-      const iv = interval(), P = perHit(tg.hp), one = P.one + (tg.mark > hitT ? P.mark.hit : 0); let n = Math.max(fresh, tg.hp / one), what = tg;   // what comes first, and after how many hits
-      P.blasts.forEach((b, i) => { left[i] ??= wait(b.share); const k = Math.max(fresh, left[i]); if (k < n) { n = k; what = b; } });
-      for (const c of P.casts.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))) { ready[c.id] ??= rand() * c.cd; const k = Math.max(fresh, c.act ? free : 0, (ready[c.id] - hitT) / iv + 1); if (k < n) { n = k; what = c; } }
-      const most = Math.min(STEP / iv, (sec - hitT) / iv + 1); if (most < n) { n = most; what = null; }
-      const at = hitT + (n - 1) * iv; let list = [];
-      tg.hp = what === tg ? 0 : tg.hp - n * one; fresh = 0; free = Math.max(0, free - n); for (const i in left) left[i] -= n;
-      if (what?.list) {   // a cast: roll its outcome
-        let x = rand(); ready[what.id] = (what.act ? at : ready[what.id]) + what.cd; if (what.act) free = 1;
-        const o = what.list.find((b, i, l) => b.k !== l[i - 1]?.k && (x -= b.share) < 0); if (o) list = what.list.filter(b => b.k === o.k);
-      } else if (what && what !== tg) { left[P.blasts.indexOf(what)] = wait(what.share); list = [what]; }
-      if (list[0]?.reset) for (const c of P.casts) if (c.act && c !== what && c.id !== 'M') ready[c.id] = at;
-      for (const b of list) for (const m of foes) {
-        if (m !== tg && (m.back > at || (b.line ? !inLine(m, h, tg, b.line) : far(m, b.at ? tg : h) > b.r))) continue;
-        if (b.mark) m.mark = at + b.mark;
-        m.hp -= (m === tg ? b.d : b.rest) + (m.mark > at ? b.n * P.mark.skill : 0); if (m !== tg && m.hp <= 0) fell(m, at);
-      }
-      t = at; hitT = at + iv;
-      if (tg.hp <= 0) { fell(tg, at); tg = null; t = at + Math.min(0.3, iv * 0.6); }   // the swing holds the hero in place
-    }
+    }, rand);
     if (fb.back > sec) save.fbT[z.i] = fb.back - sec; else delete save.fbT[z.i];
   }
   return out;
