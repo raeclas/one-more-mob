@@ -4,3 +4,14 @@ HEROES-REFERENCE.md
 kenney/
 isometric/
 *.7z
+reference-map/
+REFERENCE-MAP.md
+REFERENCE-MAP-S3.md
+REFERENCE-MAP-S3-TABLES.md
+*.blend1
+__pycache__/
+assets/0x72/
+assets/elthen/
+assets/pimen/
+assets/shikashi/
+tools/comfy/hero6/src/game/

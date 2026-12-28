@@ -130,10 +130,11 @@ def action(r, name, keys):
                 pb.keyframe_insert(ch, frame=f)
 
 
-def export(r, name):
+def export(r, name, **more):   # more: extra glTF export options
     r.animation_data.action = bpy.data.actions['idle']
     os.makedirs(ASSETS, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ASSETS, name + '.glb'), export_format='GLB',
-                              export_animations=True, export_animation_mode='ACTIONS')
+                              export_animations=True, export_animation_mode='ACTIONS',
+                              export_image_format='JPEG', export_image_quality=92, **more)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), name.replace('-', '_') + '.blend'))
     print('MODEL_OK', name)
