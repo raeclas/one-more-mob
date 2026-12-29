@@ -4,6 +4,7 @@ import { BOSSES, CHARMS, EQ, EQNAME, MOBNAME, SHOP, SPECIAL, SP, TRY, AREAS, ZON
 import { crown } from './slimes.js';
 export let on = false;
 // key: the stat it gives; [a, z]: its size in percent at the first tier and at the last; share: its part of a tier's Attack; extra: from special bosses.
+// Saved items and save.eq hold a slot's place in this list: add new slots at the end and never reorder, or players' gear turns into other pieces.
 export const SLOTS = [
   { id: 'weapon', name: 'Weapon', key: 'atkpct', size: [10, 200], share: 0.2, icon: 'blade' }, { id: 'sub', name: 'Sub weapon', key: 'sub', size: [10, 200], share: 0.1, icon: 'subweapon' },
   { id: 'head', name: 'Head', key: 'again', size: [5, 100], icon: 'crown' }, { id: 'shoulder', name: 'Shoulder', key: 'critc', size: [10, 200], icon: 'shoulder' },
@@ -13,10 +14,11 @@ export const SLOTS = [
   { id: 'bracelet', name: 'Bracelet', key: 'cls', size: [5, 50], extra: 1, icon: 'bracelet' }, { id: 'earrings', name: 'Earrings', key: 'luck', size: [5, 50], extra: 1, icon: 'earrings' },
   { id: 'aura', name: 'Aura', key: 'aura', icon: 'aura' }];
 const at = id => SLOTS.findIndex(s => s.id === id), SHARE = 0.7 / 6, ACC = 0.02;   // the six other normal pieces share the rest; an accessory gives a little Attack on top
-const NORMAL = SLOTS.map((S, i) => S.icon !== 'aura' && !S.extra ? i : -1).filter(i => i >= 0);   // the 8 pieces every ordinary boss can drop, of its own tier
+export const NORMAL = SLOTS.map((S, i) => S.icon !== 'aura' && !S.extra ? i : -1).filter(i => i >= 0);   // the 8 pieces every ordinary boss can drop, of its own tier
 const EXTRA = ['necklace', 'ring', 'bracelet', 'earrings'].map(at);   // special bosses take turns
-export const BASE = 5, GATE = 12, PACE = 2, TRADE = 3, REST = 300, RARE = 0.017, AURA = [0.05, 0.06, 0.07, 0.08, 0.09];   // AURA: the Extreme court, jester to king; later Extreme bosses are to reach 20%
-// Attack of the 8 normal pieces together, at bosses 0 (nothing yet), 5, 10 ... 195. Made by tools/gear13-tune.mjs: the hero then hits as hard as today's hero does.
+const PACE = 2, RARE = 0.017, AURA = [0.05, 0.06, 0.07, 0.08, 0.09];   // AURA: the Extreme court, jester to king; later Extreme bosses are to reach 20%
+export const BASE = 5, GATE = 12, TRADE = 3, REST = 300;
+// Attack of the 8 normal pieces together, at bosses 0 (nothing yet), 5, 10 ... 195. Made by tools/gear13-tune.mjs: the hero then hits as hard as the old game's.
 export const ATK = /*ATK*/[20000, 115500, 373500, 951000, 2153000, 4608000, 9762000, 18820000, 37820000, 76620000, 140300000, 290400000, 589500000, 1097000000, 2230000000, 4522000000, 8371000000, 12380000000, 25830000000, 49420000000, 98160000000, 180000000000, 351600000000, 718000000000, 1358000000000, 2664000000000, 5206000000000, 10150000000000, 19600000000000, 38440000000000, 77030000000000, 157100000000000, 310900000000000, 603300000000000, 1251000000000000, 2460000000000000, 4973000000000000, 10140000000000000, 21170000000000000, 44060000000000000]/*ATK*/;
 const total = t => { t -= 0.2; const i = Math.max(0, Math.min(ATK.length - 2, Math.floor(t))); return ATK[i] * (ATK[i + 1] / ATK[i]) ** (t - i); };   // 0.2: measured with pieces two tiers old
 // Items: 'n<tier>.<slot>' a piece of that boss, 1 to 195 (an accessory: 'n<which special boss>.<slot>'), 'a<1-5>' an Aura; p is its +. Five tiers are worth +16.
@@ -66,18 +68,19 @@ export function trade(save, B, k = missing(save, B)[0]) {   // returns [name, wh
   if (!canTrade(save, B) || !missing(save, B).includes(k)) return null; const w = take(save, k); if (!w) return null;
   save.dup[B.id] -= TRADE; return [info({ k, p: 0 }).name, w];
 }
-export function roll(save, B, g, rand, learn, charm) {   // one boss kill: [headline, detail] pairs, like bossRoll. learn() pays a ticket, charm(k) a talisman
+export function roll(save, B, g, rand, learn, charm) {   // one boss kill: a list of drops, like bossRoll(). learn() pays a ticket, charm(k) a talisman
   const got = [], x = 1 + g.luck, id = B.id; if (id < SP) save.beat = Math.max(save.beat || 0, id + 1); else { const i = id - SP; if (B.cd) { save.spT[i] = B.cd; save.farm[i] ??= 1; } }   // a special boss you have beaten once is visited again when it has rested
   if (rand() < B.drop * x || B.limit && (save.streak[id] || 0) + 1 >= B.limit) {
     save.streak[id] = 0; const keys = keysOf(B), k = keys[Math.floor(rand() * keys.length)], name = info({ k, p: 0 }).name, dupe = has(save, k) || k[0] === 'a' && +(save.eq[slotFor(k)]?.k.slice(1) || 0) >= +k.slice(1), w = dupe ? null : take(save, k);
-    if (w) got.push([name + '!', w]);
-    else if (keys.length > 1) { save.dup[id] = (save.dup[id] || 0) + 1; got.push([dupe ? `Another ${name}` : name, !dupe ? 'Your bag is full, kept as a duplicate' : missing(save, B).length ? `${B.name}: ${Math.min(TRADE, save.dup[id])} of ${TRADE} for a missing piece` : 'You have them all']); }
-    else got.push([dupe ? `Another ${name}` : name, dupe ? 'You already have it' : 'Your bag is full, it was lost']);
+    if (w) got.push([name + '!', w, name]);
+    else if (keys.length > 1) { save.dup[id] = (save.dup[id] || 0) + 1; got.push([dupe ? `Another ${name}` : name, !dupe ? 'Your bag is full, kept as a duplicate' : missing(save, B).length ? `${B.name}: ${Math.min(TRADE, save.dup[id])} of ${TRADE} for a missing piece` : 'You have them all', 'Duplicate ' + name]); }
+    else got.push(dupe ? [`Another ${name}`, 'You already have it', 'Duplicate ' + name] : [name, 'Your bag is full, it was lost', name + ' (bag full, lost)']);
   } else save.streak[id] = (save.streak[id] || 0) + 1;
   if (B.ticket && rand() < B.tk * x) got.push(['Skill ticket!', learn()]);
   if (B.charm && rand() < B.charm[1] * x) got.push(charm('c' + B.charm[0]));
   return got;
 }
+export const odds = (B, g) => { const p = v => Math.min(1, v * (1 + g.luck)); return { gear: p(B.drop), ticket: B.ticket ? p(B.tk) : 0, charm: B.charm ? p(B.charm[1]) : 0 }; };   // the chances roll() uses, for the windows
 export const back = (save, rest = save.spT) => SPECIAL.findIndex((S, i) => S.cd && save.farm[i] && !(rest[i] > 0) && S.need <= (save.beat || 0));   // a rested special boss to go back to, or -1
 // --- turning it on: rewrites the lists in place, before the game reads them
 export function start() {
@@ -98,9 +101,10 @@ export function bring(old) {   // an Omniblade from the old game, already throug
   Object.assign(s, { eq, bag: charms, streak: [], spT: [], btimes: [], boss: 0, lastBoss: 0, dup: {}, farm: {}, tiers: 1, away: null }); return s;
 }
 export const further = (a, b) => (a.beat || 0) - (b.beat || 0) || (a.lvl || 0) - (b.lvl || 0);   // above 0: a is further in the game
-export function ready(save) {   // what the trial adds to a save
+export function ready(save) {   // what this game adds to a save
+  delete save.noGear;   // the old game's switch for gear drops; there is none here
   save.dup ||= {}; save.farm ||= {}; save.cut ||= { n: 0, pool: 0, due: false };
-  if (!save.tiers) {   // a save from the first trial, where five bosses shared a set
+  if (!save.tiers) {   // a save from when five bosses shared a set
     const from = [4, 3, 2, 2, 1, 1, 0, 0]; for (const it of [...save.eq, ...save.bag]) if (it?.k[0] === 'n') { const [n, slot] = it.k.slice(1).split('.').map(Number); if (slot < 8) it.k = `n${5 * (n - 1) + 1 + from[slot]}.${slot}`; }
     save.dup = {}; save.tiers = 1;
   }

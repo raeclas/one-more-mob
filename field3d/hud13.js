@@ -1,4 +1,4 @@
-// The bar of the 13-slot gear game: hero, skills, auto hunt and menu as four separate islands (tools/ui-mock-gear).
+// The bar of the 13-slot gear game: hero, skills, auto hunt and menu as four separate islands.
 // It only moves the page's own nodes around, so their handlers and the ids page code writes to keep working.
 
 const G = 'body.gear13';
@@ -122,7 +122,8 @@ export function makeHud(o) {
   const dot = el('u', ''); dot.title = 'Upgrade in your bag'; gear.prepend(dot);
   gear.onclick = () => o.openGear();
   const pop = el('div', 'h13pop'); pop.hidden = true;
-  pop.append($('aLog'), $('aSpeed'), $('aFx'), $('aView'), $('aWipe'));
+  pop.append($('aLog'), $('aSpeed'), $('aFx'), $('aView'), ...(o.old ? [button('h13old', '<svg viewBox="0 0 24 24"><use href="#i-sword"/></svg>', 'Old heroes')] : []), $('aWipe'));
+  pop.addEventListener('click', e => { if (e.target.closest('#h13old')) location.search = '?old'; });
   acts.append(gear, more); document.body.append(pop);
   const openPop = on => {
     pop.hidden = !on; more.setAttribute('aria-expanded', on);
@@ -148,10 +149,11 @@ export function makeHud(o) {
 
   // how far up the menu reaches, for the window: with two rows the skill row makes way while a window is open. Phones give the window the whole screen
   const height = () => document.documentElement.style.setProperty('--barH', (phone.matches ? 0 : Math.round(innerHeight - acts.getBoundingClientRect().top)) + 'px');
-  function refresh() {
+  let toLearn = 0;
+  function refresh(locked = toLearn) {   // locked: how many skills are still to learn
+    toLearn = locked;
     const known = cmd.querySelectorAll('.cb:not(.locked):not(.lockchip):not([data-h])').length, w = innerWidth, body = document.body.classList;
-    const left = lockB.textContent.match(/\d+/);   // page code writes "+N"; reading the digits also works on our own wording
-    if (left) lockB.innerHTML = `${left[0]} more<br>to learn`;
+    if (locked) lockB.innerHTML = `${locked} more<br>to learn`;
     body.toggle('h13two', !phone.matches && w <= (known >= 8 ? 1400 : 1180));
     body.toggle('h13none', !known); body.toggle('h13five', known > 4); body.toggle('h13many', known >= 8);
     dot.hidden = !o.upgrade();

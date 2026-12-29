@@ -4,10 +4,11 @@ export { GEAR, TRY };
 export const W = 56, H = 42, C = { x: W / 2, z: H / 2 };
 // Field layout (map KZDn5N56dW8m): one monster every 500 units across the field's rect, standing still; each comes back at its own
 // spot 3 s after it dies; one field boss in the centre. Rect sizes give 7x4 (fields 1-6), 8x4 (7-9), 8x5 (10), 6x6 (from 11).
-export const GRID_STEP = 6.5, UNIT = GRID_STEP / 500, gridOf = i => i < 6 ? [7, 4] : i < 9 ? [8, 4] : i < 10 ? [8, 5] : [6, 6];
+export const GRID_STEP = 6.5, UNIT = GRID_STEP / 500;
+const gridOf = i => i < 6 ? [7, 4] : i < 9 ? [8, 4] : i < 10 ? [8, 5] : [6, 6];
 export const slots = i => { const [c, r] = gridOf(i), out = []; for (let a = 0; a < c; a++) for (let b = 0; b < r; b++) out.push([C.x + (a - (c - 1) / 2) * GRID_STEP, C.z + (b - (r - 1) / 2) * GRID_STEP]); return out; };
 
-// The map's 109 fields (season 3.02), nameless and without themes for now: the monsters are stand-ins that take turns. Each pays its gold on a 20% roll
+// The map's 109 fields (season 3.02), nameless and without themes: the monsters are stand-ins that take turns. Each pays its gold on a 20% roll
 // (zones 1-3 also pay it for sure). A Money Bag (0.15%, 0.8% from zone 19) pays 60x the roll in zones 1-10, 40x in 11-18, 20x from 19.
 // Zones 1-11 give 75% more EXP than the map lists (S3FieldKillXP). req: level, boss beaten and attack, as in the map (TvVtp1WDSntf, S3FieldGate, S3FieldAP).
 const MOBS = ['slime', 'snake', 'elemWater', 'elemEarth', 'elemFire', 'elemSpark', 'elemVoid'], TINTS = [null, 0xffe8c8, 0xc8ffd0, 0xffb0d0, 0xc8d8ff, 0xfff0b0];
@@ -20,7 +21,7 @@ export const ZONES = FIELDS.map(([boss, hp, roll, xp, perm, cap, atk], i) => {
 });
 export const AREAS = [...new Set(ZONES.map(z => z.area))];
 // The map's 195 bosses at x10 health and x10 drop chance: it forces that up to boss 12, and lets the player pick x1 to x10 after it (not built, so x10 here).
-// No regen and no attacks: a pure HP check. No names for now; our eleven Blender models take turns, plain, then with a red ring, then a gold one.
+// No regen and no attacks: a pure HP check. No names; our eleven Blender models take turns, plain, then with a red ring, then a gold one.
 const TIMES = 10, LOOKS = [['slimeKing', 4.2, 2.6], ['bossKraken', 5.2, 2.6], ['bossMole', 5, 2.4], ['bossCandle', 5.2, 2.2], ['bossRat', 4.8, 2.2], ['bossStareater', 5.6, 2.6], ['bossPanther', 5, 2.4], ['bossYeti', 5.2, 2.6], ['bossWyrm', 5, 2.6], ['bossFlower', 5.2, 2.4], ['bossGolem', 5.4, 2.6]];
 export const BOSSES = LADDER.map(([hp, need, drop, limit, cost, charm, chance], i) => {
   const [mob, h, r] = LOOKS[i % LOOKS.length], name = 'Boss ' + (i + 1);

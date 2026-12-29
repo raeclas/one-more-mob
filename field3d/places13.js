@@ -1,5 +1,5 @@
-// Zones, bosses and shop as in the approved mockup (tools/ui-mock-gear): a big picture on the left, the window's content on the right.
-import { fmt, info, gear, itemLevel, bestBoss, curB, skillById, pctText, MAXLV, isOpen, lockText, permGain } from './rules.js';
+// The zones, bosses and shop windows: a big picture on the left, the window's content on the right.
+import { fieldPay, fmt, info, gear, itemLevel, bestBoss, bestZone, curB, skillById, mmss, pctText, MAXLV, isOpen, lockText } from './rules.js';
 import { AREAS, BOSSES, SPECIAL, SP, CHARMS, MOBNAME, SHOP, ZONES } from './data.js';
 import * as N from './gear13.js';
 
@@ -72,7 +72,6 @@ const pic = (n, still) => {
   if (Array.isArray(n)) return `<div class="pic tall${cls}"><div class="pair">${n.map(m => `<img src="${src(m)}" alt="">`).join('')}</div></div>`;
   return n ? `<div class="pic ${SLIMES.includes(n) ? 'slim' : 'tall'}${cls}"><img src="${src(n)}" alt=""></div>` : '<div class="pic none"><b>?</b></div>';
 };
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export function makePlaces(x) {
   const { save } = x;
@@ -85,14 +84,13 @@ export function makePlaces(x) {
   function openZones(at, greet) {
     const zone = x.zone(), pz = at ?? (zone ? ZONES.indexOf(zone) : ZONES.findLastIndex(isOpen)), z = ZONES[pz], ok = isOpen(z), a = AREAS.indexOf(z.area);
     const g = gear(), dps = x.power().dps * (1 + g.mobd) / (1 + g.bossd), max = save.lvl >= MAXLV, left = Math.max(0, z.cap - save.perm);
-    const kills = z => 60 / (z.hp / dps + 0.7), PAY = { gold: z => (z.sure + z.roll * (0.2 + z.bag * z.bagX)) * kills(z) * (1 + g.goldx), xp: z => max ? 0 : z.xp * kills(z), perm: z => permGain(z, 1) * 0.025 * kills(z) };
-    const best = k => ZONES.filter(isOpen).reduce((b, z) => PAY[k](z) > (b ? PAY[k](b) : 0) ? z : b, null);
-    const short = [['gold', 'Best gold'], ['xp', 'Best EXP'], ['perm', 'Best permanent']].map(([k, t]) => { const q = best(k); return `<button ${q ? `data-z="${ZONES.indexOf(q)}"` : 'disabled'}>${t}<b>${q ? q.name : k === 'xp' && max ? 'Top level' : 'None yet'}</b></button>`; }).join('');
+    const pay = fieldPay(z, dps);
+    const short = [['gold', 'Best gold'], ['xp', 'Best EXP'], ['perm', 'Best permanent']].map(([k, t]) => { const q = bestZone(k, dps); return `<button ${q ? `data-z="${ZONES.indexOf(q)}"` : 'disabled'}>${t}<b>${q ? q.name : k === 'xp' && max ? 'Top level' : 'None yet'}</b></button>`; }).join('');
     const area = ZONES.filter(q => q.area === z.area), mob = MOBNAME[z.mob];
     screen({ page: 'zones', art: greet ? 'guide' : PIC[z.mob], face: greet ? null : 'guide', title: 'Zones', who: greet ? 'Zone guide' : z.name, keep: at != null,
       main: `<div class="three">${short}</div>${x.pager(z.area, a, a < AREAS.length - 1)}
         ${nums(ZONES.indexOf(area[0]), area, 'z', (q, i) => `${isOpen(q) ? '' : 'off'} ${q === zone ? 'here' : ''} ${i === pz ? 'sel' : ''}`)}
-        <h3>${z.name}</h3>${ok ? '' : z.req.under ? x.line('Only for', `Heroes ${lockText(z)}`) : x.line('Opens at', lockText(z).replace(/^./, c => c.toUpperCase()))}${mob && mob !== 'Monster' ? x.line('Monster', mob) : ''}${x.line('Health', fmt(z.hp))}${x.line('Time to kill', x.took(z.hp / dps))}${x.line('Gold a minute', fmt(PAY.gold(z)))}${z.xp && !max ? x.line('EXP a minute', fmt(PAY.xp(z))) : ''}${z.perm ? x.line('Permanent attack left', left ? fmt(left) : 'All collected') : ''}`,
+        <h3>${z.name}</h3>${ok ? '' : z.req.under ? x.line('Only for', `Heroes ${lockText(z)}`) : x.line('Opens at', lockText(z).replace(/^./, c => c.toUpperCase()))}${mob && mob !== 'Monster' ? x.line('Monster', mob) : ''}${x.line('Health', fmt(z.hp))}${x.line('Time to kill', x.took(z.hp / dps))}${x.line('Gold a minute', fmt(pay.gold))}${z.xp && !max ? x.line('EXP a minute', fmt(pay.xp)) : ''}${z.perm ? x.line('Permanent attack left', left ? fmt(left) : 'All collected') : ''}`,
       go: `<button class="goal" data-hunt ${ok && z !== zone ? '' : 'disabled'}>${z === zone ? 'You are here' : ok ? 'Go hunting' : z.req.under ? 'Your level is too high' : 'Not open yet'}</button>` });
     x.each('[data-z]', d => openZones(+d.z)); x.each('[data-turn]', d => openZones(ZONES.findIndex(q => q.area === AREAS[a + +d.turn]))); x.each('[data-hunt]', () => x.go(pz));
   }
@@ -105,12 +103,12 @@ export function makePlaces(x) {
     const open = (B, i) => normal ? i <= bestBoss() : B.need <= (save.beat || 0);
     const p = Math.max(0, Math.min(list.length - 1, at ?? (normal ? Math.min(save.beat || 0, bestBoss()) : list.findLastIndex(open))));
     const B = list[p], pg = Math.floor(p / BPAGE), s = B.id - SP, rest = B.cd ? save.spT[s] : 0, isUp = open(B, p), ok = isUp && !(rest > 0), last = save.btimes[B.id]?.at(-1), tk = B.ticket && skillById(B.ticket);
-    const luck = 1 + gear().luck, chance = c => pctText(Math.min(1, c * luck)), keys = N.keysOf(B);
+    const odds = N.odds(B, gear()), keys = N.keysOf(B);
     const has = k => save.eq.some(it => it?.k === k) ? 'worn' : save.bag.some(it => it?.k === k) ? 'in your bag' : '', can = normal && N.canTrade(save, B), lack = N.missing(save, B);
     const tile = k => { const f = info({ k, p: 0 }), h = has(k); return `<button class="${h ? '' : 'dim'}" data-gtrade="${k}" ${can && !h ? '' : 'disabled'} aria-label="${f.name}, ${h || 'not found'}"><img src="assets/icons/slime-king-${N.SLOTS.find(q => q.id === f.slot).icon}.png" alt=""><i>${f.tier}</i></button>`; };
-    const drops = (normal ? x.line(`Tier ${B.id + 1} gear <em>any one of these</em>`, chance(B.drop)) + `<div class="set">${keys.map(tile).join('')}</div>`
-      : keys.map(k => x.line(`${info({ k, p: 0 }).name} <em>${has(k) || (k[0] === 'a' && +(save.eq[12]?.k.slice(1) || 0) > +k.slice(1) ? 'you wear a stronger one' : 'not yet found')}</em>`, chance(B.drop))).join(''))
-      + (tk ? x.line(`${tk.name} ticket`, chance(B.tk)) : '') + (B.charm ? x.line(CHARMS[B.charm[0]].name, chance(B.charm[1])) : '');
+    const drops = (normal ? x.line(`Tier ${B.id + 1} gear <em>any one of these</em>`, pctText(odds.gear)) + `<div class="set">${keys.map(tile).join('')}</div>`
+      : keys.map(k => x.line(`${info({ k, p: 0 }).name} <em>${has(k) || (k[0] === 'a' && +(save.eq.find(it => it?.k[0] === 'a')?.k.slice(1) || 0) > +k.slice(1) ? 'you wear a stronger one' : 'not yet found')}</em>`, pctText(odds.gear))).join(''))
+      + (tk ? x.line(`${tk.name} ticket`, pctText(odds.ticket)) : '') + (B.charm ? x.line(CHARMS[B.charm[0]].name, pctText(odds.charm)) : '');
     const dup = !lack.length || !normal || !(save.dup[B.id] > 0) ? '' : x.line(`Duplicates <em>${can ? 'tap a missing piece above to trade 3 for it' : '3 buy a missing piece'}</em>`, can ? save.dup[B.id] : `${save.dup[B.id]} of ${N.TRADE}`);
     const back = save.farm[s] ?? 1;
     const rests = B.cd ? x.line('Rests after a kill', Math.round(B.cd / 60) + ' min') + `<div class="row"><span>Go back by itself when rested</span><button data-gfarm aria-pressed="${!!back}" aria-label="Go back by itself when rested">${back ? 'On' : 'Off'}</button></div>` : '';

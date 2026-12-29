@@ -1,8 +1,7 @@
-// The Gear window: two tabs, Gear and Enhance, as in tools/ui-mock-gear. index.html uses this only for the 13-slot gear.
-import { fmt, info, ODDS, STAT, pctText, attack, itemLevel, bestBoss, addBag } from './rules.js';
+// The Gear window: two tabs, Gear and Enhance.
+import { fmt, info, ODDS, STAT, statName, pctText, attack, itemLevel, bestBoss, addBag } from './rules.js';
 import { BOSSES, SPECIAL, EQ, EQNAME } from './data.js';
 import * as N from './gear13.js';
-import { statName } from './gear13-ui.js';
 
 const W = '#panel.gw', CSS = `
 ${W}{--up:#7fdc8a;--down:#ff9a8a;place-items:center;padding:0}
@@ -129,7 +128,7 @@ export function makeGear(x) {
       <div class="tot"><span>Attack</span><b>${fmt(attack())}</b></div></section>
     <section class="right" data-keep><div class="hd"><h2>${slotName(slot)}</h2><button data-gw="best" ${upgrade() ? '' : 'disabled'}>Wear all upgrades</button></div>
       <div class="cmp">${card(worn, 'Worn', 'worn')}${look ? card(look, 'In your bag', 'bag') : `<div class="card empty">${list.length ? 'Tap a piece below to compare it.' : 'No spare piece in your bag.'}</div>`}</div>
-      ${look ? stats(info(look).st, worn ? info(worn).st : {}) : worn ? stats(info(worn).st) : ''}${slot < 8 && (look || worn) ? lvRow(look, worn) : ''}
+      ${look ? stats(info(look).st, worn ? info(worn).st : {}) : worn ? stats(info(worn).st) : ''}${N.NORMAL.includes(slot) && (look || worn) ? lvRow(look, worn) : ''}
       ${look && worn && worn.p > look.p && worth(look) ? `<p class="note">At +${worn.p}, like the one you wear: ${val('atk', info({ ...look, p: worn.p }).st.atk)} Attack.</p>` : ''}
       <div class="acts">${acts}</div>${note ? `<p class="note" role="status">${note}</p>` : ''}
       <div class="hd"><h2>Bag</h2><span class="note">${save.bag.filter(Boolean).length} of ${save.bag.length}</span></div>

@@ -3,7 +3,7 @@
 // Places are the clip's: 480 x 300 dots, y down, the target's middle at (207, 143). G is the ground under the target, and flatness follows the camera's height.
 import * as THREE from 'three';
 
-const TX = 207, TY = 143, PI = Math.PI, STEP = 30, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a));
+const TX = 207, TY = 143, PI = Math.PI, STEP = 30, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const COLOURS = ['4a0a3a b0164f ff3d6e ffa3b8 ffffff', '18205c 2b55cc 4fb0ff baf0ff ffffff', '5a1020 c22c18 ff701c ffc940 fffbe0', '2a1470 6a35e8 35c8ff b4fff2 ffffff', '4a1450 b03a5a ff9a24 ffdc60 fffdea', '0a4048 0f8a78 38dca0 b4ffd4 ffffff', '54201c c05a18 ffab2e ffe68a ffffff', '24104e 6428c8 b06aff ffd890 fffbec', '200810 8c0c22 f02440 ffe4e4 ffffff', '50505a 8c8c96 c8c8d0 f0f0f4 ffffff', '3a2a34 5c444c 86706c b0a092 d8cdb8'];
 const [ROSE, MOON, FIRE, VOLT, GOLD, JADE, AMBER, NIGHT, BLOOD] = COLOURS.keys(), NAMES = ['ROSE', 'MOON', 'FIRE', 'VOLT', 'GOLD', 'JADE', 'AMBER', 'NIGHT', 'BLOOD', 'BONE', 'SMOKE'];
 const RAMP = `const vec3 RAMP[${COLOURS.length * 5}] = vec3[](${COLOURS.flatMap(c => c.split(' ')).map(h => `vec3(${[0, 2, 4].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4))})`)});\n`;
@@ -147,6 +147,7 @@ export function makePixelCuts({ renderer, camera, addFx, juice, hero, foes, kit:
     return Object.assign(s, { put, sc, G, flat, art, real: t => t < c.hit ? t * at / c.hit : at + (t - c.hit) / fast });
   }
 
+  const ghosts = [];   // the eight copies' materials, kept: thrown away, their shader was built again at every cut
   const cuts = {
     Q(tg) { cast('Q', 1, tg, 0); },
     W(tg) { const s = cast('W', 2, tg, 0.13); if (s) s.after(0.13, () => juice(0.05)); },
@@ -156,7 +157,7 @@ export function makePixelCuts({ renderer, camera, addFx, juice, hero, foes, kit:
     F(tg) { const s = cast('F', 6, tg, 0.22); if (!s) return; s.swing(); s.after(0.22, () => juice(0.28)); },
     D(tg) {   // he is in eight places at once: blue copies of his picture around the target
       const END = 0.66, s = cast('D', 7, tg, END); if (!s) return; claim(7, 1.1); s.swing(); s.after(0.5, () => s.swing()); s.after(END, () => juice(0.34)); s.veil([0, 0.2, END - 0.13, 0.5], 0.4, { color: 0x180c4a, foe: 0 });
-      const h = hero(), g = new THREE.Group(), list = []; for (let i = 0; i < 8; i++) { const a = (i * 3 % 8) * PI / 4 + 0.35, x = 132 * Math.cos(a) * s.sc, y = (TY - s.G + 8 - 132 * s.flat * Math.sin(a)) * s.sc, m = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: u({ pic: s.art.map, k: 0 }), vertexShader: SHOW_V, fragmentShader: GHOST_F, ...LAYER, ...only(HERO | FOE, 0) })); m.frustumCulled = false; m.renderOrder = 13; m.visible = false; s.put(m, x, y + s.art.cell * (0.5 - s.art.foot), s.art.cell, s.art.cell, x < 0 ? -1 : 1); g.add(m); list.push(m); }
+      const h = hero(), g = new THREE.Group(), list = []; for (let i = 0; i < 8; i++) { const a = (i * 3 % 8) * PI / 4 + 0.35, x = 132 * Math.cos(a) * s.sc, y = (TY - s.G + 8 - 132 * s.flat * Math.sin(a)) * s.sc, m = new THREE.Mesh(plane, ghosts[i] ||= Object.assign(new THREE.ShaderMaterial({ uniforms: u({ pic: s.art.map, k: 0 }), vertexShader: SHOW_V, fragmentShader: GHOST_F, ...LAYER, ...only(HERO | FOE, 0) }), { userData: { shared: true } })); m.frustumCulled = false; m.renderOrder = 13; m.visible = false; s.put(m, x, y + s.art.cell * (0.5 - s.art.foot), s.art.cell, s.art.cell, x < 0 ? -1 : 1); g.add(m); list.push(m); }
       let k = 0; addFx(g, 0.7, (_, p, dt) => { k += dt; const t = k * CUT.D.hit / END; h.obj.visible = p >= 1 || !(t > 0.3 && t < 0.96); list.forEach((m, i) => { const age = t - 0.3 - i * 0.085; m.visible = age >= 0; m.material.uniforms.k.value = clamp(0.95 - age * 1.5); }); });
     },
     SQ(tg) { const dark = clear(8) && !busyWith(8) && darken(), s = cast('SQ', 8, tg, 0.24, { dark: +dark }); if (!s) return; claim(8, 1.5, dark); s.after(0.1, () => s.swing()); s.after(0.24, () => juice(0.4)); if (dark) s.veil([0, 0.2, 0.7, 0.6], 0.84, { color: 0x0e0c34, foe: 0 }); },

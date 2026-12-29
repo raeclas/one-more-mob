@@ -1,4 +1,4 @@
-// The gear trial's Omniblade fight, one strike at a time, for both the live game and the time-away replay (GEAR-RULES.md).
+// The Omniblade's fight, one strike at a time, for both the live game and the time-away replay (GEAR-RULES.md).
 // He has no area skills, casts or summons, so a hit can be rolled exactly. rules.js imports this file: use what is imported only inside functions.
 import { attack, usable, lvOf, interval, walk } from './rules.js';
 import { SKILLS } from './data.js';

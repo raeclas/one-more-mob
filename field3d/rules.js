@@ -1,7 +1,7 @@
 // One More Mob (field3d): the map's rules as pure functions of the save. No DOM, no Three.js.
-import * as N from './gear13.js';   // the 13-slot gear trial; N.on is false in the usual game
+import * as N from './gear13.js';   // the new game's 13-slot gear; N.on is false only in the old game (?old)
 import { brawl13 } from './omni13.js';
-import { C, EQ, GRID_STEP, UNIT, CLASSES, SHOP, XPIECES, SPECIAL, SP, CHARMS, TREASURE, TREASURES, GEAR, TRY, PIECES, SKILLS, BOSSES, WHEEL, ZONES, useClass } from './data.js';
+import { C, GRID_STEP, UNIT, CLASSES, SHOP, XPIECES, SPECIAL, SP, CHARMS, TREASURE, TREASURES, GEAR, TRY, PIECES, SKILLS, BOSSES, WHEEL, ZONES, useClass } from './data.js';
 let save;
 export const useSave = s => { save = N.on ? N.ready(s) : s; held = false; useClass(s.cls); };   // the save is one hero; its class picks the skill table
 export const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e30, 'No'], [1e27, 'Oc'], [1e24, 'Sp'], [1e21, 'Sx'], [1e18, 'Qi'], [1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= 1e33 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
@@ -35,6 +35,7 @@ export const STAT = {   // [name, how the number is written, what it does when t
   critd: ['Critical damage', pct, 'Added to the damage of critical hits.'], often: ['Skill chance', pct, 'Skills trigger this much more often.'], cls: ['Bonus Slash damage', pct], luck: ['Drop rate', pct, 'For gear, skill tickets and talismans from bosses.'], aura: ['All gear stats', pct, 'Raises every stat on your other 12 pieces.'],
   aspd: ['Attack speed', pct], rts: ['R, T, SQ skill level', v => '+' + v], fds: ['F, D, SW skill level', v => '+' + v], qwe: ['Q, W, E skill level', v => '+' + v], m: ['M skill level', v => '+' + v], every: ['Every skill level', v => '+' + v],
 };
+export const statName = k => STAT[k][0] + (STAT[k][2] ? `<small>${STAT[k][2]}</small>` : '');
 // Hero stats: each level gives +1 intelligence (+1 attack) and +1 agility (+0.1% attack speed, counted in whole percents, up to +400%).
 export const need = l => l < 2 ? 200 : 150 * (l + 1);   // the map's hero EXP curve (war3mapMisc: 200 for level 2, then +150 per level); cap 5,000
 export const MAXLV = 5000;
@@ -47,7 +48,7 @@ export const setHaste = v => { haste = v; };
 export const cdOf = (s, lv) => Array.isArray(s.cd) ? s.cd[0] - s.cd[1] * lv : s.cd;   // some cooldowns shorten with the skill's level
 export const durOf = (v, lv) => Array.isArray(v) ? v[0] + v[1] * lv : v;   // a state's seconds; some grow with the skill's level
 // The map gives a hero one of each pair: SQ takes Q's place, SW takes W's (E's for Shaman and Blazing Flower); Vespera keeps all ten.
-export const classOf = () => CLASSES[save.cls] || CLASSES.omni;
+const classOf = () => CLASSES[save.cls] || CLASSES.omni;
 export const swapOf = id => { const e = classOf().swap; return e === null ? null : id === 'Q' ? 'SQ' : id === (e || 'W') ? 'SW' : null; };
 export const usable = s => save.skills[s.id] > 0 && !(save.skills[swapOf(s.id)] > 0);
 export const dotScale = () => { const l = itemLevel(); return l < bossNeed(2) ? 0.1 : Math.min(1, 0.136 + 0.036 * Math.floor((l - bossNeed(2)) / 180)); };   // Vespera's ticks by item level (VSPLevelDoTScale: from boss 3's gate)
@@ -93,24 +94,38 @@ export function learn(s) {   // returns what the ticket did, for the drop banner
 export const isOpen = z => z.req.under ? save.lvl < z.req.under : save.lvl >= z.req.lvl && (save.beat || 0) >= z.req.boss && attack() >= z.req.atk;
 export const lockText = z => z.req.under ? `below level ${z.req.under}` : [save.lvl < z.req.lvl && `level ${fmt(z.req.lvl)}`, (save.beat || 0) < z.req.boss && `boss ${z.req.boss} beaten`, attack() < z.req.atk && `${fmt(z.req.atk)} attack`].filter(Boolean).join(' and ');   // what is still missing
 
+export const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const pctText = p => +(p * 100).toFixed(3) + '%';
 export const skillById = id => SKILLS.find(s => s.id === id);
-// One wording for a boss's loot, used by the arena list, the target card and the log.
+// One wording for a boss's loot, used by the old game's target card and log.
 export const lootText = B => `${B.set} piece ${pctText(B.drop)}${B.ticket ? ` + ${skillById(B.ticket).name} ticket${B.tk ? ' ' + pctText(B.tk) : ''}` : ''}${B.charm ? ` · ${CHARMS[B.charm[0]].name} ${pctText(B.charm[1])}` : ''}`;
 // Where a skill's ticket comes from: the first ladder boss that teaches it, else the special boss, else one not built yet.
 export const ticketName = s => (BOSSES.find(B => B.ticket === s.id) || SPECIAL.find(S => S.ticket === s.id) || { name: 'a special boss' }).name;
 
 // --- kill rewards, rolled like the map; the live game adds the effects, the time-away replay just adds them up
-export const curB = () => save.boss >= SP ? SPECIAL[save.boss - SP] : BOSSES[save.boss];
+export const bossOf = id => id >= SP ? SPECIAL[id - SP] : BOSSES[id], curB = () => bossOf(save.boss);
+// Who the hero fights next. A boss that rests after a kill (cd) is only visited; save.lastBoss is the one to come home to, a ladder boss or an Extreme one.
+export const homeBoss = () => save.lastBoss < SP ? Math.min(save.lastBoss, bestBoss()) : save.lastBoss;
+export function toBoss(id) { if (bossOf(id).cd && !curB().cd) save.lastBoss = save.boss; save.boss = id; }
+export function nextBoss(rest = save.spT, auto = true) {   // after a kill. rest: seconds until each special boss is back; auto: may go back to a rested one by itself
+  if (curB().cd) save.boss = homeBoss();
+  const i = N.on && auto ? N.back(save, rest) : -1; if (i >= 0) toBoss(SP + i);
+}
 export const addBag = it => { const i = save.bag.indexOf(null); if (i < 0) return false; save.bag[i] = it; return true; };
-export const toBag = it => addBag(it) ? 'In your bag' : 'Your bag is full, it was lost';
+// A drop is [headline, detail, its name in the time-away report]; a skill ticket has no third part, the report lists skills by themselves.
+const found = it => { const name = info(it).name; return addBag(it) ? [name + '!', 'In your bag', name] : [name + '!', 'Your bag is full, it was lost', name + ' (bag full, lost)']; };
 export const ticket = B => learn(skillById(B.ticket));
 export function fieldLoot(z, fb, rand = Math.random) {   // { g gold, x EXP, n permanent-attack rolls won, bag Money Bag gold }
-  const x = 1 + (gear().goldx || 0);   // the trial's Belt
+  const x = 1 + (gear().goldx || 0);   // the Belt
   if (fb) { let n = 0; for (let i = 0; i < 15; i++) if (rand() < 0.025) n++; return { g: z.fbGold * x, x: z.xp * 15, n, bag: 0 }; }   // map f6Kge0mna: roll x20 (x10 from zone 19), 15x EXP, 15 rolls
   const g = (z.sure + (rand() < 0.2 ? z.roll : 0)) * x, bag = rand() < z.bag ? z.roll * z.bagX * x : 0;   // sure gold (zones 1-3), a 20% roll, a rare Money Bag
   return { g: g + bag, x: z.xp, n: rand() < 0.025 ? 1 : 0, bag };
 }
+export function fieldPay(z, dps) {   // what fieldLoot() comes to a minute with this much damage a second; 0.7: the walk to the next monster
+  const n = 60 / (z.hp / dps + 0.7);
+  return { gold: (z.sure + z.roll * (0.2 + z.bag * z.bagX)) * n * (1 + (gear().goldx || 0)), xp: save.lvl >= MAXLV ? 0 : z.xp * n, perm: permGain(z, 1) * 0.025 * n };
+}
+export const bestZone = (k, dps) => ZONES.filter(isOpen).reduce((b, z) => fieldPay(z, dps)[k] > (b ? fieldPay(b, dps)[k] : 0) ? z : b, null);   // the open zone that pays the most k: gold, xp or perm
 // Permanent attack (map nP5rPErDigS, QamVF0BpCMT): half as much again until a quarter of the zone's cap, less and less from three quarters of it, never past it.
 export const permGain = (z, n, fb) => {
   const p = save.perm, c = z.cap; if (!z.perm || !n || p >= c) return 0;
@@ -118,16 +133,16 @@ export const permGain = (z, n, fb) => {
   return Math.min(c - p, z.perm * (early ? 1.5 : 1) * late * n);
 };
 export function bossRoll(rand = Math.random) {
-  if (N.on) { const B = curB(), got = N.roll(save, B, gear(), rand, () => ticket(B), k => { const it = { k, p: 0 }; return [info(it).name + '!', toBag(it)]; }); if (B.cd) save.lastBoss = Math.min(save.lastBoss, bestBoss()); return got; }   // ladder and special bosses: the main drop (1 of its pieces) with its ticket, a talisman roll; specials then rest
-  const B = curB(), id = save.boss, got = []; if (id < SP) save.beat = Math.max(save.beat || 0, id + 1);   // got: [headline, detail] pairs
+  if (N.on) return N.roll(save, curB(), gear(), rand, () => ticket(curB()), k => found({ k, p: 0 }));
+  const B = curB(), id = save.boss, got = []; if (id < SP) save.beat = Math.max(save.beat || 0, id + 1);
   if (rand() < B.drop || B.limit && (save.streak[id] || 0) + 1 >= B.limit) {   // from boss 136 a long dry spell ends in a sure drop
     save.streak[id] = 0; const it = { k: B.item(Math.floor(rand() * B.pieces)), p: 0 }, tk = B.tk ? '' : ticket(B);   // ladder tickets come with the drop
-    if (!save.noGear) got.push([info(it).name + '!', toBag(it) + (tk ? ' · ' + tk : '')]);
+    if (!save.noGear) { const f = found(it); if (tk) f[1] += ' · ' + tk; got.push(f); }
     else if (tk) got.push(['Skill ticket!', tk + ' · equipment drops are off']);   // map toggle: skip gear, keep tickets and talismans
   } else save.streak[id] = (save.streak[id] || 0) + 1;
   if (B.tk && rand() < B.tk) got.push(['Skill ticket!', ticket(B)]);   // special bosses roll their ticket on its own
-  if (B.charm && rand() < B.charm[1]) { const it = { k: 'c' + B.charm[0], p: 0 }; got.push([info(it).name + '!', toBag(it)]); }
-  if (B.cd) { save.spT[id - SP] = B.cd; save.lastBoss = Math.min(save.lastBoss, bestBoss()); }
+  if (B.charm && rand() < B.charm[1]) got.push(found({ k: 'c' + B.charm[0], p: 0 }));
+  if (B.cd) save.spT[id - SP] = B.cd;
   return got;
 }
 
@@ -183,7 +198,7 @@ export function roam(pals, foes, hit, to, hurt, rand = Math.random) {
 // to everyone else within r metres of the hero, or of the target with at, or in a line; n hits }. mark: Hammer of Repentance, what a marked
 // enemy takes more from each basic hit and each skill hit. haste: attack speed % from procs, on average. orb: Shaman's orbs per hit. pal: a summoned unit's own hits.
 export function perHit(hp, on, orbs) {
-  const g = gear(), atk = attack(g), iv = interval(), cap = d => Math.min(d, hp), cls = classOf(), lvs = id => { const s = SKILLS.find(s => s.id === id); return usable(s) ? lvOf(s, g) : 0; };
+  const g = gear(), atk = attack(g), iv = interval(), cap = d => Math.min(d, hp), cls = classOf(), lvs = id => { const s = skillById(id); return usable(s) ? lvOf(s, g) : 0; };
   let more = 1, vis = 0, beads = false; const boost = {}, blasts = [], casts = [];
   for (const s of SKILLS) if (usable(s) && on(s.id)) {   // what the running buffs change
     const lv = lvOf(s, g), B = s.boost;
@@ -247,7 +262,7 @@ export function perHit(hp, on, orbs) {
 // Auto fights the foes for sec seconds: a field boss first, then the nearest. A foe is { x, z, hp, back: when it stands again, mark: until
 // when Hammer of Repentance marks it, r: how close the hero stands, fb: field boss, big: counts as a boss for orbs }. pay(foe, at) pays for a
 // kill and sets the foe's hp and back.
-export function brawl(foes, h, sec, pay, rand = Math.random, cut) {   // cut: the trial's free cut, carried on from the save
+export function brawl(foes, h, sec, pay, rand = Math.random, cut) {   // cut: the new game's free cut, carried on from the save
   if (N.on) { const fell = (m, at) => { held = false; pay(m, at); }; brawl13(foes, h, sec, fell, rand, cut, () => { held = false; const g = gear(); held = true; return g; }); held = false; return; }
   const fell = (m, at) => { held = false; pay(m, at); };
   const left = {}, ready = {}, until = {}, hastes = {}, far = (m, o = h) => Math.hypot(m.x - o.x, m.z - o.z);   // left: hits until each area proc; ready: when each cast is; until: when each state ends
@@ -336,24 +351,17 @@ export const BOSS_GAP = 2.5;   // seconds between an arena boss falling and the 
 export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z field index | b boss id }; sec: seconds away. Changes the save.
   const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
   const fbT = z && save.fbT[z.i] || 0;   // when this field's boss is back, in seconds from leaving
-  const rest = [...save.spT];   // the trial: when each special boss has rested
+  const rest = [...save.spT];   // when each special boss has rested, in seconds from leaving
   for (let i = 0; i < save.spT.length; i++) save.spT[i] = Math.max(0, save.spT[i] - sec);   // every timer keeps running while you're away
   for (const i in save.fbT) if ((save.fbT[i] -= sec) <= 0) delete save.fbT[i];
-  if (N.on && a.b != null) {   // arena: the same boss again and again, and back to each special boss as soon as it has rested
-    save.boss = a.b >= SP && rest[a.b - SP] > 0 ? save.lastBoss : a.b;
+  if (a.b != null) {   // arena: the same boss again and again; nextBoss() says who comes after a kill
+    save.boss = rest[a.b - SP] > 0 ? homeBoss() : a.b;
     brawl([{ x: 0, z: 0, r: 0, hp: curB().hp, back: BOSS_GAP, mark: 0, big: true }], { x: 0, z: 0 }, sec, (m, at) => {
-      const B = curB(); out.boss++; out.drops.push(...bossRoll(rand)); if (B.cd) { rest[B.id - SP] = at + B.cd; save.boss = save.lastBoss; }
-      const i = N.back(save, rest.map(t => t - at - BOSS_GAP)); if (i >= 0) { if (save.boss < SP) save.lastBoss = save.boss; save.boss = SP + i; }
+      const B = curB(); out.boss++; out.drops.push(...bossRoll(rand)); if (B.cd) rest[B.id - SP] = at + B.cd;
+      nextBoss(rest.map(t => t - at - BOSS_GAP));
       m.hp = curB().hp; m.back = at + BOSS_GAP; m.mark = 0;
     }, rand, save.cut);
     rest.forEach((t, i) => { save.spT[i] = Math.max(0, t - sec); });
-  } else if (a.b != null && (a.b < SP || !save.spT[a.b - SP])) {   // arena: the same boss again and again; a special rests, then the ladder boss
-    save.boss = a.b;
-    brawl([{ x: 0, z: 0, r: 0, hp: curB().hp, back: BOSS_GAP, mark: 0, big: true }], { x: 0, z: 0 }, sec, (m, at) => {
-      const B = curB(); out.boss++; out.drops.push(...bossRoll(rand));
-      if (B.cd) { save.spT[save.boss - SP] = Math.max(0, B.cd - (sec - at)); save.boss = save.lastBoss; }
-      m.hp = curB().hp; m.back = at + BOSS_GAP; m.mark = 0;
-    }, rand);
   }
   if (z) {
     const foes = fieldFoes(z, fbT), fb = foes[foes.length - 1];

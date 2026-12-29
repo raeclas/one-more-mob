@@ -120,7 +120,6 @@ for (const [x, z, h, p] of [[-15.6, -13.8, 7], [16.8, -13.6, 7.4], [-13.6, 6.4, 
 const far = (tex, x, y, z, h, bob) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(h * tex.image.width / tex.image.height, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5 })); o.position.set(x, y, z); town.add(o); if (bob) floaters.push({ o, y, bob, spin: 0, at: x }); };
 far(T.palace, 0, -2, -43, 24); for (const [x, y, z, h] of [[-27, 8, -40, 11], [27, 10, -46, 12], [-13, 15, -60, 8], [47, 13, -40, 10], [-48, 12, -44, 11]]) far(T.island, x, y, z, h, .5);
 
-
 // --- people: our own drawn sprites, standing at their posts
 const people = await Promise.all(PEOPLE.map(async P => {
   const p = { ...P }, [w, h, tall] = FRAME, t = await pic(`assets/sprites/town-${p.art}.png`); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.repeat.set(1 / FRAMES, 1); const k = p.h / tall;
