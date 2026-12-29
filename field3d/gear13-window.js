@@ -94,8 +94,8 @@ const source = i => {   // where an empty slot's piece comes from; talismans hav
 export function makeGear(x) {
   const { save } = x;
   document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
-  // look: the bag piece being compared (held by reference, so it stays right when things move); own: the buttons act on the worn one instead
-  let tab = 'gear', slot = 0, look, own = false, sel = null, said = '', mood = '', msg = '', armed = null;
+  // look: the bag piece being compared (held by reference, so it stays right when things move); own: the buttons act on the worn one instead; brought: the bag piece last picked to enhance, which stays in the list
+  let tab = 'gear', slot = 0, look, own = false, sel = null, brought = null, said = '', mood = '', msg = '', armed = null;
   let bagList = [], forgeList = [];   // what the last draw showed, so a tap means the piece that was on screen
 
   // never lowers the item level
@@ -138,17 +138,18 @@ export function makeGear(x) {
   function enhTab() {
     if (!worth(sel) || !held(sel)) sel = save.eq.find(worth) || save.bag.find(worth) || null;
     if (!sel) return `<section class="left forge">${SMITH}<div class="tiles" data-keep></div></section><section class="right" data-keep><p class="note">Nothing to enhance yet.</p></section>`;
-    forgeList = [...save.eq.filter(worth), ...(save.bag.includes(sel) ? [sel] : [])];
-    const f = info(sel), i = slotOf(sel), max = sel.p >= 20, poor = save.gold < f.cost, off = max || poor ? 'disabled' : '', lo = lowest();
+    if (save.bag.includes(sel)) brought = sel;
+    forgeList = [...save.eq.filter(worth), ...(brought && save.bag.includes(brought) ? [brought] : [])];
+    const f = info(sel), i = slotOf(sel), max = sel.p >= 20, off = max ? 'disabled' : `data-cost="${f.cost}"`, lo = lowest();
     const tiles = forgeList.map((it, n) => tile(it, slotOf(it), `data-gw="sel" data-v="${n}" aria-pressed="${it === sel}"`, it === sel ? 'on' : '', 'button', info(it).name + (save.bag.includes(it) ? ', in your bag' : ''))).join('');
     const even = !lo ? '' : lo.p >= 20 ? '<button disabled>Everything you wear is at +20</button>'
-      : `<button data-gw="even" ${save.gold >= info(lo).cost ? '' : 'disabled'}>Raise your lowest: ${slotName(slotOf(lo))} to +${lo.p + 1}<small>${fmt(info(lo).cost)} gold a try, until it works</small></button>`;
+      : `<button data-gw="even" data-cost="${info(lo).cost}">Raise your lowest: ${slotName(slotOf(lo))} to +${lo.p + 1}<small>${fmt(info(lo).cost)} gold a try, until it works</small></button>`;
     return `<section class="left forge">${SMITH}<div class="tiles" data-keep>${tiles}</div></section>
     <section class="right" data-keep><div class="stage"><div class="big ${mood}">${pic(i)}</div><div><h2>${f.tier ? `Tier ${f.tier} ${slotName(i)}` : f.name.replace(/ \+\d+$/, '')}</h2><small>${save.bag.includes(sel) ? 'In your bag' : 'Worn'}</small><div class="plus">${max ? '<em>+20</em>' : `<s>+${sel.p} to</s> <em>+${sel.p + 1}</em>`}</div></div></div>
       <div class="pips" aria-hidden="true">${Array.from({ length: 20 }, (_, n) => `<i class="${n < sel.p ? 'f' : n === sel.p ? 'n' : ''}"></i>`).join('')}</div>
       ${max ? stats(f.st) : stats(info({ ...sel, p: sel.p + 1 }).st, f.st)}
-      <div class="odds"><div>Chance<b>${max ? 'Done' : pctText(ODDS(sel.p, f.odds))}</b></div><div>Gold a try<b>${fmt(f.cost)}</b></div><div>Enough gold for<b>${fmt(Math.floor(save.gold / f.cost))} tries</b></div></div>
-      <p class="say" role="status">${said || (poor && !max ? 'Not enough gold.' : '')}</p>
+      <div class="odds"><div>Chance<b>${max ? 'Done' : pctText(ODDS(sel.p, f.odds))}</b></div><div>Gold a try<b>${fmt(f.cost)}</b></div><div>Enough gold for<b data-tries="${f.cost}"></b></div></div>
+      <p class="say" role="status">${said || (max ? '' : `<span data-poor="${f.cost}">Not enough gold.</span>`)}</p>
       <div class="acts"><button data-gw="try" data-v="1" ${off}>Try once</button><button data-gw="try" data-v="10" ${off}>Try 10</button><button class="go" data-gw="try" data-v="0" ${off}>Until it works</button></div>
       ${even ? `<div class="foot">${even}</div>` : ''}<p class="note">A failed try only costs gold.</p></section>`;
   }
@@ -159,7 +160,7 @@ export function makeGear(x) {
     if (!look) own = false;
     const lv = itemLevel(), next = BOSSES[bestBoss() + 1], from = next?.id ? BOSSES[next.id - 1].need : 0;
     const main = tab === 'gear' ? gearTab() : enhTab();
-    x.show(`<header><nav role="tablist">${[['gear', 'Gear'], ['enhance', 'Enhance']].map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-gw="tab" data-v="${k}">${t}</button>`).join('')}</nav><div class="gold" aria-label="Gold">${fmt(save.gold)}</div></header>
+    x.show(`<header><nav role="tablist">${[['gear', 'Gear'], ['enhance', 'Enhance']].map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-gw="tab" data-v="${k}">${t}</button>`).join('')}</nav><div class="gold" aria-label="Gold" data-gold></div></header>
       <div class="lvl"><span>Item level <b>${fmt(lv)}</b></span>${next ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, (lv - from) / (next.need - from || 1) * 100))}%"></i></div><span>${next.name} opens at <b>${fmt(next.need)}</b></span>` : ''}</div>
       <main data-keep>${main}</main>`, keep, 'gw', 'gear');
     mood = '';

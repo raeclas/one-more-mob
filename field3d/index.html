@@ -638,12 +638,17 @@ function levelUp() {
   banner(`Level ${save.lvl}`); document.getElementById('lvl').animate([{ color: '#fff' }, { color: '' }], 600);
   levelBeam(hero.x, hero.z); shake = Math.max(shake, 0.3); store();
 }
+function drawGold() {   // the bar and the open window together; the window is not redrawn, which could swallow a tap
+  $('gv').textContent = fmt(save.gold); const all = (k, fn) => $('pbody').querySelectorAll(`[data-${k}]`).forEach(e => fn(e, +e.dataset[k]));
+  all('gold', e => e.textContent = fmt(save.gold)); all('tries', (e, cost) => { const n = Math.floor(save.gold / cost); e.textContent = fmt(n) + (n === 1 ? ' try' : ' tries'); });
+  all('cost', (e, cost) => e.disabled = save.gold < cost); all('poor', (e, cost) => e.hidden = save.gold >= cost);
+}
 function drawLevel() {
   const pct = Math.min(100, save.xp / need(save.lvl) * 100) + '%';
   $('lvl').textContent = 'Level ' + save.lvl; $('lv2').textContent = save.lvl;
   $('xpfill').style.width = $('xpfill2').style.width = pct;
   $('sAtk').textContent = fmt(attack()); $('sSpd').textContent = (1 / interval()).toFixed(2) + '/s';
-  $('sInt').textContent = fmt(intel()); $('sAgi').textContent = fmt(N.on ? itemLevel() : agi()); $('gv').textContent = fmt(save.gold);
+  $('sInt').textContent = fmt(intel()); $('sAgi').textContent = fmt(N.on ? itemLevel() : agi()); drawGold();
   ui.drawItems?.(); drawSkills();
 }
 
@@ -1021,7 +1026,7 @@ const uiX = { save, pbody, acct, keyOf, zone: () => zone, where: () => where, ow
 const ui = N.on ? makeUI(uiX) : makeOldUI(uiX);
 function show(html, keep, cls = '', page = '') {   // cls: whose styles the window wears; page: what the bar highlights
   const spots = () => [pbody, ...pbody.querySelectorAll('[data-keep]')], y = keep ? spots().map(e => e.scrollTop) : [];
-  pbody.innerHTML = html; panel.className = cls; panel.dataset.page = page; panel.hidden = false; spots().forEach((e, i) => { e.scrollTop = y[i] || 0; }); hideTip();
+  pbody.innerHTML = html; panel.className = cls; panel.dataset.page = page; panel.hidden = false; spots().forEach((e, i) => { e.scrollTop = y[i] || 0; }); hideTip(); drawGold();
 }
 const owned = i => [...save.eq, ...save.bag].some(it => it && it.k === 's' + i);   // map: only one attack-speed weapon per hero
 function buy(i) {

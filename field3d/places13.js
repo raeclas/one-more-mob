@@ -128,9 +128,9 @@ export function makePlaces(x) {
   // --- shop
   function openShop(keep) {
     const used = save.bag.filter(Boolean).length, full = used === save.bag.length;
-    const rows = SHOP.map((d, i) => `<div class="ware"><span>${d.name}<small>${d.aspd ? `+${d.aspd(0)}% attack speed${x.owned(i) ? ' · owned' : ''}` : `+${d.atk} attack`}</small></span><button data-buy="${i}" aria-label="Buy ${d.name} for ${fmt(d.price)} gold" ${full || save.gold < d.price || d.one && x.owned(i) ? 'disabled' : ''}>${fmt(d.price)} gold</button></div>`).join('');
+    const rows = SHOP.map((d, i) => `<div class="ware"><span>${d.name}<small>${d.aspd ? `+${d.aspd(0)}% attack speed${x.owned(i) ? ' · owned' : ''}` : `+${d.atk} attack`}</small></span><button data-buy="${i}" aria-label="Buy ${d.name} for ${fmt(d.price)} gold" ${full || d.one && x.owned(i) ? 'disabled' : `data-cost="${d.price}"`}>${fmt(d.price)} gold</button></div>`).join('');
     screen({ page: 'shop', art: 'shop', title: 'Shop', who: 'Shopkeeper', keep, still: keep,
-      main: `<p>Gold ${fmt(save.gold)} · Bag ${used} of ${save.bag.length}</p>${rows}<p>Bought items go to your bag. Wear them from Gear.</p>` });
+      main: `<p>Gold <span data-gold></span> · Bag ${used} of ${save.bag.length}</p>${rows}<p>Bought items go to your bag. Wear them from Gear.</p>` });
     x.each('[data-buy]', d => x.buy(+d.buy));
   }
 
