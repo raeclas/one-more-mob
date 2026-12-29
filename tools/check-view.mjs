@@ -21,4 +21,6 @@ free = false; send('pointerdown', 1, 0, 0); send('pointerup', 1, 0, 0); assert.e
 send('pointerdown', 1, 0, 0); send('pointercancel', 1, 0, 0); assert.equal(taps, 1, 'a cancelled press is not a tap');
 for (let i = 0; i < 99; i++) send('wheel', 0, 0, 0, { deltaY: 999, deltaMode: 0 }); assert(near(settle().dist, 1.8), 'zooming out stops');
 view.home(); const back = settle(); assert(near(back.yaw, 0) && near(back.pitch, HOME.pitch) && near(back.dist, 1), 'back to the usual view');
+view.use('town'); assert(near(settle().pitch, 0.27), 'the town is seen from lower down'); send('pointerdown', 1, 0, 0); send('pointermove', 1, 50, 0); send('pointermove', 1, 900, 0); send('pointerup', 1, 900, 0);
+assert(near(settle().yaw, -0.95), 'the town does not turn to its empty side'); view.use('zone'); assert(near(settle().yaw, 0), 'the fields keep their own view'); view.use('town'); assert(near(settle().yaw, -0.95), 'and the town its own');
 console.log('view OK');

@@ -3,6 +3,7 @@
 // Places are written as in those pictures: x and y from 0 to 1, y down, the target's middle at (.5, .335), him at (.5, .545), one picture 16 m wide on Slime King.
 // ctx: { camera, addFx, juice, hero: () => unit }. A target is a game unit: x, z, r, h, obj. Needs a renderer made with stencil: true (he stands in front of his own cuts).
 import * as THREE from 'three';
+import { makePixelCuts } from './pixel-cuts.js';
 
 const R = (a, b) => a + Math.random() * (b - a), clamp = v => Math.max(0, Math.min(1, v)), ramp = (t, a, b) => clamp((t - a) / (b - a)), out = p => 1 - Math.pow(1 - p, 3), rad = Math.PI / 180;
 const C = h => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace);   // colours go to the screen as they are, like in the painted pictures
@@ -12,17 +13,16 @@ const HERO = 0x80, FOE = 0x40, share = g => { g.userData.shared = true; return g
 const kept = new Set(), keep = (kind, m) => { if (!kept.has(kind)) { kept.add(kind); m.userData.shared = true; } return m; };
 
 // Hairs: long smears of noise (red) and soft lumps (green), both spread evenly from 0 to 1.
-let grainTex = null;
-function grain() {
-  if (grainTex) return grainTex;
+let grainTex = null; const grain = () => grainTex ||= noise(1, 25, 6, 6);
+function noise(r1, r2, g1, g2) {   // two fields of noise, each blurred up and down, then sideways
   const N = 256, field = (ry, rx) => {
     let a = Float32Array.from({ length: N * N }, Math.random);
     const pass = (r, step, line) => { const b = new Float32Array(N * N); for (let l = 0; l < N; l++) { let s = 0; for (let i = -r; i <= r; i++) s += a[l * line + ((i + N) % N) * step]; for (let i = 0; i < N; i++) { b[l * line + i * step] = s; s += a[l * line + ((i + r + 1) % N) * step] - a[l * line + ((i - r + N) % N) * step]; } } a = b; };
     for (let i = 0; i < 3; i++) { pass(rx, 1, N); pass(ry, N, 1); }
     const ix = Uint32Array.from(a, (_, i) => i).sort((p, q) => a[p] - a[q]), o = new Uint8Array(N * N); ix.forEach((p, i) => { o[p] = i / (N * N) * 256; }); return o;
   };
-  const a = field(1, 25), b = field(6, 6), d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { d[i * 4] = a[i]; d[i * 4 + 1] = b[i]; d[i * 4 + 3] = 255; }
-  const t = grainTex = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  const a = field(r1, r2), b = field(g1, g2), d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { d[i * 4] = a[i]; d[i * 4 + 1] = b[i]; d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
 const VERT = 'varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', FULL = 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -91,7 +91,8 @@ const FLECK_F = 'varying vec2 v; uniform vec3 color, halo; uniform float lit; vo
 // Seconds from the start of a cut to its hit; the damage number waits for it.
 export const CUT_HIT = { W: 0.13, E: 0.2, R: 0.17, T: 0.17, F: 0.22, D: 0.66, SQ: 0.24, SW: 0.24, M: 1.06 };
 
-export function makeOmniCuts({ camera, addFx, juice, hero }) {
+// renderer and foes: give both to get the pixel cuts (pixel-cuts.js) in place of the ones below
+export function makeOmniCuts({ camera, addFx, juice, hero, renderer, foes }) {
   const q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), v3 = new THREE.Vector3();
   const stamp = (obj, bit) => obj.traverse(o => { for (const m of [].concat(o.isMesh && o.material || [])) if (!m.userData.fx && m.stencilRef !== bit) Object.assign(m, { stencilWrite: true, stencilRef: bit, stencilWriteMask: HERO | FOE, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }); });
   const punch = {}, lens = () => { camera.zoom = 1 + Object.values(punch).reduce((a, b) => a + b, 0); camera.updateProjectionMatrix(); };
@@ -153,7 +154,7 @@ export function makeOmniCuts({ camera, addFx, juice, hero }) {
   }
 
   const SPARK = { color: WHITE, halo: BLUE, lit: 0.8 }, DUSTY = 0xccdbc2;
-  return {
+  const cuts = {
     rest() { night = null; },   // for the test page: the next cut may go dark again
     dark: () => !!big?.dark,   // true while a dark cut plays: the game then leaves out its white hit flash
     Q(tg) {   // Trailing Light: one thin line, every hit
@@ -220,4 +221,5 @@ export function makeOmniCuts({ camera, addFx, juice, hero }) {
       s.zoom('M', 0.09, [RING, 0.6, 0.35, 0.8]); s.after(HIT, () => juice(0.85));
     },
   };
+  return foes ? Object.assign(cuts, makePixelCuts({ renderer, camera, addFx, juice, hero, foes, kit: { stage, clear, claim, darken, stamp, only, LAYER, HERO, FOE, noise: () => noise(3, 3, 1, 1) } })) : cuts;
 }

@@ -34,9 +34,11 @@ button:disabled{opacity:.45;cursor:default}
 .num i{font:600 11px system-ui,sans-serif;font-style:normal;margin-right:5px;color:var(--c,#fff);opacity:.9}
 .num.gold{color:var(--acc);font-size:16px}
 .num.q{color:#ffdc50;font-size:12px}
-.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font:var(--head);font-size:15px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.9)}
-.tag small{display:block;font-size:12px;color:#ffb0a0}.tag.open small{color:#bfe8a0}
+.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font:var(--head);font-size:15px;line-height:1.25;white-space:nowrap;text-shadow:0 0 3px #000,0 1px 4px #000,0 0 10px #000a}
+.tag small{display:block;font:500 12px system-ui,sans-serif;color:#f1efe6}
 #flash{position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none}
+#cutm{position:absolute;display:flex;gap:3px;transform:translate(-50%,10px)}#cutm i{width:5px;height:5px;border-radius:50%;background:#0f1217b0;border:1px solid #ffffff66}#cutm i.on{background:#ffd24a;border-color:#ffd24a}
+.gear13 #panel{bottom:var(--barH,0)}.gear13 #banner{white-space:normal;width:94vw}.gear13 #banner b{font-size:30px}
 #fade{position:fixed;inset:0;background:#10140c;opacity:0;pointer-events:none;z-index:20}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#10140c;transition:opacity .8s;z-index:21}
 
@@ -62,7 +64,7 @@ button:disabled{opacity:.45;cursor:default}
   display:grid;grid-template-columns:auto auto minmax(240px,1fr) auto auto;gap:16px;align-items:start}
 #procs{position:absolute;left:0;right:0;bottom:100%;height:0;pointer-events:none}
 .lab{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
-#acts{display:grid;grid-template-columns:repeat(2,76px);gap:6px}
+#acts{display:grid;grid-template-columns:repeat(3,68px);gap:6px}
 .act{height:44px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font-size:11px;font-weight:600}
 .act svg{width:18px;height:18px;color:var(--ink)}
 .act.on svg{color:var(--acc)}
@@ -107,10 +109,10 @@ button:disabled{opacity:.45;cursor:default}
 #tip p:empty{display:none}
 
 /* ---------- panel: hero sheet, shop, forge, boss list ---------- */
-#panel{position:fixed;inset:0;z-index:10;background:#0009;display:grid;place-items:center}
-#panel .box{position:relative;width:min(540px,calc(100vw - 20px));max-height:min(80vh,640px);display:flex;flex-direction:column;padding:16px;background:var(--bg);border:1px solid var(--line2);border-radius:10px}
+#panel{position:fixed;inset:0;z-index:10;background:#0003;display:grid;place-items:center end;padding-right:14px}
+#panel .box{position:relative;width:min(460px,calc(100vw - 20px));max-height:min(80vh,640px);display:flex;flex-direction:column;padding:16px;background:var(--bg);border:1px solid var(--line2);border-radius:10px}
 #pclose{position:absolute;top:10px;right:10px;width:40px;height:40px;padding:0;display:grid;place-items:center;background:none;border:0;color:var(--dim)}
-#pbody{overflow:auto;font-size:14px;touch-action:pan-y}
+#pbody{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;font-size:14px;touch-action:pan-y}
 #pbody h3{margin:2px 48px 10px 0;font:var(--head);font-size:20px}#pbody h4{margin:12px 0 4px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 #pbody p{margin:6px 0;font-size:13px;color:var(--dim);line-height:1.4}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;background:var(--bg2);border-radius:8px;margin-bottom:10px}
@@ -148,6 +150,15 @@ button:disabled{opacity:.45;cursor:default}
 .detail p{margin:6px 0 0}
 table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table.odds td{padding:4px;border-top:1px solid var(--line)}table.odds td+td{text-align:right}
 
+/* zones, bosses and skills */
+.three,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.grid{grid-template-columns:repeat(5,1fr);margin-bottom:14px}
+.three button{padding:7px 4px;font-size:12px;font-weight:500;line-height:1.35;color:var(--dim)}.three b{display:block;color:var(--acc);font-size:13px}
+.grid button{height:44px;padding:0}.grid .off{border-style:dashed;color:var(--dim);background:none}.grid .here{background:var(--acc);border-color:var(--acc);color:#1b1508}.grid .sel{outline:2px solid var(--ink);outline-offset:-1px}
+.pager{display:flex;align-items:center;gap:8px;margin:10px 0 8px}.pager b{flex:1;text-align:center;font:var(--head);font-size:15px}.pager button{width:44px;height:44px;padding:0;font-size:20px}
+#pbody .goal{display:block;position:sticky;bottom:0;width:100%;height:46px;margin-top:8px;background:var(--acc);border-color:var(--acc);color:#1b1508;box-shadow:0 0 0 6px var(--bg)}#pbody .goal:disabled{opacity:1;background:#3b382f;border-color:#3b382f;color:#b8b09a}
+.sk{display:grid;grid-template-columns:22px 1fr auto 40px;gap:10px;align-items:center;width:100%;min-height:46px;padding:0 4px;text-align:left;background:none;border-width:1px 0 0;border-color:var(--line);border-radius:0;font-weight:500}.sk svg{width:22px;height:22px}.sk i{font-style:normal;font-size:12px;letter-spacing:1px;color:var(--acc)}.sk em{font-style:normal;text-align:right}.sk.sel{background:var(--bg2)}.sk.off{color:var(--dim)}.sk.off i{color:var(--faint)}
+.more{padding:4px 4px 12px 36px;font-size:13px;color:var(--dim)}
+
 /* ---------- touch: no keyboard, no hover ---------- */
 @media (hover:none){.cb .hk{display:none}}
 
@@ -179,7 +190,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
   .cb.auto::before{display:none}
   .cb.auto .lbl{display:block;font-size:11px}
   #tip{left:8px;right:8px;width:auto}
-  #panel{place-items:end stretch}
+  #panel{place-items:end stretch;padding-right:0}
   #panel .box{width:100%;max-height:82vh;border-radius:16px 16px 0 0;border-bottom:0;padding:12px 14px calc(14px + var(--sb))}
   #pclose{width:44px;height:44px;top:6px;right:6px}
   .tabs button{height:48px}
@@ -194,6 +205,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
   <symbol id="i-spark" viewBox="0 0 24 24"><path class="ln" d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></symbol>
   <symbol id="i-feather" viewBox="0 0 24 24"><path class="ln" d="M20 4C11 4 5 10 5 19M5 19l4-4M10 10h6M8 14h5"/></symbol>
   <symbol id="i-town" viewBox="0 0 24 24"><path class="ln" d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path class="ln" d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol>
   <symbol id="i-skull" viewBox="0 0 24 24"><path class="ln" d="M12 3c4.5 0 8 3 8 7.5 0 2.5-1.3 4.2-3 5V20H7v-4.5c-1.7-.8-3-2.5-3-5C4 6 7.5 3 12 3z"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/></symbol>
   <symbol id="i-fx" viewBox="0 0 24 24"><path class="ln" d="M4 20l10-10M14 4v3M20 10h-3M18.5 5.5l-2 2M10 3.5l1 2M20.5 14l-2-1"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path class="ln" d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle class="ln" cx="12" cy="13" r="3.2"/></symbol>
@@ -215,6 +227,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
   <div id="acts">
     <button class="act" id="aHeroes"><svg viewBox="0 0 24 24"><use href="#i-sword"/></svg>Heroes</button>
     <button class="act" id="aTown"><svg viewBox="0 0 24 24"><use href="#i-town"/></svg>Town</button>
+    <button class="act" id="aZones"><svg viewBox="0 0 24 24"><use href="#i-map"/></svg>Zones</button>
     <button class="act" id="aBoss"><svg viewBox="0 0 24 24"><use href="#i-skull"/></svg>Bosses</button>
     <button class="act on" id="aFx"><svg viewBox="0 0 24 24"><use href="#i-fx"/></svg>Effects</button>
     <button class="act" id="aLog"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg>Log</button>
@@ -240,7 +253,7 @@ table.odds{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}table
 <div id="panel" hidden><div class="box"><button id="pclose" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path class="ln" d="M6 6l12 12M18 6L6 18"/></svg></button><div id="pbody"></div></div></div>
 <div id="fade"></div>
 <div id="load">Loading…</div>
-<script type="module">
+<script type="module" onerror="const l = document.getElementById('load'); l.textContent = 'Something did not load. Tap to try again.'; l.onclick = () => location.reload()">
 // One More Mob in 3D. Start in town, gear up, pick a gate. Hero, fields and bosses follow the original map's
 // numbers (REFERENCE-MAP.md, HEROES-REFERENCE.md); values marked "starting value" are ours.
 import * as THREE from 'three';
@@ -248,10 +261,19 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';
 import { makeTextures, heroInk, heroMaterial } from './effects.js';
 import { HeroMotion } from './hero-motion.js';
+import { heroSprite, spriteSun } from './hero-sprite.js';
 import { makeOmniCuts, CUT_HIT } from './omni-cuts.js';
 import { makeView } from './view.js';
-import { AREAS, BAG, TREASURES, WORLD, BOSSES, C, CLASSES, UNIT, EQ, EQNAME, GRID_STEP, H, MOBNAME, SHOP, SKILLS, SPECIAL, SP, VER, W, WHEEL, ZONES, slots } from './data.js';
-import { BOSS_GAP, MAXLV, ODDS, RESPAWN, STAT, WALK, addBag, addXp, agi, attack, cdOf, setHaste, bossNeed, bestBoss, upgradeSave, bossRoll, catchUp, curB, dotEvery, dotFast, dotScale, durOf, fieldFell, fieldFoes, fieldLoot, fmt, gear, grow, inLine, info, intel, interval, isOpen, itemLevel, lockText, lootText, lvOf, need, orbEvery, palSees, pctText, palWalk, pct, perHit, roam, shamanPick, permGain, speed, ticketName, swapOf, usable, useSave } from './rules.js';
+import { makeHub } from './town.js';
+import { SLIME_ART, buildPlaces } from './slimes.js';
+import * as N from './gear13.js';   // the 13-slot gear
+import { newFight, strikes, hit, dealt, tally } from './omni13.js';
+import { makeUI } from './gear13-ui.js';
+import { makeHud } from './hud13.js';
+import { makeGear } from './gear13-window.js';
+import { makePlaces } from './places13.js';
+import { AREAS, BAG, CHARMS, TREASURES, WORLD, BOSSES, C, CLASSES, UNIT, EQ, EQNAME, GRID_STEP, H, MOBNAME, SHOP, SKILLS, SPECIAL, SP, VER, W, WHEEL, ZONES, slots } from './data.js';
+import { BOSS_GAP, MAXLV, ODDS, RESPAWN, STAT, WALK, addBag, addXp, agi, attack, cdOf, setHaste, bossNeed, bestBoss, upgradeSave, bossRoll, brawl, catchUp, curB, dotEvery, dotFast, dotScale, durOf, fieldFell, fieldFoes, fieldLoot, fmt, gear, grow, inLine, info, intel, interval, isOpen, itemLevel, lockText, lootText, lvOf, need, orbEvery, palSees, pctText, palWalk, pct, perHit, roam, shamanPick, permGain, speed, ticketName, swapOf, usable, useSave, walk, skillById } from './rules.js';
 
 const PHONE = matchMedia('(pointer: coarse)').matches;
 const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -260,15 +282,23 @@ const R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x
 // --- save
 // The account is a list of heroes; each hero is its own save, as in the map (level, skills, gear, bag and gold are all the
 // character's). The first hero keeps the old key, so saves from before heroes carry on as it.
-const params = new URLSearchParams(location.search), ACCT = 'omm3d-acct', keyOf = id => id === 'h1' ? 'omm3d2' : 'omm3d2:' + id;
+const params = new URLSearchParams(location.search), OLD = params.has('old');   // ?old: the game before the 13-slot gear, with all 20 classes and its own saves
+if (!OLD) N.start();   // rewrites the lists, so before anything reads them
+const ACCT = N.on ? 'omm3d-gear-acct' : 'omm3d-acct', keyOf = id => N.on ? 'omm3d-gear:' + id : id === 'h1' ? 'omm3d2' : 'omm3d2:' + id;
+if (N.on && !localStorage.getItem('omm3d-moved')) {   // once: the furthest old Omniblade carries on here, unless the gear trial's hero is further; the old saves stay as they are
+  const get = k => JSON.parse(localStorage.getItem(k) || 'null'), olds = (get('omm3d-acct')?.heroes || [{ id: 'h1', cls: 'omni' }]).filter(h => h.cls === 'omni').map(h => get(h.id === 'h1' ? 'omm3d2' : 'omm3d2:' + h.id)).filter(s => s?.eq && s.bag).map(upgradeSave).sort(N.further);
+  const best = olds.at(-1), had = get(keyOf('h1'));
+  if (best && !params.has('new') && (!had || N.further(best, had) > 0)) { if (had) localStorage.setItem('omm3d-gear-before', JSON.stringify(had)); localStorage.setItem(keyOf('h1'), JSON.stringify(N.bring(best))); }
+  localStorage.setItem('omm3d-moved', '1');
+}
 const readAcct = () => JSON.parse(localStorage.getItem(ACCT) || 'null');
 if (params.has('new')) {   // drop ?new so a reload doesn't wipe again
   for (const h of readAcct()?.heroes || [{ id: 'h1' }]) localStorage.removeItem(keyOf(h.id));
-  localStorage.removeItem(ACCT); history.replaceState(null, '', location.pathname);
+  localStorage.removeItem(ACCT); history.replaceState(null, '', location.pathname + (N.on ? '' : '?old'));
 }
 const acct = readAcct() || { active: 'h1', next: 2, heroes: [{ id: 'h1', cls: 'omni' }] }, KEY = keyOf(acct.active);
 localStorage.setItem(ACCT, JSON.stringify(acct));
-const save = Object.assign({ cls: acct.heroes.find(h => h.id === acct.active).cls, lvl: 1, xp: 0, gold: 0, eq: [...Array.from({ length: 6 }, () => ({ k: 's0', p: 0 })), null, null, null], bag: [], used: [], streak: [], boss: 0, skills: { Q: 1 }, perm: 0, btimes: [], fbT: {}, lastBoss: 0, spT: [] }, JSON.parse(localStorage.getItem(KEY) || '{"v":3,"beat":0}'));
+const save = Object.assign({ cls: acct.heroes.find(h => h.id === acct.active).cls, lvl: 1, xp: 0, gold: 0, eq: N.on ? [{ k: 's0', p: 0 }] : [...Array.from({ length: 6 }, () => ({ k: 's0', p: 0 })), null, null, null], bag: [], used: [], streak: [], boss: 0, skills: { Q: 1 }, perm: 0, btimes: [], fbT: {}, lastBoss: 0, spT: [] }, JSON.parse(localStorage.getItem(KEY) || '{"v":3,"beat":0}'));
 if (save.slots) { save.eq = [...save.slots.map(o => ({ k: o.i < 3 ? 's' + o.i : `b${o.i - 2}.3`, p: o.p })), null, null, null]; delete save.slots; }   // old saves: one weapon per boss became the set's Blade
 save.bag = Array.from({ length: BAG }, (_, i) => save.bag[i] || null);
 save.eq = Array.from({ length: EQ.length }, (_, i) => save.eq[i] || null);
@@ -296,16 +326,17 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.25 : 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
+renderer.shadowMap.enabled = renderer.localClippingEnabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // only the town and the platform cast shadows
 scene.background = new THREE.Color(0x9cc6e8);
 scene.fog = new THREE.Fog(0x9cc6e8, 30, 62); const haze = { near: 30, far: 62 };   // haze: the fog at the usual distance; it moves back as the camera does
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 200);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 260);
 let viewK = 1;
 function fit() {   // centre the view in the space above the console
   renderer.setSize(innerWidth, innerHeight);
   const k = document.getElementById('console').offsetHeight; camera.aspect = innerWidth / (innerHeight + k); viewK = innerHeight / Math.max(1, innerHeight - k); camera.setViewOffset(innerWidth, innerHeight + k, 0, k, innerWidth, innerHeight);
 }
 fit(); addEventListener('resize', fit);
-scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x4a5a2a, 1.6));
+const sky = new THREE.HemisphereLight(0xe8f4ff, 0x4a5a2a, 1.6); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xfff2d8, 1.8); sun.position.set(-8, 14, 6); scene.add(sun);
 
 // --- textures
@@ -369,29 +400,30 @@ const PATHS = { ...(save.cls === 'necro' && { nicholas: 'graveyard/character-vam
   bossKraken: 'bosses/boss-kraken', bossMole: 'bosses/boss-mole', bossCandle: 'bosses/boss-candle', bossRat: 'bosses/boss-rat', bossStareater: 'bosses/boss-stareater',
   bossPanther: 'bosses/boss-panther', bossYeti: 'bosses/boss-yeti', bossWyrm: 'bosses/boss-wyrm', bossFlower: 'bosses/boss-flower', bossGolem: 'bosses/boss-golem' };
 const PROPS = ['tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'rock_largeA', 'rock_largeC', 'rock_smallA', 'rock_smallC', 'plant_bush', 'plant_bushLarge', 'grass', 'grass_large', 'flower_redA', 'flower_yellowA', 'mushroom_red', 'stump_old'];
-const TOWN = ['town/fountain-round', 'town/stall-red', 'town/stall-green', 'town/lantern', 'town/banner-red', 'town/wall-doorway-round', 'town/tree-high-round', 'dungeon/barrel', 'dungeon/weapon-sword', 'dungeon/shield-round', 'dungeon/chest'];
+
 
 const toonRamp = new THREE.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, THREE.RedFormat);
 toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
 const TOON = new Set(['slime', 'slimeKing', 'snake', 'elemWater', 'elemEarth', 'elemFire', 'elemSpark', 'elemVoid', 'bossKraken', 'bossMole', 'bossCandle', 'bossRat', 'bossStareater', 'bossPanther', 'bossYeti', 'bossWyrm', 'bossFlower', 'bossGolem']);   // our Blender models (tools/blender/) get cel shading
-// --- 2D trial (?mage): drawn sprites stand in for the Volt Rat and the Wax Tyrant, seen from a low camera at the side
+// --- 2D art: the drawn sprites; the Lightning Mage and the Noble Sorceress stand in for one Volt Rat and one Wax Tyrant
 const SPRITES = { mage: { file: 'lightning-mage', w: 144, h: 184, tall: 168, foot: 8, cols: 14, fps: 10, idle: 12, die: 14 },
   noble: { file: 'noble-sorceress', w: 208, h: 216, tall: 168, foot: 8, cols: 14, fps: 10, idle: 12, die: 14 },
   acolyteF: { file: 'acolyte-f', w: 168, h: 160, tall: 120, foot: 8, cols: 14, fps: 10, idle: 12, die: 14 },
-  acolyteM: { file: 'acolyte-m', w: 168, h: 160, tall: 120, foot: 8, cols: 14, fps: 10, idle: 12, die: 14 } }, SIDE = params.has('mage');   // row 0 idle, row 1 death; drawn facing right
-if (SIDE) {
+  acolyteM: { file: 'acolyte-m', w: 168, h: 160, tall: 120, foot: 8, cols: 14, fps: 10, idle: 12, die: 14 }, ...SLIME_ART };   // row 0 idle, row 1 death; drawn facing right
+if (N.on) {
   Object.assign(BOSSES.find(B => B.mob === 'bossRat'), { mob: 'mage', h: 4.4, r: 1.2, aura: 0xffd24a });
   Object.assign(BOSSES.find(B => B.mob === 'bossCandle'), { mob: 'noble', h: 4.4, r: 1.2, aura: 0xff6a1f });
   for (const z of ZONES) if (z.mob === 'slime') z.mob = 'acolyte'; MOBNAME.acolyte = 'Monster';   // a woman or a man, picked at each spawn
 }
+const upright = mat => { mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    vec3 lean = (modelMatrix * vec4(0., transformed.y, 0., 0.)).xyz; if (abs(lean.y) > 1e-4) {
+      vec4 up = projectionMatrix * viewMatrix * (modelMatrix * vec4(transformed.x, 0., 0., 1.) + vec4(0., dot(lean, lean) / lean.y, 0., 0.)); gl_Position.z = up.z / up.w * gl_Position.w; }`); }; };   // depth as if it stood upright, so a leaning card doesn't cut through whoever is behind it
 function makeSprite(key, height, tint) {   // answers the same calls as a 3D unit
   const S = SPRITES[key], map = models[key].clone(), px = height / S.tall, mat = new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, fog: false, color: tint || 0xffffff });
   map.repeat.set(1 / S.cols, 0.5);
-  mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-    vec3 lean = (modelMatrix * vec4(0., transformed.y, 0., 0.)).xyz; if (abs(lean.y) > 1e-4) {
-      vec4 up = projectionMatrix * viewMatrix * (modelMatrix * vec4(transformed.x, 0., 0., 1.) + vec4(0., dot(lean, lean) / lean.y, 0., 0.)); gl_Position.z = up.z / up.w * gl_Position.w; }`); };   // depth as if it stood upright, so a leaning card doesn't cut through whoever is behind it
+  upright(mat);
   const root = new THREE.Group(), card = new THREE.Mesh(new THREE.PlaneGeometry(S.w * px, S.h * px).translate(0, (S.h / 2 - S.foot) * px, 0), mat); card.rotation.order = 'YXZ'; root.add(card);   // turns and leans on its feet
-  const sh = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.scale.set(height * 0.6, 1, height * 0.6); sh.position.y = 0.03; root.add(sh); scene.add(root);
+  const sh = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.scale.set(height * (S.wide || 0.6), 1, height * (S.wide || 0.6) * (S.wide ? 0.6 : 1)); sh.position.y = 0.03; root.add(sh); scene.add(root);
   let t = 0, row = 'idle';
   const draw = () => { const n = Math.floor(t * S.fps); map.offset.set((row === 'die' ? Math.min(n, S.die - 1) : n % S.idle) / S.cols, row === 'die' ? 0 : 0.5); };
   const lit = { emissive: { setScalar: () => mat.color.setScalar(1.7), copy: () => mat.color.set(tint || 0xffffff) }, userData: {}, dispose() { map.dispose(); mat.dispose(); sh.material.dispose(); card.geometry.dispose(); } };   // the hit flash
@@ -410,7 +442,7 @@ function makeUnit(key, height, tint) {
     o.frustumCulled = false;
     if (o.material.name === 'Outline') { o.material = new THREE.MeshBasicMaterial({ color: o.material.color }); mats.push(o.material); return; }   // inverted-hull outline: flat, never tinted or flashed
     const m = o.material;
-    o.material = own ? heroMaterial(m, sun.position) : TOON.has(key) ? new THREE.MeshToonMaterial({ name: m.name, color: m.color, map: m.map, vertexColors: m.vertexColors, emissive: m.emissive, gradientMap: toonRamp }) : m.clone();
+    o.material = own ? heroMaterial(m, N.on ? spriteSun : sun.position) : TOON.has(key) ? new THREE.MeshToonMaterial({ name: m.name, color: m.color, map: m.map, vertexColors: m.vertexColors, emissive: m.emissive, gradientMap: toonRamp }) : m.clone();
     if (tint && !own) o.material.color.multiply(new THREE.Color(tint));
     if (o.material.emissive) o.material.userData.e0 = o.material.emissive.clone();   // glowing parts keep their own glow after a hit flash
     mats.push(o.material);
@@ -427,7 +459,8 @@ function makeUnit(key, height, tint) {
 }
 // Our own hero moves by hero-motion.js. It works in steps of 1/60 s; the screen shows the way between the last two, so he runs smoothly at any frame rate.
 function ownMotion(u) {
-  const k = heroData.height / u.h, M = new HeroMotion(heroData, WALK * k, SWING), bones = M.names.map(n => u.obj.getObjectByName(n)), ST = 1 / 60;
+  const model = u.obj, k = heroData.height / u.h, art = N.on && heroSprite(renderer, model, k, upright); if (art) { u.art = art; u.root.add(u.obj = art.card); u.turn = (yaw, lean) => art.card.rotation.set(-lean, yaw - u.root.rotation.y, 0); }   // the new game shows him as a 2D sprite, ?old as the 3D model
+  const M = new HeroMotion(heroData, WALK * k, SWING), bones = M.names.map(n => model.getObjectByName(n)), ST = 1 / 60;
   let pend = 0, left = 0, kind = 'idle', half = 0, a = null, b = null, sx, sy;
   let rise = 0, big = 2;   // rise: seconds left of the big sword move that goes with a skill, the fast cuts wait for it; big: which of the three it was
   u.mixer = { update(dt) { pend += dt; rise -= dt; } };
@@ -442,10 +475,12 @@ function ownMotion(u) {
       const f = b && pend > 0 ? Math.max(0, Math.min(1, (i * n / steps * ST - left) / pend)) : 1, px = sx + (x - sx) * f, py = sy + (y - sy) * f;
       M.step(kind, px, py, turn, half, b ? n / steps * ST : ST); a = b; b = { t: M.turns, h: M.hips, yaw: M.yaw, x: px, y: py }; if (!a) a = b;
     }
-    left = b && n ? all - n * ST : all; pend = 0; sx = x; sy = y; const f = Math.max(0, Math.min(1, left / ST)), mix = (p, q) => p + (q - p) * f;
+    left = b && n ? all - n * ST : all; pend = 0; sx = x; sy = y; const f = Math.max(0, Math.min(1, left / ST)), mix = (p, q) => p + (q - p) * f, pose = () => {
     bones.forEach((o, i) => { const p = a.t[i], q = b.t[i], s = p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3] < 0 ? -1 : 1; o.quaternion.set(mix(p[0] * s, q[0]), mix(p[1] * s, q[1]), mix(p[2] * s, q[2]), mix(p[3] * s, q[3])).normalize(); });
-    bones[0].position.set(mix(a.h[0], b.h[0]), mix(a.h[1], b.h[1]), mix(a.h[2], b.h[2]));
-    const dyaw = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)), ox = (mix(a.x, b.x) - x) / k, oz = -(mix(a.y, b.y) - y) / k, near = Math.hypot(ox, oz) < 0.5, c = Math.cos(turn), s = Math.sin(turn);   // he is drawn where that moment had him, so a standing foot doesn't slip
+    bones[0].position.set(mix(a.h[0], b.h[0]), mix(a.h[1], b.h[1]), mix(a.h[2], b.h[2])); };
+    const dyaw = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw));
+    if (art) return art.show(kind, turn, a.yaw + dyaw * f - turn, view.yaw, performance.now() / 1000, pose);
+    pose(); const ox = (mix(a.x, b.x) - x) / k, oz = -(mix(a.y, b.y) - y) / k, near = Math.hypot(ox, oz) < 0.5, c = Math.cos(turn), s = Math.sin(turn);   // he is drawn where that moment had him, so a standing foot doesn't slip
     u.obj.position.set(near ? ox * c - oz * s : 0, 0, near ? ox * s + oz * c : 0); u.obj.rotation.y = a.yaw + dyaw * f - turn;
   };
 }
@@ -460,7 +495,7 @@ function anim(u, name, once = false, rate = 1) {
 }
 const LIFT = 200 * UNIT;   // Anti-Gravity Device: up at 200 units a second for a second, then a fast drop
 const liftY = u => { const t = now - u.lift; return !(t < 1.05) ? 0 : t < 1 ? LIFT * t : LIFT * (1.05 - t) / 0.05; };
-function place(u) { u.root.position.set(u.x, liftY(u), u.z); u.root.rotation.y = Math.PI / 2 - u.face; }
+function place(u) { u.root.position.set(u.x, liftY(u) + (u.y || 0), u.z); u.root.rotation.y = Math.PI / 2 - u.face; }
 function release(o) {   // free GPU memory of a finished effect; shared geometry is kept
   o.traverse(c => { if (c.material && !c.material.userData.shared) c.material.dispose(); if (c.geometry && !c.geometry.userData.shared && !c.isSprite) c.geometry.dispose(); });
 }
@@ -474,10 +509,11 @@ function removeUnit(u) { if (u.bar) u.bar.remove(); scene.remove(u.root); for (c
 let hero, mobs = [];
 function spawn(x, z, slot) {
   const step = zone.size;   // three sizes in a row
-  const m = makeUnit(zone.mob, (zone.mob === 'snake' ? 1.3 : zone.mob === 'slime' ? 0.9 : zone.mob === 'acolyte' ? 2 : 1.3) + (zone.mob === 'slime' ? 0.2 : 0.22) * step, zone.tint);
+  const m = makeUnit(zone.mob, SLIME_ART[zone.mob] ? SPRITES[zone.mob].high * (1 + 0.12 * step) : (zone.mob === 'snake' ? 1.3 : zone.mob === 'slime' ? 0.9 : zone.mob === 'acolyte' ? 2 : 1.3) + (zone.mob === 'slime' ? 0.2 : 0.22) * step, zone.tint);
   Object.assign(m, { x, z, face: Math.PI / 2 + R(-0.6, 0.6), hp: zone.hp, max: zone.hp, r: 0.55, born: 0, slot });
   m.root.scale.setScalar(0.01); place(m); anim(m, 'idle'); m.mixer.update(R(0, 2)); mobs.push(m);
 }
+let downed = 0; const drawBoard = () => hub.board(['TARGET', curB().name.toUpperCase()], ['DEFEATED', String(downed)]);   // the platform's two light screens; downed: kills since you arrived
 function spawnBoss() {
   for (const m of mobs) removeUnit(m); mobs = [];
   sel = null; const B = curB(), V = VER[B.ver || 0], b = makeUnit(B.mob, (B.h || 5.5) * (V ? V.size : 1), V ? V.tint : B.tint);
@@ -486,8 +522,12 @@ function spawnBoss() {
     ring.onBeforeRender = () => { ring.rotation.y += 0.004; }; b.root.add(ring); b.mats.push(ring.material);
   }
   if (B.aura) { const a = new THREE.Mesh(groundGeo, glowMat(tex.magic_05, B.aura)); a.position.y = 0.06; a.scale.set(5.5, 1, 5.5); a.onBeforeRender = () => { a.rotation.y += 0.006; }; b.root.add(a); b.mats.push(a.material); }   // the element's aura, a piece of its own at the feet
-  boss = Object.assign(b, { x: C.x + (B.aura ? 4 : 0), z: C.z - (B.aura ? 0 : 4.5), face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true, t0: now });
-  place(boss); anim(boss, 'idle'); mobs.push(boss);
+  if (B.bubbles) {   // the king's own puddle: 36 pictures in a loop, flat on the floor
+    const t = models.auraBubbles.clone(), a = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ color: N.on && B.aura || 0x3fdc3a, alphaMap: t, transparent: true, depthWrite: false })); t.repeat.set(1 / 6, 1 / 6); a.position.y = 0.07; a.scale.set(11, 1, 11);
+    a.onBeforeRender = () => { const n = Math.floor(performance.now() / 80) % 36; t.offset.set(n % 6 / 6, 1 - (Math.floor(n / 6) + 1) / 6); }; b.root.add(a); b.mats.push(a.material); a.material.addEventListener('dispose', () => t.dispose());
+  }
+  boss = Object.assign(b, { ...hub.boss, face: Math.PI / 2, hp: B.hp, max: B.hp, r: B.r || 1.8, t: 0, born: 1, still: true, t0: now });
+  place(boss); anim(boss, 'idle'); mobs.push(boss); hub.summon(boss); drawBoard();
 }
 
 // --- feedback
@@ -504,8 +544,9 @@ function levelBeam(x, z) {
   groundFx('magic_05', x, z, 2, 7, 0xffc040, 1.4, { spin: 2 });
   burst('star_06', x, 1, z, 24, 0xffe9a0, 5, 0.7, 1.2);
 }
-function hurt(m, d, cls = '', label = '', color = '', show = true) {
+function hurt(m, d, cls = '', label = '', color = '', show = true, e) {   // e: the trial's hit event, for the free cut's pool
   if (m.dead || !mobs.includes(m)) return false;   // a delayed hit (Meteor Fall) landing after travel hits nothing
+  if (e) dealt(save.cut, e, m.hp);
   m.hp -= d; if (show) num(m.x, m.still ? 6 : 2, m.z, (label ? `<i>${label}</i>` : '') + fmt(d), cls, cls ? 1.1 : 0.8, color); m.hit = 0.08; flashUnit(m, true);
   if (!m.still) {   // a small health bar over a monster once it's been hit
     if (!m.bar) { m.bar = document.createElement('div'); m.bar.className = 'mhp'; m.bar.innerHTML = '<i></i>'; fxl.appendChild(m.bar); }
@@ -530,7 +571,7 @@ function payAway() {
   drawLevel(); localStorage.setItem(KEY, JSON.stringify(save));
   if (sec < 60 && !r.drops.length || !r.kills && !r.boss) return;   // a short look away with nothing to show pays quietly
   const h = Math.floor(sec / 3600), mn = Math.floor(sec % 3600 / 60), row = (k, v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`;
-  const drops = {}; for (const [big, small] of r.drops) if (!/^Skill ticket/.test(big)) { const k = big.replace(/!$/, '') + (/lost/.test(small) ? ' (bag full, lost)' : ''); drops[k] = (drops[k] || 0) + 1; }
+  const drops = {}; for (const [big, small] of r.drops) if (!/^Skill ticket/.test(big)) { const k = N.on && /^Another |kept as a duplicate/.test(big + small) ? 'Duplicate ' + big.replace(/^Another /, '') : big.replace(/!$/, '') + (/lost/.test(small) ? ' (bag full, lost)' : ''); drops[k] = (drops[k] || 0) + 1; }
   const skills = SKILLS.filter(s => (save.skills[s.id] || 0) > (sk0[s.id] || 0)).map(s => row(s.name, sk0[s.id] ? `level ${sk0[s.id]} → ${save.skills[s.id]}` : 'learned')).join('');   // tickets, told once
   show(`<h3>While you were away</h3><p>${h ? h + ' h ' : ''}${mn} min ${f ? 'in ' + f.name : 'in the boss arena'}. Your hero kept ${f ? 'hunting' : 'fighting'}.</p>
     ${r.boss ? row('Bosses beaten', fmt(r.boss)) : ''}${Object.entries(drops).map(([k, n]) => row(k, '×' + n)).join('')}${skills}
@@ -555,6 +596,7 @@ function reward(m) {   // field kill: the rolls live in rules.js fieldLoot; this
 const newLog = () => ({ t0: Date.now(), kills: 0, fb: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl });
 if (!save.log) save.log = newLog();
 function logKill(g, x, a, fb) { const L = save.log; L.kills++; if (fb) L.fb++; L.gold += g; L.xp += x; L.perm += a; }
+const drops13 = B => { const x = 1 + gear().luck, p = v => pctText(Math.min(1, v * x)); return `${B.aura13 ? 'Aura' : 'Gear'} ${p(B.drop)}${B.ticket ? ` · ticket ${p(B.tk)}` : ''}${B.charm ? ` · talisman ${p(B.charm[1])}` : ''}`; };
 function openLog() {
   const L = save.log, h = Math.max(1 / 3600, (Date.now() - L.t0) / 3.6e6), g = gear(), B = curB(), f = where === 'zone' ? zone : null;
   const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`, per = v => `${fmt(v)} <em>(${fmt(v / h)} an hour)</em>`;
@@ -563,11 +605,10 @@ function openLog() {
     ${row('Monsters', per(L.kills))}${row('Zone bosses', per(L.fb))}${row('Gold', per(L.gold))}${row('EXP', per(L.xp))}${row('Levels', `${L.lv0} → ${save.lvl}`)}${row('Permanent attack', '+' + fmt(L.perm))}
     <div class="btns"><button data-newlog>Start a new log</button></div>
     <h4>Rates</h4>${row('Attack', fmt(attack(g)))}${row('Attacks a second', (1 / interval()).toFixed(2))}
-    ${row('Critical hit', g.crit > 0 ? `${+(g.critp * 100).toFixed(1)}% · ×${g.crit < 100 ? +g.crit.toFixed(2) : fmt(g.crit)}` : 'none')}${row('Extra skill hit', g.proc > 0 ? `${+(g.procp * 100).toFixed(1)}% · ${g.proc < 100 ? +g.proc.toFixed(2) : fmt(g.proc)}× attack` : 'none')}
-    ${row('Damage bonuses', `basic ${pct(g.basic)} · skill ${pct(g.skill)} · all ${pct(g.all)}${g.allx ? ' · all again ' + pct(g.allx) : ''}${g.skillx ? ' · skill again ' + pct(g.skillx) : ''}${g.basicx ? ' · basic again ' + pct(g.basicx) : ''}`)}
+    ${N.on ? '' : row('Critical hit', g.crit > 0 ? `${+(g.critp * 100).toFixed(1)}% · ×${g.crit < 100 ? +g.crit.toFixed(2) : fmt(g.crit)}` : 'none') + row('Extra skill hit', g.proc > 0 ? `${+(g.procp * 100).toFixed(1)}% · ${g.proc < 100 ? +g.proc.toFixed(2) : fmt(g.proc)}× attack` : 'none') + row('Damage bonuses', `basic ${pct(g.basic)} · skill ${pct(g.skill)} · all ${pct(g.all)}${g.allx ? ' · all again ' + pct(g.allx) : ''}${g.skillx ? ' · skill again ' + pct(g.skillx) : ''}${g.basicx ? ' · basic again ' + pct(g.basicx) : ''}`)}
     ${row('Item level', fmt(itemLevel()))}${row('Permanent attack', fmt(save.perm))}
     ${f ? row(f.name + ' Money Bag', `${+(f.bag * 100).toFixed(2)}% · ${fmt(f.roll * f.bagX)} gold`) : ''}
-    ${row(B.name + ' drop', lootText(B) + (save.noGear ? ' · equipment drops off' : ''))}
+    ${row(B.name + ' drop', (N.on ? drops13(B) : lootText(B)) + (save.noGear ? ' · equipment drops off' : ''))}
     ${row(B.name + ' last kills', bt && bt.length ? bt.map(t => t.toFixed(1) + ' s').join(' · ') : 'none yet')}`);
   pbody.querySelector('[data-newlog]').onclick = () => { save.log = newLog(); store(); openLog(); };
 }
@@ -581,7 +622,7 @@ function spawnFieldBoss() {
   burst('star_06', m.x, 1.5, m.z, 30, 0xffd070, 5, 0.8, 1.2);
 }
 function bossDown() {   // ladder and special bosses: the rolls live in rules.js bossRoll; this adds the effects
-  const B = curB(), b = boss, id = save.boss; bossT = BOSS_GAP;
+  const B = curB(), b = boss, id = save.boss; bossT = BOSS_GAP; downed++; drawBoard();
   const bt = save.btimes[id] = (save.btimes[id] || []).slice(-4); bt.push(now - b.t0);   // last 5 clear times (map -bosstime)
   juice(0.9, 400); levelBeam(b.x, b.z); burst('spark_06', b.x, 3, b.z, 60, 0xffb040, 9, 1.2, 1.2);
   const got = bossRoll();
@@ -614,13 +655,13 @@ function drawLevel() {
   $('lvl').textContent = 'Level ' + save.lvl; $('lv2').textContent = save.lvl;
   $('xpfill').style.width = $('xpfill2').style.width = pct;
   $('sAtk').textContent = fmt(attack()); $('sSpd').textContent = (1 / interval()).toFixed(2) + '/s';
-  $('sInt').textContent = fmt(intel()); $('sAgi').textContent = fmt(agi()); $('gv').textContent = fmt(save.gold);
+  $('sInt').textContent = fmt(intel()); $('sAgi').textContent = fmt(N.on ? itemLevel() : agi()); $('gv').textContent = fmt(save.gold);
   drawItems(); drawSkills();
   for (const g of spots) if (g.zone) { const o = anyOpen(g.area); g.el.classList.toggle('open', o); g.glow.visible = o; }
 }
 
 // Omniblade's own cuts (omni-cuts.js). A few may be skipped at the high game speeds, where dozens would start at once.
-const CUTS = save.cls === 'omni' ? makeOmniCuts({ camera, addFx, juice, hero: () => hero }) : null, cutFx = (id, tg) => { if (fxOn && fxList.length < 160) CUTS[id](tg); };
+const CUTS = save.cls === 'omni' ? makeOmniCuts({ camera, addFx, juice, hero: () => hero, ...(N.on && { renderer, foes: () => mobs }) }) : null, cutFx = (id, tg) => { if (fxOn && fxList.length < 160) CUTS[id](tg); };
 // --- skills: each known passive rolls on every basic hit (effects by slot, shared by the classes for now)
 const PROC = {
   Q(x, z) { groundFx('slash_03', x, z, 1.5, 3, 0xffffff, 0.22, { rot: R(0, 6), y: 1 }); },   // the classes whose Q rolls (Omniblade's never does)
@@ -879,11 +920,29 @@ function classTick() {   // every game step: what runs on its own clock
   for (const id in marks) if (marks[id].t <= now) dropMark(id);
   if (VSP) for (const m of [...mobs]) if (!m.dead && m.v && marked(m) && m.v.next <= now) { m.v.next = now + dotEvery(aspd()); tick(m); }
 }
+// The gear trial's fight (omni13.js). One shown hit can stand for several strikes: each kind of damage in it becomes one number.
+let F13 = null;
+function strike13(tg) {
+  const F = F13 ||= newFight(), g = gear(), was = F.triple, ev = [], sum = new Map();
+  if (CUTS && lvl('Q')) cutFx('Q', tg);
+  for (let k = strikes(g, Math.random); k > 0; k--) hit(F, save.cut, g, now, where === 'boss', Math.random, ev);
+  for (const e of ev) { const key = e.id === 'Q' ? 'Q' : e.id + e.copy + e.free, o = sum.get(key); if (o) { o.d += e.d; o.crits = Math.max(o.crits, e.crits); } else sum.set(key, { ...e }); }
+  if (F.triple !== was) { const s = slotOf('E'); procUI(s, 0, s.name); if (CUTS) cutFx('E', tg); }   // the proc itself deals nothing, so no event says it
+  for (const e of sum.values()) {
+    const s = e.id !== 'hit' && slotOf(e.id), crit = e.crits > 1 ? ' · critical \u00d7' + e.crits : e.crits ? ' · critical' : '', name = s && (e.free ? `Free ${s.name}` : e.copy ? `${s.name} again` : s.name) + crit;
+    if (!s) { hurt(tg, e.d, '', '', '', false, e); continue; }   // up to 10 hits a second: only the skills show a number
+    if (e.id === 'Q') { num(tg.x, tg.still ? 6.5 : 2.4, tg.z, `<i>Passive Q${crit}</i> ${fmt(e.d)}`, 'q', 1, '', 2.4, 0.5); hurt(tg, e.d, '', '', '', false, e); continue; }
+    const cut = !s.over, wait = cut ? CUT_HIT[e.id] || 0.05 : 0.04;   // E: the state's damage, no cut of its own
+    if (cut && !e.copy) { if (CUTS && CUTS[e.id]) cutFx(e.id, tg); procUI(s, e.d, name); }
+    soon(wait + (e.copy ? 0.12 : 0), () => hurt(tg, e.d, e.free ? 'huge' : cut ? 'big' : '', name, SKC[e.id], true, e));
+  }
+}
 function strike(tg) {   // one basic attack
   let h = 0; for (const [a, v] of hastes) if (v.t > now) h += v.pct; else hastes.delete(a); setHaste(h);
   const c = mults(), { g, atk, sk } = c;
   swings++;
   burst('spark_04', tg.x, tg.still ? 2 : 0.8, tg.z, 4, 0xfff0c0, 4, 0.45, 0.3);
+  if (N.on) return strike13(tg);
   for (const s of pending.splice(0)) use(s, tg, c);   // casts that wait for this hit
   // The map: hit = attack x (1 + basic %) x (1 + all %). Critical chances add up to 35% at most; a crit hits for
   // hit x (the pieces' critical damage added up), never less than the hit.
@@ -930,64 +989,60 @@ function strike(tg) {   // one basic attack
 }
 function drawOrbs() { const p = skB.W.querySelector('.orbs') || skB.W.appendChild(Object.assign(document.createElement('span'), { className: 'orbs' })); p.textContent = lvl('W') ? orbs : ''; }
 
-// --- town: shop, forge and the gates
-const townGroup = new THREE.Group(), fieldGroup = new THREE.Group(), spots = [], panel = document.getElementById('panel'), pbody = document.getElementById('pbody');
-scene.add(townGroup, fieldGroup);
+// --- town: the people there, and what each one opens. The place itself is town.js
+let hub, places = null; const fieldGroup = new THREE.Group(), spots = [], panel = document.getElementById('panel'), pbody = document.getElementById('pbody');
+scene.add(fieldGroup);
 let busy = false;
-function put(key, x, z, s = 1, ry = 0) { const o = models[key].scene.clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); townGroup.add(o); return o; }
 function spot(kind, x, z, ax, az, tagY, html, extra = {}) {
   const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = html; document.getElementById('tags').appendChild(el);
   const s = Object.assign({ kind, x, z, ax, az, tagY, el }, extra); spots.push(s); return s;
 }
-function buildTown() {
-  const stones = canvasTex(256, (g, n) => {   // cobbled square
-    g.fillStyle = '#9c968a'; g.fillRect(0, 0, n, n);
-    for (let i = 0; i < 260; i++) { g.fillStyle = ['#aaa497', '#8d877b', '#b5afa2', '#7f7a70'][i % 4]; g.beginPath(); g.ellipse(R(0, n), R(0, n), R(6, 12), R(5, 9), R(0, 3), 0, 7); g.fill(); }
-  });
-  stones.wrapS = stones.wrapT = THREE.RepeatWrapping; stones.repeat.set(12, 12);
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(17.5, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: stones }));
-  plaza.position.set(C.x, 0.01, C.z); townGroup.add(plaza);
-  put('town/fountain-round', C.x, C.z, 2);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.4; put('town/lantern', C.x + Math.cos(a) * 9, C.z + Math.sin(a) * 9, 1.5); }
-  put('town/stall-red', C.x - 5.5, C.z + 2, 2.4); put('town/banner-red', C.x - 7.5, C.z + 3.2, 2); put('dungeon/chest', C.x - 3.8, C.z + 3.4, 1.3, 0.3);
-  spot('shop', C.x - 5.5, C.z + 2, C.x - 5.5, C.z + 4.5, 3.6, 'Shop');
-  put('town/stall-green', C.x + 5.5, C.z + 2, 2.4); put('dungeon/barrel', C.x + 7.4, C.z + 3.2, 1.4); put('dungeon/weapon-sword', C.x + 3.9, C.z + 3.6, 1.6, 0.8); put('dungeon/shield-round', C.x + 7.1, C.z + 1, 1.6, -0.4);
-  spot('forge', C.x + 5.5, C.z + 2, C.x + 5.5, C.z + 4.5, 3.6, 'Forge');
-  AREAS.forEach((area, i) => {   // one gate per area in a staggered arc across the north (two rings so labels never overlap); the boss arena to the south
-    const a = Math.PI * 1.02 + (i + 0.5) / AREAS.length * Math.PI * 0.96, r = i % 2 ? 1 : 1.25, gx = C.x + Math.cos(a) * 11 * r, gz = C.z - 0.5 + Math.sin(a) * 10 * r, z = ZONES.find(f => f.area === area);
-    gate(gx, gz, `${PHONE ? area.replace('Zones ', '').replace(' to ', '–') : area}<small>${z.req.boss ? 'Boss ' + z.req.boss : 'Open'}</small>`, { zone: z, area });
-  });
-  gate(C.x, C.z + 12, 'Boss arena<small>Open</small>', { boss: true });
-  for (let i = 0; i < 26; i++) { const a = R(0, 6.28), r = R(19, 26); put('town/tree-high-round', C.x + Math.cos(a) * r, C.z + Math.sin(a) * r, R(2.4, 3.4), R(0, 6)); }
-}
-function gate(x, z, html, extra) {
-  const ry = Math.atan2(C.x - x, C.z - z);
-  const g = put('town/wall-doorway-round', x, z, 3, ry + Math.PI / 2);   // the model's wall runs along its z axis
-  const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()); g.position.x += x - c.x; g.position.z += z - c.z;   // its origin is at one end
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.9), new THREE.MeshBasicMaterial({ map: tex.p_glow, color: extra.boss ? 0xff6040 : 0x4aa0ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  glow.position.set(x, 1.5, z); glow.rotation.y = ry; townGroup.add(glow);
-  const s = spot('gate', x, z, x + Math.sin(ry) * 1.2, z + Math.cos(ry) * 1.2, 3.8, html, extra); s.glow = glow;
-  if (extra.boss) s.el.classList.add('open');
+function buildTown() { for (const p of hub.spots) spot(p.kind, p.x, p.z, p.ax, p.az, p.tagY, '', { name: p.name }); }
+function drawTags() {
+  const open = ZONES.filter(isOpen).length, B = BOSSES[Math.min(save.beat, bestBoss())], t = { zones: `${open} of ${ZONES.length} zones open`, boss: B.id < save.beat ? 'Every open boss is beaten' : `${B.name} is waiting`, forge: 'Raise your gear', shop: 'Buy a blade' };
+  for (const s of spots) s.el.innerHTML = `${s.name}<small>${t[s.kind]}</small>`;
 }
 function say(text, ms = 4000) { hint.textContent = text; hint.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => hint.style.opacity = 0, ms); }
 function used(w) { if (!save.used.includes(w)) { save.used.push(w); store(); } }
-const anyOpen = area => ZONES.some(z => z.area === area && isOpen(z));
 function act(s) {
-  used('town'); hint.style.opacity = 0;
-  if (s.kind === 'shop') return openShop();
-  if (s.kind === 'forge') return openForge();
-  if (s.boss) return openArena();
-  if (anyOpen(s.area)) return openArea(s.area);
-  s.el.animate([{ transform: 'translate(-50%,-100%)' }, { transform: 'translate(-46%,-100%)' }, { transform: 'translate(-54%,-100%)' }, { transform: 'translate(-50%,-100%)' }], { duration: 300 });
-  say(`Locked: needs ${lockText(s.zone)}`);
+  used('town'); hint.style.opacity = 0; hero.face = Math.atan2(s.z - hero.z, s.x - hero.x);
+  ({ zones: openZones, boss: openArena, forge: openForge, shop: openShop })[s.kind](undefined, true);
 }
-function openArea(area) {   // the fields behind one gate, each with its own lock
-  show(`<h3>${area}</h3><p>Pick a zone.</p>` + ZONES.map((z, i) => z.area !== area ? '' :
-    `<div class="row"><span>${z.name} <em>${fmt(z.hp)} HP · ${fmt(z.roll)} gold${z.xp ? ` · ${fmt(z.xp)} EXP` : ''}${z.perm ? ` · +${fmt(z.perm)} permanent attack, up to ${fmt(z.cap)}` : ''}</em></span>${isOpen(z) ? `<button data-zone="${i}">Go</button>` : `<em>Needs ${lockText(z)}</em>`}</div>`).join(''));
-  pbody.querySelectorAll('[data-zone]').forEach(b => b.onclick = () => go(+b.dataset.zone));
+// What the hero does a second to one target, and each skill's share of it, from the same sums as the time away. Worked out when a panel needs it.
+let mightKey = '', might = null;
+function power() {
+  const key = JSON.stringify([save.lvl, save.perm, save.skills, save.eq, save.bag]); if (key === mightKey) return might;
+  if (N.on) { let n = 5; mightKey = key; return might = tally(gear(), () => (n = n * 16807 % 2147483647) / 2147483647); }
+  const test = s => { useSave(s); const hp = 1e12 * attack(), m = { x: 0, z: 0, r: 0, hp, back: 0, mark: 0, big: true }; let n = 5; brawl([m], { x: 0, z: 0 }, 300, () => {}, () => (n = n * 16807 % 2147483647) / 2147483647); return Math.max(1e-9, (hp - m.hp) / 300); };   // the same dice each time, so two heroes differ only by what they wear and know
+  try { const dps = test(save), share = {}; for (const s of SKILLS) if (usable(s)) share[s.id] = Math.max(0, 1 - test({ ...save, skills: { ...save.skills, [s.id]: 0 } }) / dps); mightKey = key; return might = { dps, share }; } finally { useSave(save); }
 }
-function show(html, keep) { const y = pbody.scrollTop; pbody.innerHTML = html; panel.hidden = false; pbody.scrollTop = keep ? y : 0; hideTip(); }
+const took = s => s < 1 ? 'under 1 s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : 'days';
+const line = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+const pager = (title, back, on) => `<div class="pager"><button data-turn="-1" aria-label="Earlier" ${back ? '' : 'disabled'}>‹</button><b>${title}</b><button data-turn="1" aria-label="Later" ${on ? '' : 'disabled'}>›</button></div>`;
+const each = (sel, fn) => pbody.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b.dataset));
+function sparkle(wins, plus) { burst('star_06', hero.x, 1.5, hero.z, 20 + wins * 5, 0xffe9a0, 6, 0.7, 1); if (plus >= 10) flash(300, 0.4); }
+let hud = null;   // the new bottom bar, made once the old one's buttons work
+const uiX = N.on && { save, pbody, zone: () => zone, lockText, owned: i => owned(i), buy: i => buy(i), show, each, line, pager, store, drawLevel, openHero, go, power, took, where: () => where, say, sparkle, figure: "assets/heroes/omniblade-full.png" };
+const ui = N.on && { ...makeUI(uiX), gear: makeGear(uiX), places: makePlaces(uiX) };
+let pickZ = 0;
+function openZones(at, greet) {   // every zone by area, what the hero would earn in it, and the best one for each reward. greet: opened by talking to the guide
+  if (ui) return ui.places.openZones(at, greet);
+  pickZ = at ?? (zone ? zone.i : ZONES.findLastIndex(isOpen)); const z = ZONES[pickZ], ok = isOpen(z), a = AREAS.indexOf(z.area), g13 = N.on && gear(), dps = power().dps * (g13 ? (1 + g13.mobd) / (1 + g13.bossd) : 1), max = save.lvl >= MAXLV, left = Math.max(0, z.cap - save.perm);
+  const kills = z => 60 / (z.hp / dps + 0.7), PAY = { gold: z => (z.sure + z.roll * (0.2 + z.bag * z.bagX)) * kills(z) * (g13 ? 1 + g13.goldx : 1), xp: z => max ? 0 : z.xp * kills(z), perm: z => permGain(z, 1) * 0.025 * kills(z) };
+  const best = k => ZONES.filter(isOpen).reduce((b, z) => PAY[k](z) > (b ? PAY[k](b) : 0) ? z : b, null);
+  show(`<h3>Zones</h3><div class="three">${[['gold', 'Best gold'], ['xp', 'Best EXP'], ['perm', 'Best permanent']].map(([k, t]) => { const q = best(k); return `<button ${q ? `data-z="${ZONES.indexOf(q)}"` : 'disabled'}>${t}<b>${q ? q.name : k === 'xp' && max ? 'Top level' : 'None yet'}</b></button>`; }).join('')}</div>
+    ${pager(z.area, a, a < AREAS.length - 1)}
+    <div class="grid">${ZONES.map((q, i) => q.area !== z.area ? '' : `<button data-z="${i}" aria-label="${q.name}" class="${isOpen(q) ? '' : 'off'} ${q === zone ? 'here' : ''} ${i === pickZ ? 'sel' : ''}">${i + 1}</button>`).join('')}</div>
+    <h3>${z.name}</h3>${ok ? '' : line('Opens with', lockText(z))}${line('Health', fmt(z.hp))}${line('Time to kill', took(z.hp / dps))}${line('Gold a minute', fmt(PAY.gold(z)))}${z.xp && !max ? line('EXP a minute', fmt(PAY.xp(z))) : ''}${z.perm ? line('Permanent attack left', left ? fmt(left) : 'All collected') : ''}
+    <button class="goal" data-hunt ${ok && z !== zone ? '' : 'disabled'}>${z === zone ? 'You are here' : ok ? 'Go hunting' : 'Closed for now'}</button>`, at != null);
+  each('[data-z]', d => openZones(+d.z)); each('[data-turn]', d => openZones(ZONES.findIndex(q => q.area === AREAS[a + +d.turn]))); each('[data-hunt]', () => go(pickZ));
+}
+function show(html, keep, cls = '', page = '') {   // cls: whose styles the window wears; page: what the bar highlights
+  const spots = () => [pbody, ...pbody.querySelectorAll('[data-keep]')], y = keep ? spots().map(e => e.scrollTop) : [];
+  pbody.innerHTML = html; panel.className = cls; panel.dataset.page = page; panel.hidden = false; spots().forEach((e, i) => { e.scrollTop = y[i] || 0; }); hideTip();
+}
 function openShop(keep) {
+  if (ui) return ui.places.openShop(keep);
   const free = save.bag.filter(x => !x).length;
   const rows = SHOP.map((d, i) => `<div class="row"><span>${d.name} <em>${d.aspd ? `+${d.aspd(0)}% attack speed${owned(i) ? ' · owned' : ''}` : `+${d.atk} attack`}</em></span><button data-buy="${i}" ${!free || save.gold < d.price || d.one && owned(i) ? 'disabled' : ''}>${fmt(d.price)} gold</button></div>`).join('');
   show(`<h3>Shop</h3>${rows}<p>Gold ${fmt(save.gold)} · bag ${BAG - free} / ${BAG}. Bought items go to your bag; equip them from Hero, Gear.</p>`, keep);
@@ -1068,6 +1123,7 @@ function gearAct(a) {
 }
 let forgeSel = null, forgeMsg = '';
 function openForge(keep) {
+  if (ui) return ui.gear.open('enhance', keep);
   const it = forgeSel && save[forgeSel.w][forgeSel.i], f = it && info(it);
   if (!f || !f.cost) forgeSel = null;
   const o = [0, 3, 7, 10, 15].map(p => pctText(ODDS(p, f?.odds)));
@@ -1090,31 +1146,38 @@ function enhance(n) {   // the original's walk-on pads: 1, 10 or 30 attempts in 
   if (wins) { burst('star_06', hero.x, 1.5, hero.z, 20 + wins * 5, 0xffe9a0, 6, 0.7, 1); if (it.p >= 10) flash(300, 0.4); }
   store(); drawLevel(); openForge(true);
 }
-const BPAGE = 10;   // bosses to a page
-function openArena(page) {
-  const top = bestBoss(), last = Math.ceil(BOSSES.length / BPAGE) - 1, at = Math.max(0, Math.min(last, page ?? Math.floor(top / BPAGE))), sp = SPECIAL.filter(S => S.need <= save.beat), next = SPECIAL[sp.length];
-  const time = id => save.btimes[id]?.length ? ` · last ${save.btimes[id].at(-1).toFixed(1)} s` : '';
-  show(`<h3>Boss arena</h3><p>Pick a boss. It comes back after each kill until you leave. Your item level: <b>${fmt(itemLevel())}</b> (boss gear in the 6 normal slots).</p>
-    <div class="row"><span>Equipment drops <em>off: bosses still give skill tickets and talismans</em></span><button data-nogear>${save.noGear ? 'Off' : 'On'}</button></div>
-    <h4>Bosses ${at * BPAGE + 1} to ${Math.min(BOSSES.length, (at + 1) * BPAGE)}</h4>` + BOSSES.slice(at * BPAGE, (at + 1) * BPAGE).map(B => {
-    const no = B.id > top; return `<div class="row ${no ? 'locked' : ''}"><span>${B.name} <em>${fmt(B.hp)} HP · drops a ${lootText(B)}${save.streak[B.id] ? ` · streak ${save.streak[B.id]}` : ''}${time(B.id)}${no ? ` · needs item level ${fmt(B.need)}` : ''}</em></span><button data-boss="${B.id}" ${no ? 'disabled' : ''}>Fight</button></div>`; }).join('')
-    + `<div class="btns"><button data-page="0" ${at ? '' : 'disabled'}>First</button><button data-page="${at - 1}" ${at ? '' : 'disabled'}>Back</button><button data-page="${at + 1}" ${at < last ? '' : 'disabled'}>Next</button><button data-page="${last}" ${at < last ? '' : 'disabled'}>Last</button></div>
-    <h4>Special bosses</h4>${sp.reverse().map(S => { const i = S.id - SP, t = save.spT[i]; return `<div class="row ${t ? 'locked' : ''}"><span>${S.name} <em>${fmt(S.hp)} HP · drops a ${lootText(S)}${time(S.id)}${t ? ` · back in ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : ''}</em></span><button data-sp="${i}" ${t ? 'disabled' : ''}>Fight</button></div>`; }).join('')}
-    ${next ? `<div class="row locked"><span>${next.name} <em>opens once boss ${next.need} is beaten</em></span></div>` : ''}`);
-  pbody.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => go({ boss: +b.dataset.boss }));
-  pbody.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => go({ boss: SP + +b.dataset.sp }));
-  pbody.querySelectorAll('[data-page]').forEach(b => b.onclick = () => openArena(+b.dataset.page));
-  pbody.querySelector('[data-nogear]').onclick = () => { save.noGear = !save.noGear; store(); openArena(at); };
+const BPAGE = 15; let pickB = null, special = false;
+function openArena(at, greet) {   // at: the boss picked. Summoning takes the hero straight to the platform, from anywhere
+  if (ui) return ui.places.openArena(at, greet);
+  const list = special ? SPECIAL : BOSSES, top = special ? SPECIAL.filter(S => S.need <= save.beat).length - 1 : bestBoss();
+  pickB = Math.max(0, Math.min(list.length - 1, at ?? (special ? top : Math.min(save.beat, top)))); const B = list[pickB], pg = Math.floor(pickB / BPAGE), rest = special ? save.spT[pickB] : 0, ok = pickB <= top && !(rest > 0), tk = B.ticket && SKILLS.find(s => s.id === B.ticket), last = save.btimes[B.id]?.at(-1);
+  show(`<h3>Bosses</h3><div class="tabs"><button data-kind="" class="${special ? '' : 'on'}">Bosses</button><button data-kind="1" class="${special ? 'on' : ''}">Special bosses</button></div>
+    ${pager(`${pg * BPAGE + 1} to ${Math.min(list.length, (pg + 1) * BPAGE)}`, pg, (pg + 1) * BPAGE < list.length)}
+    <div class="grid">${list.slice(pg * BPAGE, (pg + 1) * BPAGE).map((q, i) => { i += pg * BPAGE; return `<button data-b="${i}" aria-label="${q.name}" class="${i > top ? 'off' : ''} ${where === 'boss' && q === curB() ? 'here' : ''} ${i === pickB ? 'sel' : ''}">${i + 1}</button>`; }).join('')}</div>
+    <h3>${B.name}</h3>${pickB > top ? line('Opens', special ? `after boss ${B.need}` : `at item level ${fmt(B.need)}, yours is ${fmt(itemLevel())}`) : ''}${line('Health', fmt(B.hp))}${line('Time to kill', took(B.hp / power().dps))}${last ? line('Your last kill', last.toFixed(1) + ' s') : ''}${line('Gear', pctText(B.drop))}${tk ? line(tk.name + ' ticket', B.tk ? pctText(B.tk) : 'with the gear') : ''}${B.charm ? line(CHARMS[B.charm[0]].name, pctText(B.charm[1])) : ''}${save.streak[B.id] ? line('Kills since a drop', save.streak[B.id]) : ''}${B.cd ? line('Rests after a kill', Math.round(B.cd / 60) + ' min') : ''}
+    <div class="row"><span>Gear drops<br><em>Off: only skill tickets and talismans</em></span><button data-nogear>${save.noGear ? 'Off' : 'On'}</button></div>
+    <button class="goal" data-boss="${B.id}" ${ok ? '' : 'disabled'}>${ok ? 'Summon' : pickB > top ? 'Closed for now' : `Resting, back in ${Math.floor(rest / 60)}:${String(Math.floor(rest % 60)).padStart(2, '0')}`}</button>`, at != null);
+  each('[data-kind]', d => { special = !!d.kind; openArena(); }); each('[data-b]', d => openArena(+d.b)); each('[data-turn]', d => openArena((pg + +d.turn) * BPAGE)); each('[data-boss]', d => go({ boss: +d.boss }));
+  each('[data-nogear]', () => { save.noGear = !save.noGear; store(); openArena(pickB); });
+}
+let pickS = null;
+function skillsHtml() {
+  const { share } = power(), pc = v => v ? (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%' : '';
+  return `<p>The percentage is the skill's share of your damage. Tap a skill to read what it does.</p>` + SKILLS.map(s => { const l = save.skills[s.id] || 0, gone = hud && l && !usable(s), on = s.id === pickS, plus = l ? lvOf(s, gear()) - l : 0;
+    return `<button class="sk ${on ? 'sel' : ''} ${l && !gone ? '' : 'off'}" data-s="${s.id}" aria-expanded="${on}"><svg viewBox="0 0 24 24" style="color:${l ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}</span><i aria-label="Level ${l} of 7${plus ? `, ${plus} more from gear` : ''}">${gone ? 'Replaced' : '●'.repeat(l) + '○'.repeat(Math.max(0, 7 - l)) + (plus ? ` +${plus}` : '')}</i><em>${pc(share[s.id])}</em></button>${on ? `<div class="more">${skillLine(s)}${l < 7 ? `<br>Ticket: ${ticketName(s)}` : ''}</div>` : ''}`; }).join('')
+    + (CLS.swap === null && !CLS.auto ? '' : `<p>${CLS.swap === null ? '' : hud ? [['SQ', 'Q'], ['SW', CLS.swap || 'W']].map(([a, b]) => `${skillById(a).name} takes the place of ${skillById(b).name}.`).join(' ') : `SQ takes the place of Q, and SW of ${CLS.swap || 'W'}.`}${CLS.auto ? ' A ghost mark makes a skill button glow for 3.5s: with Auto off, tap it in time for full damage. With Auto on it goes off by itself at 1.5% damage.' : ''}</p>`);
 }
 function openHero(t = 'hero', keep) {
+  if (ui && t === 'gear') return ui.gear.open('gear', keep);
   if (!keep) delArm = false;
-  const tabs = `<div class="tabs">${['hero', 'gear', 'skills', 'heroes'].map(k => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${(N.on ? ['hero', 'skills'] : ['hero', 'gear', 'skills', 'heroes']).map(k => `<button data-tab="${k}" class="${k === t ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
   const body = t === 'gear' ? gearHtml()
     : t === 'heroes' ? `<p>Each hero keeps its own level, skills, gear, bag and gold. Only the hero you're playing hunts while you're away.</p>` + acct.heroes.map(h => {
       const lv = h.id === acct.active ? save.lvl : JSON.parse(localStorage.getItem(keyOf(h.id)) || '{}').lvl || 1;
       return `<div class="row"><span>${CLASSES[h.cls].name} <em>level ${fmt(lv)}</em></span>${h.id === acct.active ? '<b>Playing</b>' : `<button data-play="${h.id}">Play</button>`}</div>`;
     }).join('') + `<p>Create a hero</p>` + Object.entries(CLASSES).map(([c, C]) => `<div class="row"><span>${C.name} <em>${C.about}</em></span><button data-new="${c}">Create</button></div>`).join('')
-    : t === 'skills' ? `<p>Each known skill fires on a basic hit: by chance, every few hits, or when its cooldown is up.${CLS.swap === null ? '' : ` SQ takes the place of Q, and SW of ${CLS.swap || 'W'}.`}${CLS.auto ? ' A ghost mark makes a skill button glow for 3.5s: with Auto off, tap it in time for full damage. With Auto on it goes off by itself at 1.5% damage.' : ''}</p>` + SKILLS.map(s => { const lv = save.skills[s.id]; return `<div class="row ${lv ? '' : 'locked'}"><svg viewBox="0 0 24 24" style="color:${lv ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}${lv ? ' · level ' + lvOf(s, gear()) : ''}<br><em>${skillLine(s)}</em></span><em>${lv ? '' : 'Ticket: ' + ticketName(s)}</em></div>`; }).join('')
+    : t === 'skills' ? skillsHtml()
+    : ui ? ui.heroHtml()
     : `<div class="row"><span>Attack <em>(base + gear + 1) × (1 + attack %) − 1</em></span><b>${fmt(attack())}</b></div>
       <div class="row"><span>Intelligence <em>+1 attack each</em></span><b>${fmt(intel())}</b></div>
       <div class="row"><span>Permanent attack <em>flat, added to base attack · 2.5% chance a kill from zone 11</em></span><b>${fmt(save.perm)}</b></div>
@@ -1126,6 +1189,7 @@ function openHero(t = 'hero', keep) {
   pbody.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => openHero(b.dataset.tab));
   pbody.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playHero(b.dataset.play));
   pbody.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const id = 'h' + acct.next++; acct.heroes.push({ id, cls: b.dataset.new }); playHero(id); });
+  each('[data-s]', d => { pickS = pickS === d.s ? null : d.s; openHero('skills', true); });
   if (t === 'gear') wireGear();
 }
 function playHero(id) {   // the hero you leave doesn't hunt while you play another: its away mark goes
@@ -1133,28 +1197,31 @@ function playHero(id) {   // the hero you leave doesn't hunt while you play anot
   stale = true; acct.active = id; localStorage.setItem(ACCT, JSON.stringify(acct)); location.reload();
 }
 function enter(dest) {
+  const from = booted ? where : '', aimed = dest?.boss != null;
   leavePals(); shots = [];
   if (dest && dest.boss != null) { if (dest.boss >= SP && save.boss < SP) save.lastBoss = save.boss; save.boss = dest.boss; dest = 'boss'; }   // switch boss only now: a kill during the fade still pays the old one
   for (const m of mobs) removeUnit(m); mobs = []; boss = null; zone = null; sel = null; permTold = false;
   where = dest === 'town' || dest === 'boss' ? dest : 'zone'; if (where === 'zone') zone = ZONES[dest];
-  haze.near = where === 'town' ? 60 : 30; haze.far = where === 'town' ? 110 : 62;
-  townGroup.visible = where === 'town'; fieldGroup.visible = where !== 'town';
+  [haze.near, haze.far] = hub.enter(where); fieldGroup.visible = ground.visible = where === 'zone'; if (places && zone) { const n = Math.min(places.length - 1, Math.floor(zone.i / 3)); places.forEach((p, i) => { p.group.visible = i === n; }); ground.material.map = places[n].ground; } if (from !== where) view.use(where); snap = true;
+  hero.root.scale.setScalar(MODEL || where === 'zone' ? 1 : 1.4);   // the stand-in knight is short next to the townspeople
+  if (where === 'town') drawTags(); if (from !== 'boss') downed = 0;
   document.getElementById('tags').hidden = where !== 'town';
   $('aTown').disabled = where === 'town';
   document.getElementById('place').textContent = where === 'zone' ? zone.name : '';
   Object.assign(hero, { target: null, tx: null, spot: null });
-  hero.x = C.x; hero.z = where === 'town' ? C.z + 5 : where === 'zone' ? C.z + GRID_STEP : C.z;   // in a field, start beside the boss spot
+  if (where !== 'boss' || from !== 'boss') Object.assign(hero, where === 'zone' ? { x: C.x, z: C.z + GRID_STEP } : where === 'town' ? hub.arrive(from) : hub.fight);   // in a field, start beside the boss spot
+  hero.y = hub.ground(hero.x, hero.z); if (where === 'town') hero.face = from === 'zone' ? Math.PI / 2 : -Math.PI / 2;
   if (where === 'boss') {
     if (save.boss < SP) save.boss = Math.min(save.boss, bestBoss());   // gear removed since: drop to the highest boss you qualify for
-    spawnBoss();
+    spawnBoss(); if (aimed) { hero.target = boss; hero.picked = true; }   // naming a boss is also the order to fight it
   }
   if (where === 'zone') { slotT = []; zoneSlots = zone.slots; zoneSlots.forEach(([x, z], i) => spawn(x, z, i)); if (fresh && !kills) say(PHONE ? 'Tap a monster' : 'Click a monster');
     if (hold && hold.z === zone) { const { s, a, pal } = hold; callPals(s, a, lvOf(s, gear()), SKC[s.id], { x: pal.x, z: pal.z }); until.set(a, { t: Infinity, k: 0, lv: lvOf(s, gear()), color: SKC[s.id], s }); } }
   for (const g of decals.splice(0)) { scene.remove(g); g.material.dispose(); }
 }
-function go(dest) {   // short fade between town, zones and the boss arena
-  if (busy) return; busy = true; panel.hidden = true;
-  const f = document.getElementById('fade');
+function go(dest) {   // short fade between town, zones and the boss platform; a white flash to and from the platform
+  if (busy) return; panel.hidden = true; if (where === 'boss' && dest.boss != null) { enter(dest); store(); return; }   // already there: the next one is simply drawn in
+  busy = true; const f = document.getElementById('fade'); f.style.background = where === 'boss' || dest === 'boss' || dest.boss != null ? '#e8f6ff' : '';
   f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'forwards' }).onfinish = () => {
     enter(dest); store();
     f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).onfinish = () => busy = false;
@@ -1194,9 +1261,10 @@ autoB.classList.add('auto'); autoB.insertAdjacentHTML('beforeend', '<span class=
 function drawSkills() {
   let off = 0;
   for (const s of SKILLS) { const lv = save.skills[s.id] || 0; skB[s.id].classList.toggle('locked', !lv); skB[s.id].classList.toggle('swapped', lv > 0 && !usable(s)); skB[s.id].querySelector('.pips').innerHTML = '<i></i>'.repeat(lv); if (!lv) off++; }
-  lockB.innerHTML = `<svg viewBox="0 0 24 24"><rect class="ln" x="5" y="11" width="14" height="10" rx="2"/><path class="ln" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>+${off}`; lockB.hidden = !off;
+  lockB.innerHTML = `<svg viewBox="0 0 24 24"><rect class="ln" x="5" y="11" width="14" height="10" rx="2"/><path class="ln" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>+${off}`; lockB.hidden = !off; hud?.refresh();
 }
 function drawItems() {
+  if (ui) return;   // the new bar has no item grid
   $('items').innerHTML = save.eq.slice(0, 6).map(it => { const f = it && info(it); return `<button class="item ${f && f.kind === 'boss' ? 'boss' : ''}" title="${f ? f.name : 'Empty'}">${f ? `<svg viewBox="0 0 24 24">${ICON[f.icon]}</svg>` : ''}${it && it.p ? `<small>+${it.p}</small>` : ''}</button>`; }).join('');
 }
 let sel = null;   // the monster the player tapped: its card shows its stats
@@ -1206,13 +1274,14 @@ function drawTarget() {
   const p = Math.max(0, m.hp / m.max * 100);
   $('hpfill').style.width = p + '%'; $('hpv').textContent = `${fmt(Math.max(0, m.hp))} / ${fmt(m.max)}`; $('hpp').textContent = p.toFixed(1) + '%';
   if (m === boss) { const B = curB(); $('bossname').textContent = B.name; $('bosstag').textContent = B.cd ? 'Special' : '';
-    $('tinfo').textContent = 'Drops a ' + lootText(B); }
+    $('tinfo').textContent = N.on ? drops13(B) : 'Drops a ' + lootText(B); }
   else if (m.fb) { $('bossname').textContent = 'Zone boss'; $('bosstag').textContent = zone.name;
     $('tinfo').textContent = `${fmt(zone.fbGold)} gold · ${zone.xp ? fmt(zone.xp * 15) + ' EXP' : 'no EXP'}${zone.perm ? ' · 15 permanent attack rolls' : ''} · back ${zone.fbBack} s after it falls`; }
   else { $('bossname').textContent = MOBNAME[zone.mob]; $('bosstag').textContent = zone.name;
     $('tinfo').textContent = `${zone.sure ? fmt(zone.sure) + ' gold + ' : ''}${fmt(zone.roll)} gold (20%) · Money Bag ${fmt(zone.roll * zone.bagX)} (${+(zone.bag * 100).toFixed(2)}%) · ${zone.xp ? fmt(zone.xp) + ' EXP' : 'no EXP'}`; }
 }
 function skillLine(s) {   // when a skill fires and what it does, for the skills tab and tooltips
+  if (ui) return ui.skillText(s);
   const lv = lvOf(s, gear()) || 1, cd = s.cd && cdOf(s, lv), x = n => fmt(n) + '×', area = a => a.area || a.areaL || a.line ? ', area' : '', by = swapOf(s.id);
   const when = by && save.skills[by] ? `replaced by ${slotOf(by).name}` : !s.chance ? (s.perm ? 'always on' : '') : s.every ? 'every hit' : s.nth ? `every ${s.nth}th hit` : s.chance < 1 ? `${+(s.chance * 100).toFixed(2)}% a hit${cd ? `, once per ${cd} s` : ''}` : `cast every ${cd} s${s.next ? ', lands with the next hit' : ''}`;
   const j = s.roll && s.roll[0], over = s.over && (s.over > 1e6 ? '' : ` for ${durOf(s.over, lv)}s`);
@@ -1252,15 +1321,17 @@ for (const b of [...Object.values(skB), autoB, heroB]) {
 cmd.oncontextmenu = e => e.preventDefault();
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.cb')) hideTip(); if (!e.target.closest('#acts,#actsBtn')) $('acts').classList.remove('open'); });
 $('cmdw').onclick = e => { const mk = Object.keys(marks).find(id => skB[id].contains(e.target)); if (mk && releaseMark(slotOf(mk))) return; if (e.target.closest('.auto,[data-h]')) return; if (held) return held = false; openHero('skills'); };
-autoB.onclick = () => { autoHunt = !autoHunt; autoB.classList.toggle('on', autoHunt); autoB.querySelector('.lbl').textContent = autoHunt ? 'Auto' : 'Paused'; if (tipped === autoB) showTip(autoB); };
+autoB.onclick = () => { autoHunt = !autoHunt; autoB.classList.toggle('on', autoHunt); autoB.querySelector('.lbl').textContent = autoHunt ? 'Auto' : 'Paused'; if (tipped === autoB) showTip(autoB); if (N.on && autoHunt && where === 'town') say('Auto hunt starts when you enter a zone.'); };
 autoB.querySelector('.lbl').textContent = 'Paused';
 heroB.onclick = () => openHero('hero');
 $('face').onclick = $('chip').onclick = () => openHero('hero');
 $('items').onclick = () => openHero('gear');
 $('aTown').onclick = () => go('town');
 $('aBoss').onclick = () => openArena();
+$('aZones').onclick = () => openZones();
 $('aLog').onclick = () => openLog();
 $('aHeroes').onclick = () => openHero('heroes');
+if (N.on) { $('aHeroes').style.display = 'none'; $('sAgi').previousSibling.textContent = 'Item level'; document.body.classList.add('gear13'); hud = makeHud({ cmd, autoB, lockB, heroB, openHero, openGear: () => ui.gear.open(), go, upgrade: ui.gear.upgrade }); }
 $('aFx').onclick = () => { fxOn = !fxOn; $('aFx').classList.toggle('on', fxOn); };
 // Dev tools (test build): game speed runs the game update several times a frame; wipe asks for a second tap.
 const SPEEDS = [1, 2, 5, 10, 50];
@@ -1277,7 +1348,7 @@ function portrait() {
   if (MODEL) { for (const id of ['face', 'pf']) $(id).style.backgroundImage = `url(assets/${MODEL}.jpg)`; $('pf').style.backgroundPosition = '50% 38%'; return; }   // our own heroes have a painting
   const f = hero.face, bg = scene.background, fog = scene.fog, src = renderer.domElement;
   hero.face = Math.PI / 2; place(hero); hero.mixer.update(0);
-  scene.background = new THREE.Color(0x1d232c); scene.fog = null; townGroup.visible = fieldGroup.visible = ground.visible = false;
+  scene.background = new THREE.Color(0x1d232c); scene.fog = null; fieldGroup.visible = ground.visible = false;
   let h = src.height * 0.9, w = h * 104 / 140; if (w > src.width * 0.9) { w = src.width * 0.9; h = w * 140 / 104; }
   const pc = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(Math.atan(0.75 / 5)) * src.height / h) * 180 / Math.PI, src.width / src.height, 0.5, 50);
   const at = new THREE.Vector3(hero.x, 1.05, hero.z);
@@ -1289,11 +1360,11 @@ function portrait() {
   scene.background = bg; scene.fog = fog; ground.visible = true; hero.face = f; place(hero);
 }
 
-// --- input: tap a building, gate or monster; otherwise walk there
+// --- input: tap a person or a monster; otherwise walk there
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
 const onScreen = (x, y, z) => { tmpV.set(x, y, z).project(camera); return tmpV.z < 1 && { x: (tmpV.x + 1) / 2 * innerWidth, y: (1 - tmpV.y) / 2 * innerHeight }; };   // false behind the camera
 const screenDist = (x, y, z, e) => { const p = onScreen(x, y, z); return p ? Math.hypot(p.x - e.clientX, p.y - e.clientY) : Infinity; };
-const view = makeView(renderer.domElement, { tap: tapAt, press() { if (!hero || busy) return false; if (!panel.hidden) { panel.hidden = true; return false; } } });
+const view = makeView(renderer.domElement, { name: N.on ? 'omm3d-gear-view' : undefined, tap: tapAt, press() { if (!hero || busy) return false; if (!panel.hidden) { panel.hidden = true; return false; } } });
 $('aView').onclick = () => view.home();
 function tapAt(e) {
   if (busy) return;
@@ -1314,10 +1385,18 @@ function tapAt(e) {
   }
   if (hit) { hero.target = sel = hit.m; hero.tx = null; hero.picked = true; return; }
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
+  if (ray.ray.intersectPlane(groundPlane, hitP)) { hero.target = null; if (where !== 'zone') hub.keep(hitP); hero.tx = hitP.x; hero.tz = hitP.z; groundFx('circle_03', hitP.x, hitP.z, 1.4, 0.4, 0x80ff80, 0.35); }
+}
+// W A S D or the arrow keys walk too, the way the camera looks
+const KEYS = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] }, keys = new Set();
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'escape') panel.hidden = true; if (KEYS[k] && panel.hidden && !e.ctrlKey && !e.metaKey && !e.altKey) { keys.add(k); e.preventDefault(); } });
+addEventListener('keyup', e => { if (keys.delete(e.key.toLowerCase()) && !keys.size && hero && !hero.spot) hero.tx = null; }); addEventListener('blur', () => keys.clear());
+function steer() {
+  let x = 0, z = 0; for (const k of keys) { x += KEYS[k][0]; z += KEYS[k][1]; } if (!x && !z || !panel.hidden || busy) return;
+  const c = Math.cos(view.yaw), s = Math.sin(view.yaw), l = Math.hypot(x, z) / 3; hero.target = hero.spot = null; hero.picked = false; hero.tx = hero.x + (x * c + z * s) / l; hero.tz = hero.z + (z * c - x * s) / l;
 }
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero; window.mobs = () => mobs; window.pals = () => pals; window.ZONES = ZONES; window.attack = attack; window.itemLevel = itemLevel;   // for console testing
+window.save = save; window.gain = gain; window.go = go; window.drawLevel = drawLevel; window.SKILLS = SKILLS; window.BOSSES = BOSSES; window.hero = () => hero; window.CUTS = CUTS; window.mobs = () => mobs; window.pals = () => pals; window.ZONES = ZONES; window.attack = attack; window.itemLevel = itemLevel;   // for console testing
 
 // --- loop
 const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0;
@@ -1339,6 +1418,15 @@ function pin(el, x, y, z, edge) {   // put a label over a place in the world. ed
   let p = onScreen(x, y, z); if (p && edge && (p.x < -20 || p.x > innerWidth + 20)) p = false; el.style.visibility = p ? '' : 'hidden'; if (!p) return;
   el.style.left = (edge ? Math.min(innerWidth - edge, Math.max(edge, p.x)) : p.x) + 'px'; el.style.top = p.y + 'px';
 }
+// The trial's free cut: ten small marks under the hero fill as chance skills go off.
+const cutm = N.on && Object.assign(fxl.appendChild(document.createElement('div')), { id: 'cutm', innerHTML: '<i></i>'.repeat(10) });
+let cutShown = -1;
+function drawCut() {
+  if (!cutm) return; const off = where === 'town' || !(gear().cut > 0); cutm.style.display = off ? 'none' : ''; if (off) return;
+  const n = save.cut.due ? 10 : save.cut.n; if (n !== cutShown) { cutShown = n; [...cutm.children].forEach((c, i) => c.classList.toggle('on', i < n)); }
+  pin(cutm, hero.x, hero.y || 0, hero.z);
+}
+const at = new THREE.Vector3(), want = new THREE.Vector3(); let snap = true;   // at: where the camera looks; snap: go there at once, after a trip
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta()); now += dt;
@@ -1353,26 +1441,24 @@ function frame() {
     if (p >= 1) { scene.remove(f.obj); release(f.obj); if (f.obj.userData.particle) liveParticles--; fxList.splice(i, 1); }
   }
   intro = Math.min(1, intro + dt / 2.2); const swoop = 1 + 2.2 * Math.pow(1 - intro, 3);   // opening: camera swoops down to the knight
-  const base = Math.min(1.9, Math.max(1, 0.95 / camera.aspect)); let zoom = (where === 'town' ? Math.min(camera.aspect < 1 ? 3.3 : 2.6, base * 1.9) : where === 'boss' ? base * 1.35 : base) * swoop;   // portrait phones, the town and the arena see more
-  zoom *= viewK;   // the console takes part of the screen; see as much as before
-  view.step(dt); const usual = Math.hypot(12.5, 10) * zoom, far = usual * view.dist, back = Math.max(0, far - usual); scene.fog.near = haze.near + back; scene.fog.far = haze.far + back;
-  const ahead = where === 'town' ? (camera.aspect < 1 ? 4.5 : 2.5) * Math.min(1, view.dist) : 0;   // in town, look a little past him so the gates fit
-  const side = SIDE && where === 'boss' && boss?.turn, yaw = side ? 0 : view.yaw, pitch = side ? 0.2 : view.pitch;   // the trial's low camera looks at the middle of the fight
-  const sx = Math.sin(yaw), cz = Math.cos(yaw), reach = side ? far * 0.62 : far, flat = reach * Math.cos(pitch), ax = side ? (hero.x + boss.x) / 2 : hero.x - sx * ahead, ay = side ? 2.9 : Math.max(0, 1 - view.dist) * 1.7, az = side ? (hero.z + boss.z) / 2 : hero.z - cz * ahead;   // close up, look at his chest instead of his feet
-  camera.position.set(ax + sx * flat + R(-shake, shake), ay + reach * Math.sin(pitch), az + cz * flat + R(-shake, shake));
-  camera.lookAt(ax, ay, az);
-  if (SIDE) for (const o of fieldGroup.children) if (o.userData.big) o.visible = !side || o.position.z < C.z - 5;   // no tree between the camera and the fight
-  for (const m of mobs) if (m.turn) m.turn(yaw, side ? 0 : pitch);
+  view.step(dt); const { yaw, pitch } = view, tallView = innerWidth <= 760, field = where === 'zone'; hub.step(dt, yaw, pitch, hero);
+  const usual = field ? Math.hypot(12.5, 10) * Math.min(1.9, Math.max(1, 0.95 / camera.aspect)) * viewK * swoop : (where === 'boss' ? tallView ? 30 : 19 : tallView ? 30 : 22) * hub.S * viewK * (1 + (swoop - 1) * 0.3), far = usual * view.dist, back = Math.max(0, far - usual); scene.fog.near = haze.near + back; scene.fog.far = haze.far + back;   // the console takes part of the screen; see as much as before
+  const sx = Math.sin(yaw), cz = Math.cos(yaw), flat = far * Math.cos(pitch);
+  if (field) at.set(hero.x, Math.max(0, 1 - view.dist) * 1.7, hero.z);   // close up, look at his chest instead of his feet
+  else { if (where === 'town') want.set(hero.x - sx * 3.9, 3.5 * Math.min(1, view.dist), hero.z - cz * 3.9); else want.set(tallView ? hub.boss.x - 1.3 : (hero.x + hub.boss.x) / 2, 2.7, C.z - 0.8); at.lerp(want, snap ? 1 : 1 - Math.exp(-dt * 5)); } snap = false;
+  camera.position.set(at.x + sx * flat + R(-shake, shake), at.y + far * Math.sin(pitch), at.z + cz * flat + R(-shake, shake)); camera.lookAt(at);
+  for (const m of mobs) if (m.turn) m.turn(yaw, pitch); if (hero.turn) hero.turn(yaw, pitch);
   renderer.render(scene, camera);
   for (let i = nums.length - 1; i >= 0; i--) {
     const n = nums[i]; n.t += dt; pin(n.el, n.x, n.y + n.t * n.rise, n.z); n.el.style.opacity = Math.max(0, Math.min(1, 1 - (n.t - n.fade) / (n.life - n.fade)));
     if (n.t > n.life) { n.el.remove(); nums.splice(i, 1); }
   }
   for (const m of mobs) if (m.bar) pin(m.bar, m.x, (m.top || m.h) + 0.35, m.z);
-  if (where === 'town') for (const s of spots) pin(s.el, s.x, s.tagY, s.z, s.el.offsetWidth / 2 + 4);   // names over the buildings and gates
+  drawCut();
+  if (where === 'town') for (const s of spots) pin(s.el, s.x, s.tagY, s.z, s.el.offsetWidth / 2 + 4);   // names over the people
 }
 function update(dt) {
-  const h = hero; classTick();
+  const h = hero; classTick(); steer();
   for (let i = 0; i < save.spT.length; i++) if (save.spT[i] > 0) save.spT[i] = Math.max(0, save.spT[i] - dt);
   for (const i in save.fbT) if ((save.fbT[i] -= dt) <= 0) delete save.fbT[i];   // map: each field's boss timer keeps running while you're elsewhere
   if (h.target && h.target.dead) h.target = null;
@@ -1384,7 +1470,7 @@ function update(dt) {
   if (goal && h.lock <= 0) {
     const dx = goal.x - h.x, dz = goal.z - h.z, d = Math.hypot(dx, dz), reach = h.target ? h.target.r + 0.9 : 0.1;
     if (d > 0.01) h.face = Math.atan2(dz, dx);
-    if (d > reach + 0.02) { const s = Math.min(d - reach, WALK * dt); h.x += dx / d * s; h.z += dz / d * s; moving = true; } else if (!h.target) h.tx = null;
+    if (d > reach + 0.02) { const s = Math.min(d - reach, walk() * dt); h.x += dx / d * s; h.z += dz / d * s; moving = true; } else if (!h.target) h.tx = null;
   }
   if (h.target && dist(h.target, h) <= h.target.r + 1.1 && h.atk <= 0 && h.lock <= 0) {
     const iv = interval(); h.atk = Math.max(h.atk, -0.05) + iv; h.lock = Math.min(0.3, iv * 0.6);   // keep the frame's leftover, so hits land every iv, not every iv rounded up to a frame
@@ -1400,7 +1486,11 @@ function update(dt) {
   }
   if (!fighting) h.vis = 0;   // the first cut of the next fight starts at once
   if (h.lock <= 0 && !fighting) anim(h, moving ? 'sprint' : 'idle');
-  if (where === 'town') { const dx = h.x - C.x, dz = h.z - C.z, d = Math.hypot(dx, dz); if (d > 16.5) { h.x = C.x + dx / d * 16.5; h.z = C.z + dz / d * 16.5; } }   // stay on the square
+  if (where !== 'zone') {   // around the walls; a walk that gets nowhere ends, and still counts if it was to someone close by
+    hub.keep(h); h.y += (hub.ground(h.x, h.z) - h.y) * (1 - Math.exp(-dt * 18));
+    h.stuck = moving && Math.hypot(h.x - h.px, h.z - h.pz) < WALK * dt * 0.25 ? h.stuck + dt : 0; if (h.stuck > 0.5) { if (h.spot && Math.hypot(h.tx - h.x, h.tz - h.z) > 2) h.spot = null; h.tx = null; h.stuck = 0; }
+  } else h.y = 0;
+  h.px = h.x; h.pz = h.z;
   h.mixer.update(dt); place(h);
   for (const m of mobs) {
     m.mixer.update(dt);
@@ -1412,7 +1502,7 @@ function update(dt) {
   }
   movePals(dt); moveShots(dt); if (hold) keepHold(dt);
   mobs = mobs.filter(m => { if (m.dead && m.deadT > 2.2) { removeUnit(m); if (m.slot != null) slotT[m.slot] = now + RESPAWN - 2.2; return false; } return true; });   // it lies there for 2.2 s
-  if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) { if (curB().cd) save.boss = save.lastBoss; spawnBoss(); } }
+  if (where === 'boss') { if (boss.dead && (bossT -= dt) <= 0) { if (curB().cd) save.boss = save.lastBoss; if (N.on && autoHunt) { const i = N.back(save); if (i >= 0) { if (save.boss < SP) save.lastBoss = save.boss; save.boss = SP + i; } } spawnBoss(); } }   // the trial goes back to a rested special boss by itself
   else if (zone) {
     zoneSlots.forEach(([x, z], i) => { if (slotT[i] != null && slotT[i] <= now) { slotT[i] = null; spawn(x, z, i); } });
     if (!(save.fbT[zone.i] > 0) && !mobs.some(m => m.fb && !m.dead)) spawnFieldBoss();
@@ -1427,22 +1517,26 @@ function update(dt) {
 // --- start
 (async () => {
   if (MODEL) heroData = await (await fetch(`assets/${MODEL}.json`)).json();
-  if (SIDE) for (const k in SPRITES) { const t = models[k] = await texLoader.loadAsync(`assets/sprites/${SPRITES[k].file}.png`); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; }
-  await Promise.all([...TOWN.map(async p => { models[p] = await loader.loadAsync(`assets/${p}.glb`); }), ...Object.entries(PATHS).map(async ([k, p]) => { models[k] = await loader.loadAsync(`assets/${p}.glb`); }),
+  if (N.on) await Promise.all(Object.keys(SPRITES).map(async k => { const t = models[k] = await texLoader.loadAsync(`assets/sprites/${SPRITES[k].file}.png`); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; }));
+  await Promise.all([makeHub({ scene, sky, sun, phone: PHONE }).then(h => { hub = h; }), ...Object.entries(PATHS).map(async ([k, p]) => { models[k] = await loader.loadAsync(`assets/${p}.glb`); }),
     ...PROPS.map(async p => { models[p] = await loader.loadAsync(`assets/nature/${p}.glb`); })]);
+  if (N.on) models.auraBubbles = await texLoader.loadAsync('assets/sprites/aura-bubbles.png');
+  const wild = new THREE.Group(); fieldGroup.add(wild);
+  if (N.on) { places = await buildPlaces({ THREE, C, load: u => texLoader.loadAsync(u), models, R, grassTex, canvasTex, phone: PHONE }); for (const p of places) fieldGroup.add(p.group); places.push({ ground: grassTex, group: wild }); }   // zones 13 and up share the plain field
   for (let i = 0; i < (PHONE ? 110 : 170); i++) {   // field scenery, kept off the middle so the hero starts in the open
     const p = PROPS[Math.floor(Math.random() * PROPS.length)], big = /tree|Large/.test(p);
     let x, z; do { x = R(-14, W + 14); z = R(-14, H + 14); } while (big && Math.hypot(x - W / 2, z - H / 2) < 9);
-    const o = models[p].scene.clone(); o.position.set(x, 0, z); o.rotation.y = R(0, 6.28); o.scale.setScalar(big ? R(2.2, 3.4) : R(1.4, 2.4)); o.userData.big = big; fieldGroup.add(o);
+    const o = models[p].scene.clone(); o.position.set(x, 0, z); o.rotation.y = R(0, 6.28); o.scale.setScalar(big ? R(2.2, 3.4) : R(1.4, 2.4)); o.userData.big = big; wild.add(o);
   }
-  buildTown(); window.spots = spots;   // for console testing
+  buildTown(); window.spots = spots; window.hub = hub; window.gl = renderer;   // for console testing
   hero = makeUnit('hero', MODEL ? 2.55 : 1.7, CLS.tint);
   Object.assign(hero, { x: C.x, z: C.z + 5, face: -Math.PI / 2, atk: 0, lock: 0, tx: null, tz: null, target: null, vis: 0, combo: 0 });
-  anim(hero, 'idle'); place(hero); portrait();
+  if (!PHONE && !hero.turn) hero.obj.traverse(o => { if (o.isMesh) o.castShadow = o.material.name !== 'Outline'; });   // a phone draws the shadows once, so only what stands still has one
+  anim(hero, 'idle'); place(hero); portrait(); CUTS?.warm?.();
   enter('town'); drawLevel(); payAway(); booted = true;
   const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 800);
   document.getElementById('title').animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 3200, delay: 300, fill: 'both' });
-  if (fresh) setTimeout(() => say(PHONE ? 'Tap the shop, the forge or a gate' : 'Click the shop, the forge or a gate', 6000), 2600);
+  if (fresh) setTimeout(() => say(`${PHONE ? 'Tap' : 'Click'} the zone guide to go hunting`, 6000), 2600);
   frame();
 })().catch(err => { document.getElementById('load').textContent = 'Could not load: ' + err.message; console.error(err); });
 </script>

@@ -1,7 +1,9 @@
 // One More Mob (field3d): the map's rules as pure functions of the save. No DOM, no Three.js.
+import * as N from './gear13.js';   // the 13-slot gear trial; N.on is false in the usual game
+import { brawl13 } from './omni13.js';
 import { C, EQ, GRID_STEP, UNIT, CLASSES, SHOP, XPIECES, SPECIAL, SP, CHARMS, TREASURE, TREASURES, GEAR, TRY, PIECES, SKILLS, BOSSES, WHEEL, ZONES, useClass } from './data.js';
 let save;
-export const useSave = s => { save = s; held = false; useClass(s.cls); };   // the save is one hero; its class picks the skill table
+export const useSave = s => { save = N.on ? N.ready(s) : s; held = false; useClass(s.cls); };   // the save is one hero; its class picks the skill table
 export const fmt = n => { n = Math.round(n); if (n < 1e4) return n.toLocaleString('en'); for (const [v, s] of [[1e30, 'No'], [1e27, 'Oc'], [1e24, 'Sp'], [1e21, 'Sx'], [1e18, 'Qi'], [1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return n >= 1e33 ? n.toExponential(2).replace('+', '') : +(n / v).toFixed(n / v < 100 ? 1 : 0) + s; };
 export const tri = n => n * (n + 1) / 2;
 export const grow = ([b, s1, s2], p) => b + tri(Math.min(p, 20)) * s1 + tri(Math.max(0, Math.min(p, 20) - 10)) * s2;   // the map's enhance curve
@@ -11,7 +13,8 @@ const EASY = [1, 0.3, 0.12, 0.018, 0.0045], FLAT = [1, 0.3, 0.12, 0.018, 0.018];
 export const ODDS = (p, odds = EASY) => odds[p < 3 ? 0 : p < 7 ? 1 : p < 10 ? 2 : p < 15 ? 3 : 4];
 // An item is { k, p }: k 's0'-'s2' shop, 'b<boss>.<piece>' boss gear, 'c<n>' talisman or insignia, 't<n>' treasure; p is its +.
 export function info(it) {
-  if (it.k[0] === 's') { const d = SHOP[+it.k.slice(1)], q = Math.min(it.p, 20); return { name: d.name + (it.p ? ' +' + it.p : ''), slot: 'n', kind: 'shop', icon: 'Blade', tier: 0, cost: d.cost, odds: d.aspd ? EASY : FLAT, st: d.aspd ? { aspd: d.aspd(q) / 100 } : { atk: d.atk + tri(q) * d.step + tri(Math.max(0, q - 10)) * 8 * d.step } }; }
+  if (N.on && /^[na]/.test(it.k)) return N.info(it);
+  if (it.k[0] === 's') { const d = SHOP[+it.k.slice(1)], q = Math.min(it.p, 20); return { name: d.name + (it.p ? ' +' + it.p : ''), slot: N.on ? 'weapon' : 'n', kind: 'shop', icon: 'Blade', tier: 0, cost: d.cost, odds: d.aspd ? EASY : FLAT, st: d.aspd ? { aspd: d.aspd(q) / 100 } : { atk: d.atk + tri(q) * d.step + tri(Math.max(0, q - 10)) * 8 * d.step } }; }
   if (it.k[0] === 'x') {
     const [n, pc] = it.k.slice(1).split('.').map(Number), S = SPECIAL[n - 1], X = XPIECES[S.first + pc], st = { atk: grow(S.atk, it.p) }, from = XPIECES.slice(S.first, S.first + pc).reduce((a, x) => a + x.st.length, 0);
     X.st.forEach((k, i) => { st[k] = grow(S.st[from + i], it.p); });
@@ -24,10 +27,12 @@ export function info(it) {
   return { name: `Boss ${b} ${PIECES[pc]}${it.p ? ' +' + it.p : ''}`, slot: 'n', kind: 'boss', icon: PIECES[pc], boss: b, cost: BOSSES[b - 1].cost, odds: TRY[b - 1], st };
 }
 export const pct = v => '+' + (v < 0.1 ? +(v * 100).toFixed(2) : v < 10 ? +(v * 100).toFixed(1) : fmt(v * 100)) + '%';
-export const STAT = {
-  atk: ['Attack', v => '+' + fmt(v)], atkpct: ['Attack bonus', pct], skill: ['Skill damage', pct], all: ['All damage', pct], allx: ['All damage, separate', pct], skillx: ['Skill damage, separate', pct], basicx: ['Basic attack damage, separate', pct],
-  basic: ['Basic attack damage', pct], critp: ['Critical chance, up to 35%', pct], crit: ['Critical hit', v => '×' + (v < 100 ? +v.toFixed(2) : fmt(v))], critx: ['Critical hit, separate', pct],
-  procp: ['Extra skill hit chance, up to 22%', pct], proc: ['Extra skill hit', v => (v < 100 ? +v.toFixed(2) : fmt(v)) + '× attack'], procx: ['Extra skill hit, separate', pct], scrit: ['Skill critical chance', pct], scritd: ['Skill critical damage', pct],
+export const STAT = {   // [name, how the number is written, what it does when the name alone doesn't say it]
+  atk: ['Attack', v => '+' + fmt(v)], atkpct: ['Attack %', pct], skill: ['Skill damage', pct], all: ['All damage', pct], allx: ['Final damage', pct, 'Multiplies all your damage.'], skillx: ['Final skill damage', pct], basicx: ['Final basic attack damage', pct],
+  basic: ['Basic attack damage', pct], critp: ['Critical chance, up to 35%', pct], crit: ['Critical hit', v => '×' + (v < 100 ? +v.toFixed(2) : fmt(v))], critx: ['Final critical damage', pct],
+  procp: ['Extra skill hit chance, up to 22%', pct], proc: ['Extra skill hit', v => (v < 100 ? +v.toFixed(2) : fmt(v)) + '× attack'], procx: ['Final extra skill hit', pct], scrit: ['Skill critical chance', pct], scritd: ['Skill critical damage', pct],
+  sub: ['Bonus Slash', pct, 'After every 10 skills, your strongest skill hits for this share of the damage you dealt since the last Bonus Slash.'], again: ['Multi-hit', pct, 'Chance for a skill to hit one more time.'], critc: ['Critical chance', pct, 'Critical hits deal double damage. Above 100%, a hit can be critical twice.'], bossd: ['Boss damage', pct], mobd: ['Monster damage', pct], goldx: ['Gold gain', pct], haste: ['Attack speed', pct, 'Also raises movement speed and shortens the cooldown of Eclipse Finisher.'],
+  critd: ['Critical damage', pct, 'Added to the damage of critical hits.'], often: ['Skill chance', pct, 'Skills trigger this much more often.'], cls: ['Bonus Slash damage', pct], luck: ['Drop rate', pct, 'For gear, skill tickets and talismans from bosses.'], aura: ['All gear stats', pct, 'Raises every stat on your other 12 pieces.'],
   aspd: ['Attack speed', pct], rts: ['R, T, SQ skill level', v => '+' + v], fds: ['F, D, SW skill level', v => '+' + v], qwe: ['Q, W, E skill level', v => '+' + v], m: ['M skill level', v => '+' + v], every: ['Every skill level', v => '+' + v],
 };
 // Hero stats: each level gives +1 intelligence (+1 attack) and +1 agility (+0.1% attack speed, counted in whole percents, up to +400%).
@@ -37,6 +42,7 @@ export const intel = () => save.lvl - 1, agi = () => save.lvl - 1;
 // Map: cooldown = 0.5 s x 100 / (100 + bonus %), never under 0.10 s. The level bonus is whole percents (+1% per 10 levels, up to +400%).
 // Overdrive's "+15% max attack speed" is never applied to the map's Omniblade (only to another hero), so it adds no speed here.
 let haste = 0;   // % attack speed from timed skills (Apostle Transformation, Ancient Trigger, Dark Knight's Overdrive)
+N.setSword(it => info(it).st.atk || 0);
 export const setHaste = v => { haste = v; };
 export const cdOf = (s, lv) => Array.isArray(s.cd) ? s.cd[0] - s.cd[1] * lv : s.cd;   // some cooldowns shorten with the skill's level
 export const durOf = (v, lv) => Array.isArray(v) ? v[0] + v[1] * lv : v;   // a state's seconds; some grow with the skill's level
@@ -48,7 +54,7 @@ export const dotScale = () => { const l = itemLevel(); return l < bossNeed(2) ? 
 export const dotEvery = asp => asp >= 1200 ? 0.05 : asp >= 800 ? 0.1 : asp >= 400 ? 0.15 : 0.2;   // seconds between them by attack speed % (VSPPulseDelay)
 export const dotFast = asp => 1 + Math.min(1, Math.max(0, (asp - 1200) / 1000));
 export const orbEvery = lv => Math.max(1, 14 - lv);   // Shaman: basic hits per power orb, fewer with 108 Prayer Beads
-export const speed = () => (1 + Math.min(400, Math.floor(agi() / 10)) / 100 + gear().aspd) * (1 + haste / 100);   // agi / 10 = whole percents, no float drift; gear speed is past the +400% cap, a timed buff multiplies the lot (lBCHs8Xk)
+export const speed = () => N.on ? 2.5 * (1 + gear().haste) : (1 + Math.min(400, Math.floor(agi() / 10)) / 100 + gear().aspd) * (1 + haste / 100);   // agi / 10 = whole percents, no float drift; gear speed is past the +400% cap, a timed buff multiplies the lot (lBCHs8Xk)
 export const interval = () => Math.max(save.cls === 'vespera' ? 0.02 : 0.1, 0.5 / speed());   // Vespera's floor is lower (VSPRefreshSpeed)
 // Equipped stats combined the way the map does (deob.j aE6mjsSSlVg): attack %, and the radiant talisman's all damage, multiply
 // item by item; skill %, all %, basic %, crit damage and extra-hit coefficient add up; talisman skill levels don't add (the last one counts).
@@ -60,6 +66,7 @@ export function gear() {
   const key = save.cls + JSON.stringify(save.skills) + (save.perm < 1e5 ? 0 : save.perm < 5e7 ? 1 : 2) + save.eq.map(it => it ? it.k + '+' + it.p : '').join();
   if (key === gearKey) return gearVal;
   const g = { atk: 0, aspd: 0, atkpct: 0, skill: 0, all: 0, allx: 0, basic: 0, crit: 0, proc: 0, rts: 0, fds: 0, qwe: 0, m: 0, every: 0, skillx: 0, basicx: 0, critp: 0, critx: 0, procp: 0, procx: 0, scrit: 0, scritd: 0 };
+  if (N.on) { gearKey = key; return gearVal = N.sum(save, info, g, MUL, SET); }
   for (const it of save.eq) if (it) for (const [k, v] of Object.entries(info(it).st)) g[k] = MUL[k] ? (1 + g[k]) * (1 + v) - 1 : SET[k] ? v : g[k] + v;
   g.critp = Math.min(0.35, g.critp); g.procp = Math.min(0.22, g.procp);   // the map's ceilings
   g.crit = (1 + g.crit) * (1 + g.critx) - 1; g.proc = (1 + g.proc) * (1 + g.procx) - 1; g.critx = g.procx = 0;   // the avatars' share is in the totals now
@@ -73,7 +80,7 @@ export const attack = (g = gear()) => (10 + intel() + save.perm + g.atk + 1) * (
 export const lvOf = (s, g) => { const l = save.skills[s.id] || 0; return l && l + g[s.group] + g.every; };
 // Item level (map v1ZWEH3PMD8, wbSsy8Bpnw): each boss piece in the 6 normal slots counts (boss - 1) x 30 + 1 + its +, with +20 as 29.
 // The attack-speed shop weapon counts 30 at +20 (tOYUSFZhn). Six pieces of the set before at about +16 open the next boss, up to +19 late on (S3Need). A real rule of the world, shown like a gate's level requirement.
-export const itemLevel = () => save.eq.slice(0, 6).reduce((s, it) => { const f = it && info(it); return s + (f && f.kind === 'boss' ? (f.boss - 1) * 30 + 1 + (it.p >= 20 ? 29 : it.p) : f && f.st.aspd && it.p >= 20 ? 30 : 0); }, 0);
+export const itemLevel = () => N.on ? N.itemLevel(save) : save.eq.slice(0, 6).reduce((s, it) => { const f = it && info(it); return s + (f && f.kind === 'boss' ? (f.boss - 1) * 30 + 1 + (it.p >= 20 ? 29 : it.p) : f && f.st.aspd && it.p >= 20 ? 30 : 0); }, 0);
 export const bossNeed = i => BOSSES[i].need;
 export const bestBoss = () => { const l = itemLevel(); return BOSSES.findLastIndex(B => l >= B.need); };   // the highest boss the hero may fight
 export function learn(s) {   // returns what the ticket did, for the drop banner
@@ -99,8 +106,9 @@ export const addBag = it => { const i = save.bag.indexOf(null); if (i < 0) retur
 export const toBag = it => addBag(it) ? 'In your bag' : 'Your bag is full, it was lost';
 export const ticket = B => learn(skillById(B.ticket));
 export function fieldLoot(z, fb, rand = Math.random) {   // { g gold, x EXP, n permanent-attack rolls won, bag Money Bag gold }
-  if (fb) { let n = 0; for (let i = 0; i < 15; i++) if (rand() < 0.025) n++; return { g: z.fbGold, x: z.xp * 15, n, bag: 0 }; }   // map f6Kge0mna: roll x20 (x10 from zone 19), 15x EXP, 15 rolls
-  const g = z.sure + (rand() < 0.2 ? z.roll : 0), bag = rand() < z.bag ? z.roll * z.bagX : 0;   // sure gold (zones 1-3), a 20% roll, a rare Money Bag
+  const x = 1 + (gear().goldx || 0);   // the trial's Belt
+  if (fb) { let n = 0; for (let i = 0; i < 15; i++) if (rand() < 0.025) n++; return { g: z.fbGold * x, x: z.xp * 15, n, bag: 0 }; }   // map f6Kge0mna: roll x20 (x10 from zone 19), 15x EXP, 15 rolls
+  const g = (z.sure + (rand() < 0.2 ? z.roll : 0)) * x, bag = rand() < z.bag ? z.roll * z.bagX * x : 0;   // sure gold (zones 1-3), a 20% roll, a rare Money Bag
   return { g: g + bag, x: z.xp, n: rand() < 0.025 ? 1 : 0, bag };
 }
 // Permanent attack (map nP5rPErDigS, QamVF0BpCMT): half as much again until a quarter of the zone's cap, less and less from three quarters of it, never past it.
@@ -109,7 +117,8 @@ export const permGain = (z, n, fb) => {
   const early = fb ? p <= c / 4 : p < c / 4, late = p > 0.75 * c ? Math.max(0.02, 4 * (1 - p / c)) : 1;
   return Math.min(c - p, z.perm * (early ? 1.5 : 1) * late * n);
 };
-export function bossRoll(rand = Math.random) {   // ladder and special bosses: the main drop (1 of its pieces) with its ticket, a talisman roll; specials then rest
+export function bossRoll(rand = Math.random) {
+  if (N.on) { const B = curB(), got = N.roll(save, B, gear(), rand, () => ticket(B), k => { const it = { k, p: 0 }; return [info(it).name + '!', toBag(it)]; }); if (B.cd) save.lastBoss = Math.min(save.lastBoss, bestBoss()); return got; }   // ladder and special bosses: the main drop (1 of its pieces) with its ticket, a talisman roll; specials then rest
   const B = curB(), id = save.boss, got = []; if (id < SP) save.beat = Math.max(save.beat || 0, id + 1);   // got: [headline, detail] pairs
   if (rand() < B.drop || B.limit && (save.streak[id] || 0) + 1 >= B.limit) {   // from boss 136 a long dry spell ends in a sure drop
     save.streak[id] = 0; const it = { k: B.item(Math.floor(rand() * B.pieces)), p: 0 }, tk = B.tk ? '' : ticket(B);   // ladder tickets come with the drop
@@ -238,7 +247,8 @@ export function perHit(hp, on, orbs) {
 // Auto fights the foes for sec seconds: a field boss first, then the nearest. A foe is { x, z, hp, back: when it stands again, mark: until
 // when Hammer of Repentance marks it, r: how close the hero stands, fb: field boss, big: counts as a boss for orbs }. pay(foe, at) pays for a
 // kill and sets the foe's hp and back.
-export function brawl(foes, h, sec, pay, rand = Math.random) {
+export function brawl(foes, h, sec, pay, rand = Math.random, cut) {   // cut: the trial's free cut, carried on from the save
+  if (N.on) { const fell = (m, at) => { held = false; pay(m, at); }; brawl13(foes, h, sec, fell, rand, cut, () => { held = false; const g = gear(); held = true; return g; }); held = false; return; }
   const fell = (m, at) => { held = false; pay(m, at); };
   const left = {}, ready = {}, until = {}, hastes = {}, far = (m, o = h) => Math.hypot(m.x - o.x, m.z - o.z);   // left: hits until each area proc; ready: when each cast is; until: when each state ends
   const past = rand() * 3600, on = id => until[id] > hitT, lv = id => { const s = skillById(id); return usable(s) ? lvOf(s, gear()) : 0; };   // past: how long the hero had been fighting, so casts and buffs are already mid-cycle
@@ -307,6 +317,7 @@ function vesperaAvg(atk, iv, up, cap, lv) {   // her skills use attack only
   return 0.25 * d(35 * (Q && Q + D)) + 0.25 * d(25000 * D) + 0.02 * d(13200 * F) + 0.0175 * d(48000 * SQ) + 0.01 * d(242000 * SW) + 0.007 * d(1.6666e7 * M)
     + (iv / dotEvery(asp) + 1 / 3 + (D && Q ? 0.25 : 0)) * tick + 0.09 * d(poison * sc) + 0.07 * d(bleed * sc) + 0.04 * d(corrupt * sc) + (M ? 0.007 * d(live * 50 * sc * 15 * M) : 0);
 }
+export const walk = () => N.on ? WALK * (1 + gear().haste) : WALK;
 export const WALK = 6.5, RESPAWN = 3;   // metres a second; seconds until a monster is back
 const STEP = 60;   // a long fight is refigured this often, with what the hero gained since
 export const fieldFoes = (z, fbT) => [...z.slots.map(([x, y]) => ({ x, z: y, r: 1.65, hp: z.hp, back: 0, mark: 0 })), { x: C.x, z: C.z, r: 1.9, hp: z.hp * 10, back: fbT, mark: 0, fb: true }];   // the field boss is last
@@ -325,9 +336,18 @@ export const BOSS_GAP = 2.5;   // seconds between an arena boss falling and the 
 export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z field index | b boss id }; sec: seconds away. Changes the save.
   const out = { kills: 0, fb: 0, boss: 0, gold: 0, xp: 0, perm: 0, lv0: save.lvl, drops: [] }, z = ZONES[a.z];
   const fbT = z && save.fbT[z.i] || 0;   // when this field's boss is back, in seconds from leaving
+  const rest = [...save.spT];   // the trial: when each special boss has rested
   for (let i = 0; i < save.spT.length; i++) save.spT[i] = Math.max(0, save.spT[i] - sec);   // every timer keeps running while you're away
   for (const i in save.fbT) if ((save.fbT[i] -= sec) <= 0) delete save.fbT[i];
-  if (a.b != null && (a.b < SP || !save.spT[a.b - SP])) {   // arena: the same boss again and again; a special rests, then the ladder boss
+  if (N.on && a.b != null) {   // arena: the same boss again and again, and back to each special boss as soon as it has rested
+    save.boss = a.b >= SP && rest[a.b - SP] > 0 ? save.lastBoss : a.b;
+    brawl([{ x: 0, z: 0, r: 0, hp: curB().hp, back: BOSS_GAP, mark: 0, big: true }], { x: 0, z: 0 }, sec, (m, at) => {
+      const B = curB(); out.boss++; out.drops.push(...bossRoll(rand)); if (B.cd) { rest[B.id - SP] = at + B.cd; save.boss = save.lastBoss; }
+      const i = N.back(save, rest.map(t => t - at - BOSS_GAP)); if (i >= 0) { if (save.boss < SP) save.lastBoss = save.boss; save.boss = SP + i; }
+      m.hp = curB().hp; m.back = at + BOSS_GAP; m.mark = 0;
+    }, rand, save.cut);
+    rest.forEach((t, i) => { save.spT[i] = Math.max(0, t - sec); });
+  } else if (a.b != null && (a.b < SP || !save.spT[a.b - SP])) {   // arena: the same boss again and again; a special rests, then the ladder boss
     save.boss = a.b;
     brawl([{ x: 0, z: 0, r: 0, hp: curB().hp, back: BOSS_GAP, mark: 0, big: true }], { x: 0, z: 0 }, sec, (m, at) => {
       const B = curB(); out.boss++; out.drops.push(...bossRoll(rand));
@@ -339,7 +359,7 @@ export function catchUp(a, sec, rand = Math.random) {   // a: the away mark { z 
     const foes = fieldFoes(z, fbT), fb = foes[foes.length - 1];
     brawl(foes, { x: C.x, z: C.z + GRID_STEP }, sec, (m, at) => {   // the hero starts where enter() puts them
       const L = fieldFell(z, m, at, rand); out.kills++; if (L.fb) out.fb++; out.gold += L.g; out.xp += L.x; out.perm += L.p;
-    }, rand);
+    }, rand, save.cut);
     if (fb.back > sec) save.fbT[z.i] = fb.back - sec; else delete save.fbT[z.i];
   }
   return out;
