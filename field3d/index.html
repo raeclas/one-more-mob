@@ -415,9 +415,11 @@ if (N.on) {
   Object.assign(BOSSES.find(B => B.mob === 'bossCandle'), { mob: 'noble', h: 4.4, r: 1.2, aura: 0xff6a1f });
   for (const z of ZONES) if (z.mob === 'slime') z.mob = 'acolyte'; MOBNAME.acolyte = 'Monster';   // a woman or a man, picked at each spawn
 }
-const upright = mat => { mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+// low: for a card with a row of corners at the feet. What hangs below them (a cape towards the camera) lies on the ground, where it would otherwise be hidden under it
+const upright = (mat, low) => { mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     vec3 lean = (modelMatrix * vec4(0., transformed.y, 0., 0.)).xyz; if (abs(lean.y) > 1e-4) {
-      vec4 up = projectionMatrix * viewMatrix * (modelMatrix * vec4(transformed.x, 0., 0., 1.) + vec4(0., dot(lean, lean) / lean.y, 0., 0.)); gl_Position.z = up.z / up.w * gl_Position.w; }`); }; };   // depth as if it stood upright, so a leaning card doesn't cut through whoever is behind it
+      vec4 up = projectionMatrix * viewMatrix * (modelMatrix * vec4(transformed.x, 0., 0., 1.) + vec4(0., dot(lean, lean) / lean.y, 0., 0.)); gl_Position.z = up.z / up.w * gl_Position.w; }${low ? `
+    if (transformed.y < -1e-4) { vec3 at = (modelMatrix * vec4(transformed, 1.)).xyz, ray = at - cameraPosition; float y0 = modelMatrix[3].y + .08; vec4 g = projectionMatrix * viewMatrix * vec4(cameraPosition + ray * (y0 - cameraPosition.y) / ray.y, 1.); gl_Position.z = g.z / g.w * gl_Position.w; }` : ''}`); }; };   // depth as if it stood upright, so a leaning card doesn't cut through whoever is behind it
 function makeSprite(key, height, tint) {   // answers the same calls as a 3D unit
   const S = SPRITES[key], map = models[key].clone(), px = height / S.tall, mat = new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, fog: false, color: tint || 0xffffff });
   map.repeat.set(1 / S.cols, 0.5);
@@ -1020,9 +1022,14 @@ const took = s => s < 1 ? 'under 1 s' : s < 90 ? Math.round(s) + ' s' : s < 5400
 const line = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
 const pager = (title, back, on) => `<div class="pager"><button data-turn="-1" aria-label="Earlier" ${back ? '' : 'disabled'}>‹</button><b>${title}</b><button data-turn="1" aria-label="Later" ${on ? '' : 'disabled'}>›</button></div>`;
 const each = (sel, fn) => pbody.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b.dataset));
+function stayPut(el, draw, sel) {   // redraw, but keep what was tapped where the finger is, even if things above it grew or shrank. sel: finds it again
+  const y = el.getBoundingClientRect().top; draw(); const q = pbody.querySelector(sel); let p = q?.parentElement;
+  while (p && p !== panel && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+  if (p && p !== panel) p.scrollTop += q.getBoundingClientRect().top - y;
+}
 function sparkle(wins, plus) { burst('star_06', hero.x, 1.5, hero.z, 20 + wins * 5, 0xffe9a0, 6, 0.7, 1); if (plus >= 10) flash(300, 0.4); }
 let hud = null;   // the new bottom bar, made once the old one's buttons work
-const uiX = N.on && { save, pbody, zone: () => zone, lockText, owned: i => owned(i), buy: i => buy(i), show, each, line, pager, store, drawLevel, openHero, go, power, took, where: () => where, say, sparkle, figure: "assets/heroes/omniblade-full.png" };
+const uiX = N.on && { save, pbody, zone: () => zone, lockText, owned: i => owned(i), buy: i => buy(i), show, each, stayPut, line, pager, store, drawLevel, openHero, go, power, took, where: () => where, say, sparkle, figure: "assets/heroes/omniblade-full.png" };
 const ui = N.on && { ...makeUI(uiX), gear: makeGear(uiX), places: makePlaces(uiX) };
 let pickZ = 0;
 function openZones(at, greet) {   // every zone by area, what the hero would earn in it, and the best one for each reward. greet: opened by talking to the guide
@@ -1160,10 +1167,10 @@ function openArena(at, greet) {   // at: the boss picked. Summoning takes the he
   each('[data-kind]', d => { special = !!d.kind; openArena(); }); each('[data-b]', d => openArena(+d.b)); each('[data-turn]', d => openArena((pg + +d.turn) * BPAGE)); each('[data-boss]', d => go({ boss: +d.boss }));
   each('[data-nogear]', () => { save.noGear = !save.noGear; store(); openArena(pickB); });
 }
-let pickS = null;
+const openS = new Set();   // skills whose text is open; each opens and closes by itself, so the list above a tap never moves
 function skillsHtml() {
   const { share } = power(), pc = v => v ? (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%' : '';
-  return `<p>The percentage is the skill's share of your damage. Tap a skill to read what it does.</p>` + SKILLS.map(s => { const l = save.skills[s.id] || 0, gone = hud && l && !usable(s), on = s.id === pickS, plus = l ? lvOf(s, gear()) - l : 0;
+  return `<p>The percentage is the skill's share of your damage. Tap a skill to read what it does.</p>` + SKILLS.map(s => { const l = save.skills[s.id] || 0, gone = hud && l && !usable(s), on = openS.has(s.id), plus = l ? lvOf(s, gear()) - l : 0;
     return `<button class="sk ${on ? 'sel' : ''} ${l && !gone ? '' : 'off'}" data-s="${s.id}" aria-expanded="${on}"><svg viewBox="0 0 24 24" style="color:${l ? SKC[s.id] : 'var(--faint)'}">${GLY[s.id]}</svg><span>${s.name}</span><i aria-label="Level ${l} of 7${plus ? `, ${plus} more from gear` : ''}">${gone ? 'Replaced' : '●'.repeat(l) + '○'.repeat(Math.max(0, 7 - l)) + (plus ? ` +${plus}` : '')}</i><em>${pc(share[s.id])}</em></button>${on ? `<div class="more">${skillLine(s)}${l < 7 ? `<br>Ticket: ${ticketName(s)}` : ''}</div>` : ''}`; }).join('')
     + (CLS.swap === null && !CLS.auto ? '' : `<p>${CLS.swap === null ? '' : hud ? [['SQ', 'Q'], ['SW', CLS.swap || 'W']].map(([a, b]) => `${skillById(a).name} takes the place of ${skillById(b).name}.`).join(' ') : `SQ takes the place of Q, and SW of ${CLS.swap || 'W'}.`}${CLS.auto ? ' A ghost mark makes a skill button glow for 3.5s: with Auto off, tap it in time for full damage. With Auto on it goes off by itself at 1.5% damage.' : ''}</p>`);
 }
@@ -1189,7 +1196,7 @@ function openHero(t = 'hero', keep) {
   pbody.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => openHero(b.dataset.tab));
   pbody.querySelectorAll('[data-play]').forEach(b => b.onclick = () => playHero(b.dataset.play));
   pbody.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const id = 'h' + acct.next++; acct.heroes.push({ id, cls: b.dataset.new }); playHero(id); });
-  each('[data-s]', d => { pickS = pickS === d.s ? null : d.s; openHero('skills', true); });
+  each('[data-s]', d => { openS.delete(d.s) || openS.add(d.s); openHero('skills', true); });
   if (t === 'gear') wireGear();
 }
 function playHero(id) {   // the hero you leave doesn't hunt while you play another: its away mark goes

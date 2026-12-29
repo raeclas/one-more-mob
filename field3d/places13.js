@@ -25,7 +25,7 @@ ${P} .who{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 
 ${P} .who h2{margin:0;font:var(--head);font-size:20px}${P} .who h2 small{display:block;font-family:inherit;font-weight:400;font-size:13px;color:var(--dim)}
 ${P} .bust{width:64px;height:64px;flex:none;border-radius:50%;border:2px solid var(--line2);background:#3a5a94 no-repeat}
 ${P} .scroll{overflow:auto;min-height:0;padding:14px 16px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;touch-action:pan-y}
-${P} .scroll h3{scroll-margin-bottom:130px;margin:0 0 4px;font:var(--head);font-size:22px}
+${P} .scroll h3{margin:0 0 4px;font:var(--head);font-size:22px}
 ${P} .pager{margin:0 0 10px}
 ${P} .three{margin-bottom:10px}${P} .three button{min-width:0;min-height:44px;padding:4px;font-size:12px;font-weight:400;color:var(--dim)}${P} .three b{display:block;font-size:13px;color:var(--ink)}
 ${P} .tabs{display:flex;gap:6px;margin:0 0 10px;padding:0;border:0}${P} .tabs button{flex:1;min-width:0;min-height:40px;padding:0 4px}
@@ -78,7 +78,7 @@ export function makePlaces(x) {
   const { save } = x;
   document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
   // face: the townsperson in the header, or none while their big picture is up (and in the shop)
-  const screen = ({ page, art, face, title, who, main, go = '', keep, still }) => x.show(`${pic(art, still)}<div class="body"><div class="who">${face ? `<span class="bust" style="background-image:url(${src(face)});background-size:${BUST[face][0]};background-position:${BUST[face][1]}"></span>` : ''}<h2>${title}<small>${who}</small></h2></div><div class="scroll" data-keep>${main}</div>${go ? `<div class="do">${go}</div>` : ''}</div>`, keep, 'pl', page) || keep && page !== 'shop' && x.pbody.querySelector('.scroll h3')?.scrollIntoView({ block: 'nearest' });   // after a pick its name and first lines are in view
+  const screen = ({ page, art, face, title, who, main, go = '', keep, still }) => x.show(`${pic(art, still)}<div class="body"><div class="who">${face ? `<span class="bust" style="background-image:url(${src(face)});background-size:${BUST[face][0]};background-position:${BUST[face][1]}"></span>` : ''}<h2>${title}<small>${who}</small></h2></div><div class="scroll" data-keep>${main}</div>${go ? `<div class="do">${go}</div>` : ''}</div>`, keep, 'pl', page);   // a pick never scrolls the list: the buttons stay under the thumb, and the pick's name is in the title
   const nums = (from, list, attr, cls) => `<div class="nums">${list.map((q, i) => `<button data-${attr}="${from + i}" aria-label="${q.name}" class="${cls(q, from + i)}">${from + i + 1}</button>`).join('')}</div>`;
 
   // --- zones: every zone by area, what the hero would earn in it, and the best one for each reward
@@ -89,7 +89,7 @@ export function makePlaces(x) {
     const best = k => ZONES.filter(isOpen).reduce((b, z) => PAY[k](z) > (b ? PAY[k](b) : 0) ? z : b, null);
     const short = [['gold', 'Best gold'], ['xp', 'Best EXP'], ['perm', 'Best permanent']].map(([k, t]) => { const q = best(k); return `<button ${q ? `data-z="${ZONES.indexOf(q)}"` : 'disabled'}>${t}<b>${q ? q.name : k === 'xp' && max ? 'Top level' : 'None yet'}</b></button>`; }).join('');
     const area = ZONES.filter(q => q.area === z.area), mob = MOBNAME[z.mob];
-    screen({ page: 'zones', art: greet ? 'guide' : PIC[z.mob], face: greet ? null : 'guide', title: 'Zones', who: 'Zone guide', keep: at != null,
+    screen({ page: 'zones', art: greet ? 'guide' : PIC[z.mob], face: greet ? null : 'guide', title: 'Zones', who: greet ? 'Zone guide' : z.name, keep: at != null,
       main: `<div class="three">${short}</div>${x.pager(z.area, a, a < AREAS.length - 1)}
         ${nums(ZONES.indexOf(area[0]), area, 'z', (q, i) => `${isOpen(q) ? '' : 'off'} ${q === zone ? 'here' : ''} ${i === pz ? 'sel' : ''}`)}
         <h3>${z.name}</h3>${ok ? '' : z.req.under ? x.line('Only for', `Heroes ${lockText(z)}`) : x.line('Opens at', lockText(z).replace(/^./, c => c.toUpperCase()))}${mob && mob !== 'Monster' ? x.line('Monster', mob) : ''}${x.line('Health', fmt(z.hp))}${x.line('Time to kill', x.took(z.hp / dps))}${x.line('Gold a minute', fmt(PAY.gold(z)))}${z.xp && !max ? x.line('EXP a minute', fmt(PAY.xp(z))) : ''}${z.perm ? x.line('Permanent attack left', left ? fmt(left) : 'All collected') : ''}`,
@@ -114,7 +114,7 @@ export function makePlaces(x) {
     const dup = !lack.length || !normal || !(save.dup[B.id] > 0) ? '' : x.line(`Duplicates <em>${can ? 'tap a missing piece above to trade 3 for it' : '3 buy a missing piece'}</em>`, can ? save.dup[B.id] : `${save.dup[B.id]} of ${N.TRADE}`);
     const back = save.farm[s] ?? 1;
     const rests = B.cd ? x.line('Rests after a kill', Math.round(B.cd / 60) + ' min') + `<div class="row"><span>Go back by itself when rested</span><button data-gfarm aria-pressed="${!!back}" aria-label="Go back by itself when rested">${back ? 'On' : 'Off'}</button></div>` : '';
-    screen({ page: 'bosses', art: greet ? 'summoner' : PIC[B.mob], face: greet ? null : 'summoner', title: 'Bosses', who: 'Boss summoner', keep: at != null,
+    screen({ page: 'bosses', art: greet ? 'summoner' : PIC[B.mob], face: greet ? null : 'summoner', title: 'Bosses', who: greet ? 'Boss summoner' : B.name, keep: at != null,
       main: `<div class="tabs">${TABS.map(([k, t]) => `<button data-gkind="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>
         ${x.pager(`${pg * BPAGE + 1} to ${Math.min(list.length, (pg + 1) * BPAGE)}`, pg, (pg + 1) * BPAGE < list.length)}
         ${nums(pg * BPAGE, list.slice(pg * BPAGE, (pg + 1) * BPAGE), 'gb', (q, i) => `${open(q, i) ? '' : 'off'} ${x.where() === 'boss' && q === curB() ? 'here' : ''} ${i === p ? 'sel' : ''}`)}

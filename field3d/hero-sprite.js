@@ -2,7 +2,7 @@
 // The recipe (size, camera, colours, dark outline) is that of the approved sheet, concepts/sprite8. Taken live, so every sword move exists from every side without a huge sheet.
 import * as THREE from 'three';
 
-const CELL = 208, SS = 4, TALL = 3.4, UP = 0.42, FOOT = 0.5 - 0.85 * Math.cos(UP) / TALL;   // CELL: the picture in pixels; TALL: how much of him (in his own units) it shows; UP: how far its camera looks down; FOOT: where the ground is in it, from below
+const CELL = 256, SS = 4, TALL = 3.4 * CELL / 208, UP = 0.42, FOOT = 0.5 - 0.85 * Math.cos(UP) / TALL;   // CELL: the picture in pixels, wider than the sheet's 208 so that no sword leaves it; TALL: how much of him (in his own units) it shows; UP: how far its camera looks down; FOOT: where the ground is in it, from below
 const EVERY = { idle: 0.15, run: 0.09, strike: 0.05 }, STEP = Math.PI / 4;
 const FULL = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const SMALL = `varying vec2 v; uniform sampler2D pic;
@@ -23,10 +23,11 @@ export function heroSprite(renderer, model, k, stand) {
   cam.position.set(0, 0.85 + Math.sin(UP) * 6, Math.cos(UP) * 6); cam.lookAt(0, 0.85, 0);
   const pass = (frag, from) => { const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms: { pic: { value: from.texture } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending })); q.frustumCulled = false; s.add(q); return s; };
   const shrink = pass(SMALL, big), line = pass(LINE, small);
-  const size = TALL / k, mat = new THREE.MeshBasicMaterial({ map: done.texture, alphaTest: 0.5, side: THREE.DoubleSide, fog: false }); stand(mat);
-  const card = new THREE.Mesh(new THREE.PlaneGeometry(size, size).translate(0, size * (0.5 - FOOT), 0), mat); card.rotation.order = 'YXZ';
+  const size = TALL / k, mat = new THREE.MeshBasicMaterial({ map: done.texture, alphaTest: 0.5, side: THREE.DoubleSide, fog: false }); stand(mat, true);
+  const flat = new THREE.PlaneGeometry(size, size, 1, 2).translate(0, size * (0.5 - FOOT), 0); for (const i of [2, 3]) { flat.attributes.position.setY(i, 0); flat.attributes.uv.setY(i, FOOT); }   // the middle row of corners sits at his feet
+  const card = new THREE.Mesh(flat, mat); card.rotation.order = 'YXZ';
   let side = 0, last = '', at = -9; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  return { card, map: done.texture, cell: CELL, foot: FOOT, px: size / CELL,   // px: one dot of him in the world
+  return { card, pic: done, map: done.texture, cell: CELL, foot: FOOT, px: size / CELL,   // px: one dot of him in the world
     // turn: the way he faces, twist: how far a sword move turns him from it, yaw: the game camera. pose(): puts the model in this moment's pose
     show(kind, turn, twist, yaw, now, pose) {
       const way = wrap(turn - yaw); if (Math.abs(wrap(way - side * STEP)) > STEP * 0.6) side = (Math.round(way / STEP) + 8) % 8;   // 0.6: a little past the middle, so he doesn't flicker between two sides

@@ -70,8 +70,10 @@ ${W} .big.win img{animation:gw-win .5s}${W} .big.lose img{animation:gw-lose .25s
   ${W} .left.forge{flex-direction:row;gap:8px;overflow:visible}${W} .pic{flex:0 0 116px;min-height:200px}${W} .tiles{flex:1;min-width:0;overflow:visible;grid-template-columns:repeat(4,1fr);gap:4px}
   ${W} .doll{grid-template-columns:54px 1fr 54px;gap:8px}${W} .col{gap:4px}${W} .sl{font-size:10px}${W} .low .sl{width:48px}
   ${W} .card{grid-template-columns:44px 1fr;gap:0 8px;padding:8px}${W} .card strong{font-size:13px}
+  ${W} .cmp{position:sticky;top:0;z-index:1;margin:0 -14px;padding:4px 14px;background:var(--bg)}
   ${W} .stage{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px;background:radial-gradient(circle at 54px 50%,#4b6fae 0,#26375c 46%,#161b22 100%)}${W} .stage .big,${W} .stage .big img{width:84px;height:84px}${W} .stage h2{font-size:17px}${W} .stage .plus{font-size:24px}
-}`;
+}
+@media (max-width:760px) and (max-height:759px){${W} .doll{grid-template-columns:42px 1fr 42px}${W} .low .sl{width:42px}${W} .fig img.h{inset:8px 4px 76px;height:calc(100% - 84px)}}`;
 
 const LEFT = ['head', 'shoulder', 'top', 'belt', 'bottom', 'shoes'], RIGHT = ['weapon', 'sub', 'earrings', 'necklace', 'bracelet', 'ring'];
 const SVG = { tal: '<path class="ln" d="M7 3h10v18l-5-3-5 3z"/><path class="ln" d="M10 8h4M10 12h4"/>', ins: '<circle class="ln" cx="12" cy="9.5" r="6"/><path class="ln" d="M9 15l-2 6 5-2 5 2-2-6"/>' };
@@ -205,12 +207,7 @@ export function makeGear(x) {
       else if (a === 'even' && lowest()) { sel = lowest(); said = `${slotName(slotOf(sel))}: ${forge(sel, 0)}`; }
       x.store(); x.drawLevel();
     }
-    draw(true);
-    if (a === 'sel') x.pbody.querySelector('.stage')?.scrollIntoView({ block: 'nearest' });
-    if ((a === 'slot' || a === 'bag') && innerWidth <= 760) {   // on a phone the comparison sits under the hero: bring it up if it is out of view
-      const m = x.pbody.querySelector('main'), h = x.pbody.querySelector('.right .hd'), cmp = x.pbody.querySelector('.right .cmp');
-      if (m && h && cmp) { const M = m.getBoundingClientRect(), top = h.getBoundingClientRect().top; if (top < M.top || cmp.getBoundingClientRect().bottom > M.bottom) m.scrollBy({ top: top - M.top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
-    }
+    if (a === 'bag') x.stayPut(b, () => draw(true), '.bag .on'); else draw(true);
   });
   return { open, openItem, upgrade };
 }
